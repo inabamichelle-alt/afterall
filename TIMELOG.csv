@@ -1,0 +1,6 @@
+date,start,stop,minutes,phase,kind,estimated,note
+2026-12-28,18:00:22,18:02:01,1,0,build,,"Project, rules, build log and time log set up, SDD checked, questions listed"
+2026-12-28,,,68,0,spec,yes,"Idea, research and SDD in Claude chat"
+2026-12-28,,,2,0,build,,"Reading the SDD, 17:58:10 to 18:00:22 by the computer's clock, before the time script existed"
+2026-12-28,18:09:44,18:09:51,0,0,spec,,"30 answers written into the SDD, version 1.1"
+2026-12-28,18:17:54,18:17:55,0,0,build,,Phase 0 approved and committed

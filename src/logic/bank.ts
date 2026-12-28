@@ -1,0 +1,225 @@
+import { messages } from "../content/messages"
+import { categoryOf } from "./budget"
+import { addMonths, dateIn, daysBetween, isActiveIn, monthOf } from "./dates"
+import { format, sum } from "./money"
+import { sameName } from "./names"
+import { suggest, type KnownShop } from "./suggestions"
+import type { AppData, Expense, FixedCost } from "./types"
+
+const JOIN_WITHIN_DAYS = 3
+/** A fixed cost can arrive this many days before or after its day. */
+const FIXED_COST_WITHIN_DAYS = 10
+
+const samePaid = (a: Expense, b: Expense) =>
+  a.paid.cents === b.paid.cents && a.paid.currency === b.paid.currency
+
+const isSpending = (expense: Expense) => expense.kind === "everyday"
+
+// ---------- Questions about an arriving expense ----------
+
+/** Same shop, amount and day. Both count until the person decides. */
+export function findDuplicate(expenses: Expense[], incoming: Expense): Expense | null {
+  if (!isSpending(incoming)) return null
+  const match = expenses.find(
+    (e) =>
+      e.id !== incoming.id &&
+      isSpending(e) &&
+      e.source === incoming.source &&
+      e.date === incoming.date &&
+      samePaid(e, incoming) &&
+      sameName(e.merchant, incoming.merchant),
+  )
+  return match ?? null
+}
+
+/** An expense added by hand that this one could be. Cash never arrives from a bank. */
+export function findAddedByHand(data: AppData, incoming: Expense): Expense | null {
+  if (!isSpending(incoming) || incoming.source !== "bank") return null
+  const cash = new Set(data.accounts.filter((account) => account.type === "cash").map((account) => account.id))
+  const distance = (e: Expense) => Math.abs(daysBetween(e.date, incoming.date))
+  const matches = data.expenses
+    .filter((e) => e.source === "manual" && isSpending(e) && !cash.has(e.accountId) && samePaid(e, incoming))
+    .filter((e) => distance(e) <= JOIN_WITHIN_DAYS)
+    .sort((a, b) => distance(a) - distance(b))
+  return matches[0] ?? null
+}
+
+/** Joins the two. The bank's facts win; the note and category stay. */
+export function joinExpenses(data: AppData, manualId: string, bankId: string): AppData {
+  const manual = data.expenses.find((e) => e.id === manualId)
+  const bank = data.expenses.find((e) => e.id === bankId)
+  if (!manual || !bank) return data
+  const { note, splits } = manual
+  const joined: Expense = {
+    ...bank,
+    categoryId: manual.categoryId ?? bank.categoryId,
+    checked: manual.checked,
+    inBudget: manual.inBudget,
+    ...(note ? { note } : {}),
+    ...(splits ? { splits } : {}),
+  }
+  return { ...data, expenses: data.expenses.filter((e) => e.id !== manualId).map((e) => (e.id === bankId ? joined : e)) }
+}
+
+/** The bank's name for a transfer is the person's other account. */
+export function isOwnTransfer(data: AppData, incoming: Expense): boolean {
+  return data.accounts.some((a) => a.id !== incoming.accountId && sameName(a.name, incoming.merchant))
+}
+
+/** Still in the wallet: a transfer to cash. Spent: an everyday expense to sort. */
+export function answerWithdrawal(expense: Expense, answer: "spent" | "wallet"): Expense {
+  return answer === "wallet"
+    ? { ...expense, kind: "transfer", categoryId: null, checked: true }
+    : { ...expense, kind: "everyday" }
+}
+
+// ---------- Pending payments ----------
+
+/** A pending payment settles, sometimes at another amount. */
+export function settle(expense: Expense, cents: number): { expense: Expense; message: string | null } {
+  const settled: Expense = { ...expense, status: "settled", paid: { ...expense.paid, cents } }
+  if (cents === expense.paid.cents) return { expense: settled, message: null }
+
+  if (expense.splits?.length) {
+    // The last part takes the difference. If it can't, the split no longer makes sense.
+    const others = sum(expense.splits.slice(0, -1).map((split) => split.cents))
+    if (cents > others) {
+      settled.splits = expense.splits.map((split, i, all) =>
+        i === all.length - 1 ? { ...split, cents: cents - others } : split,
+      )
+    } else {
+      settled.categoryId = expense.splits[0]?.categoryId ?? null
+      delete settled.splits
+    }
+  }
+  const { currency } = expense.paid
+  const name = expense.merchantAlias ?? expense.merchant
+  return {
+    expense: settled,
+    message: messages.amountChanged(name, format(expense.paid.cents, currency), format(cents, currency)),
+  }
+}
+
+/** A pending payment disappears. */
+export function release(data: AppData, id: string): { data: AppData; message: string | null } {
+  const hold = data.expenses.find((e) => e.id === id && e.status === "pending")
+  if (!hold) return { data, message: null }
+  return {
+    data: { ...data, expenses: data.expenses.filter((e) => e !== hold) },
+    message: messages.holdReleased(format(hold.paid.cents, hold.paid.currency), hold.merchantAlias ?? hold.merchant),
+  }
+}
+
+// ---------- Fixed costs ----------
+
+/** The planned cost this belongs to, and the month it was due: the nearest one not yet matched. */
+export function matchFixedCost(data: AppData, incoming: Expense): { cost: FixedCost; month: string } | null {
+  if (!isSpending(incoming)) return null
+  const month = monthOf(incoming.date)
+  const options = data.fixedCosts
+    .filter((cost) => sameName(cost.merchant ?? cost.name, incoming.merchant))
+    .flatMap((cost) =>
+      [addMonths(month, -1), month, addMonths(month, 1)]
+        .filter((due) => isActiveIn(cost, due))
+        .filter((due) => !data.expenses.some((e) => e.linkedTo === cost.id && (e.forMonth ?? monthOf(e.date)) === due))
+        .map((due) => ({
+          cost,
+          month: due,
+          days: Math.abs(daysBetween(dateIn(due, cost.day), incoming.date)),
+        })),
+    )
+    .filter((option) => option.days <= FIXED_COST_WITHIN_DAYS)
+    .sort((a, b) => a.days - b.days)
+  const best = options[0]
+  return best ? { cost: best.cost, month: best.month } : null
+}
+
+/** "Use this from now on": the new amount starts next month, and past months keep the old one. */
+export function updateFixedCost(data: AppData, id: string, expense: Expense): AppData {
+  const month = expense.forMonth ?? monthOf(expense.date)
+  return {
+    ...data,
+    fixedCosts: data.fixedCosts.flatMap((cost): FixedCost[] => {
+      if (cost.id !== id) return [cost]
+      const next = addMonths(month, 1)
+      if (cost.until !== undefined && cost.until < next) return [cost]
+      return [
+        { ...cost, until: month },
+        { ...cost, id: `${cost.id}-from-${next}`, amount: expense.paid, from: next },
+      ]
+    }),
+  }
+}
+
+// ---------- Arriving ----------
+
+export type Arrival = {
+  data: AppData
+  expense: Expense
+  question:
+    | { type: "duplicate"; of: Expense; text: string }
+    | { type: "addedByHand"; match: Expense }
+    | { type: "withdrawal"; text: string }
+    | { type: "fixedCostChanged"; cost: FixedCost; text: string }
+    | null
+}
+
+/** Adds an expense from the bank. It counts at once, under the suggested category. */
+export function arrive(data: AppData, incoming: Expense, knownShops: KnownShop[] = []): Arrival {
+  const add = (expense: Expense, question: Arrival["question"] = null): Arrival => ({
+    data: { ...data, expenses: [...data.expenses, expense] },
+    expense,
+    question,
+  })
+
+  if (incoming.kind === "withdrawal") return add(incoming, { type: "withdrawal", text: messages.cashWithdrawal })
+  if (isSpending(incoming) && isOwnTransfer(data, incoming)) {
+    return add({ ...incoming, kind: "transfer", categoryId: null, checked: true })
+  }
+
+  const fixed = matchFixedCost(data, incoming)
+  if (fixed) {
+    const { cost, month } = fixed
+    const expense: Expense = {
+      ...incoming,
+      kind: "fixed",
+      linkedTo: cost.id,
+      checked: true,
+      ...(month === monthOf(incoming.date) ? {} : { forMonth: month }),
+    }
+    const changed = cost.amount.cents !== incoming.paid.cents || cost.amount.currency !== incoming.paid.currency
+    const text = messages.fixedCostChanged(
+      cost.name,
+      format(incoming.paid.cents, incoming.paid.currency),
+      format(cost.amount.cents, cost.amount.currency),
+    )
+    return add(expense, changed ? { type: "fixedCostChanged", cost, text } : null)
+  }
+
+  const refunded = incoming.kind === "refund" ? data.expenses.find((e) => e.id === incoming.linkedTo) : undefined
+  const suggestion = suggest(incoming.merchant, {
+    learned: data.learned,
+    categories: data.categories,
+    knownShops,
+    ...(incoming.merchantAlias ? { displayName: incoming.merchantAlias } : {}),
+  })
+  const expense: Expense = {
+    ...incoming,
+    // A refund goes back to the category its purchase came from.
+    categoryId: incoming.categoryId ?? (refunded ? categoryOf(refunded) : null),
+    ...(suggestion ? { suggestion } : {}),
+  }
+
+  const duplicate = findDuplicate(data.expenses, incoming)
+  if (duplicate) {
+    const text = messages.possibleDuplicate(format(duplicate.paid.cents, duplicate.paid.currency))
+    return add(expense, { type: "duplicate", of: duplicate, text })
+  }
+  const match = findAddedByHand(data, incoming)
+  return add(expense, match ? { type: "addedByHand", match } : null)
+}
+
+export const removeExpense = (data: AppData, id: string): AppData => ({
+  ...data,
+  expenses: data.expenses.filter((e) => e.id !== id),
+})

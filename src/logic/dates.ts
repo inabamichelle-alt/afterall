@@ -1,0 +1,63 @@
+// Calendar arithmetic on plain strings. No time zones, and never the real clock.
+
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+]
+const DAY_MS = 86_400_000
+
+const two = (n: number) => String(n).padStart(2, "0")
+
+export const monthOf = (date: string) => date.slice(0, 7)
+export const dayOf = (date: string) => Number(date.slice(8, 10))
+const yearOf = (month: string) => Number(month.slice(0, 4))
+const monthNumber = (month: string) => Number(month.slice(5, 7))
+
+export function daysInMonth(month: string): number {
+  return new Date(Date.UTC(yearOf(month), monthNumber(month), 0)).getUTCDate()
+}
+
+export function addMonths(month: string, count: number): string {
+  const index = yearOf(month) * 12 + monthNumber(month) - 1 + count
+  const inYear = ((index % 12) + 12) % 12
+  return `${(index - inYear) / 12}-${two(inYear + 1)}`
+}
+
+/** How many months from one to the other. March to September is 6. */
+export function monthsBetween(from: string, to: string): number {
+  return (yearOf(to) - yearOf(from)) * 12 + monthNumber(to) - monthNumber(from)
+}
+
+/** The 29th, 30th and 31st move to the last day of shorter months. */
+export function dateIn(month: string, day: number): string {
+  return `${month}-${two(Math.min(day, daysInMonth(month)))}`
+}
+
+/** How many days from one date to the other. Negative when `to` is earlier. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS)
+}
+
+/** Days left in the month, including today. */
+export function daysRemaining(today: string): number {
+  return daysInMonth(monthOf(today)) - dayOf(today) + 1
+}
+
+export function monthName(month: string): string {
+  return MONTHS[monthNumber(month) - 1] ?? month
+}
+
+/** "November 2027" */
+export const monthAndYear = (month: string) => `${monthName(month)} ${yearOf(month)}`
+
+/** Adds the year only when it isn't this year. */
+export function monthNear(month: string, today: string): string {
+  return yearOf(month) === yearOf(monthOf(today)) ? monthName(month) : monthAndYear(month)
+}
+
+/** "22 March" */
+export const dayAndMonth = (date: string) => `${dayOf(date)} ${monthName(monthOf(date))}`
+
+export function isActiveIn(item: { from: string; until?: string }, month: string): boolean {
+  return item.from <= month && (item.until === undefined || month <= item.until)
+}

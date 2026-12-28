@@ -8,8 +8,8 @@
 | Type | Fintech concept, fully functional front-end prototype, all data invented |
 | Owner | Michelle Inaba, AI Product Designer |
 | Built with | Claude (this SDD), Claude Code (build), Vercel (hosting), Framer (portfolio page) |
-| SDD version | 1.1, 28 December 2026 (Phase 0 answers added, listed in section 24) |
-| Status | Ready for Phase 0 |
+| SDD version | 1.2, 28 December 2026 (Phase 1 plan added: names, data types and open rules, listed in section 24) |
+| Status | Phase 1 approved, ready for Phase 2 |
 
 This file is the single source of truth. If the code and this file disagree, this file wins, until Michelle changes it.
 
@@ -366,6 +366,8 @@ left = income
 - A payment due on the 29th, 30th or 31st moves to the last day of shorter months.
 - "Payment 4 of 12" always shows both numbers.
 - When an expense becomes an installment, the first payment counts this month. Installments never count toward category caps.
+- A planned purchase counts in the coming months, but not in "left this month" until it becomes active.
+- A payment or fixed cost that arrives late or early still belongs to the month it was due, so it is never counted twice.
 - A purchase of €100.00 or more is a large purchase, and the sheet offers "Paying in installments?". The offer is part of the sheet, not the message after saving.
 
 ### Try a purchase
@@ -382,8 +384,10 @@ Compare `after` with the person's usual everyday spending (demo: €1,380.00 a m
 | Situation | Rule | Sentence |
 |---|---|---|
 | Fits | after ≥ usual | "Every month stays above what you usually spend." |
-| Close | after ≥ 90% of usual | "June would leave €1,313.00. You usually spend about €1,380.00." |
+| Close | after ≥ 90% of usual | "April would leave €1,313.00. You usually spend about €1,380.00." |
 | Short | after < 90% of usual | "April would leave €1,163.00, about €217.00 less than you usually spend." |
+
+**Usual everyday spending** is the average of up to 3 past full months with expenses (the demo has 2). With no history, show the months without a comparison sentence.
 
 Name the tightest month. If several are equal, name the first one. Never write "you can afford it" or "you can't afford it".
 
@@ -420,7 +424,7 @@ The app behaves like a product with AI, using simple rules in the browser. The p
 ### Order of the rules
 
 1. **Learned from you:** this shop was corrected or confirmed before. Reason: "You usually put Loaf Theory here."
-2. **Known shop:** the shop is in the demo's list. Reason: "Most people file Willow Pharmacy under Health." Use only in the demo and label it as sample data in the code.
+2. **Known shop:** the shop is in the demo's list. Reason: "Most people file Pellandine Pharmacy under Health." Use only in the demo and label it as sample data in the code.
 3. **Words in the name:** "cinema", "pharmacy", "market". Reason: "The name mentions a cinema."
 4. **No idea:** no suggestion. Text: "We're not sure about this one. Where does it go?"
 
@@ -429,7 +433,7 @@ The app behaves like a product with AI, using simple rules in the browser. The p
 | Level | When | What the person sees |
 |---|---|---|
 | Sure | Same choice 2 times or more | Category selected, short reason |
-| Likely | Known shop, or 1 earlier choice | Category selected, "Our best guess" |
+| Likely | Known shop, words in the name, or 1 earlier choice | Category selected, "Our best guess", then the reason if there is one: "Our best guess. The name mentions a cinema." |
 | Not sure | No match | Nothing selected |
 
 Never show a percentage.
@@ -437,7 +441,7 @@ Never show a percentage.
 ### Learning
 
 - One correction changes this expense and future ones from the same shop. The reason reads "Our best guess" until the same choice has been made twice, then "You usually put Loaf Theory here."
-- After a correction, ask once: "Also change the 2 earlier expenses from Paper Lantern Books?" with **Change them** and **Just this one**. The question sits in the same message bar as "Moved to Gifts", and replaces the message about where they stand. **Change them** also updates past months.
+- After a correction, ask once: "Also change the 2 earlier expenses from Paper Lantern Books?" with **Change them** and **Just this one**. With only one: "Also change the earlier expense from Paper Lantern Books?" The question sits in the same message bar as "Moved to Gifts", and replaces the message about where they stand. **Change them** also updates past months.
 - If someone keeps switching categories for the same shop, use the latest choice and drop to "Likely".
 - Settings has a "What Afterall has learned" list, where each rule can be removed.
 
@@ -445,7 +449,7 @@ Never show a percentage.
 
 ## 10. Sample data
 
-Everything here is invented. In Phase 1, before any screenshots, search each bank and shop name once, and replace any that turns out to be a real company. Check Tindle first: a food brand uses that name.
+Everything here is invented. Each bank and shop name was searched once in Phase 1, on 28 December 2026. Six matched or sat too close to a real business and were replaced. That is one web search per name, not a trademark check. Search any new name before adding it.
 
 **Demo clock:** today is always **Thursday 18 March 2027, 14:20**. The only exception is the `month-start` scenario (section 7). The demo never depends on the real date, so it looks right in any month. Read the date from one function, `now()`.
 
@@ -454,7 +458,7 @@ Everything here is invented. In Phase 1, before any screenshots, search each ban
 | Account | Currency | Type |
 |---|---|---|
 | Ostrel Bank, ending 0418 | Euro | Current account |
-| Tindle, ending 7725 | US dollar | Current account |
+| Quillmere, ending 7725 | US dollar | Current account |
 | Cash | Euro | By hand |
 
 **Income in March: €3,200.00**
@@ -502,15 +506,15 @@ March amounts are already included in "Saved".
 | Groceries | €320.00 | €198.00 | €122.00 left | Marlow Market 54.20, 61.35, 47.90, 34.55 |
 | Eating out | €240.00 | €206.00 | Close, €34.00 left | Loaf Theory 7.50, 8.00, 18.00 · Fig & Ferry 42.00, 56.00 · Noodle Parade 28.50, 26.00 · Corner Kettle $22.00 (€20.00) |
 | Rides | €80.00 | €92.00 | €12.00 over | Zippa Ride 18.40, 23.60, 31.00, 19.00 |
-| Shopping | €200.00 | €140.00 | €60.00 left | Paper Lantern Books 38.00 · Thread & Tide 102.00 |
-| Fun | none | €58.00 | | Lumen Cinema 22.00 · Night Garden $39.60 (€36.00) |
-| Home | none | €74.00 | | Tilda Homeware 74.00 |
-| Health | none | €45.00 | | Willow Pharmacy 17.00 · Dr. Imani Cole 28.00 |
+| Shopping | €200.00 | €140.00 | €60.00 left | Paper Lantern Books 38.00 · Tarn & Tassel 102.00 |
+| Fun | none | €58.00 | | Velloway Cinema 22.00 · Wrenlight Hall $39.60 (€36.00) |
+| Home | none | €74.00 | | Brindlewick Homeware 74.00 |
+| Health | none | €45.00 | | Pellandine Pharmacy 17.00 · Dr. Imani Cole 28.00 |
 | Not sorted yet | none | €40.00 | | PYMT 4471 KLR 40.00 |
 
 Spread the dates over 1 to 18 March. Give about a third of them a short note, such as "Lunch with Sam".
 
-**To check (3):** Loaf Theory €18.00 (suggests Eating out), Thread & Tide €102.00 (suggests Shopping), PYMT 4471 KLR €40.00 (no suggestion).
+**To check (3):** Loaf Theory €18.00 (suggests Eating out), Tarn & Tassel €102.00 (suggests Shopping), PYMT 4471 KLR €40.00 (no suggestion).
 
 **Also create** February and January 2027 with everyday spending close to €1,380.00 each, for search, filters and "usual spending". The two months differ, and their average is exactly €1,380.00. February includes one expense from Paper Lantern Books.
 
@@ -532,7 +536,7 @@ These are also test cases. The figures assume no other changes.
 | 3 | Fig & Ferry €38.40 | Eating out | €623.20 | "€12.80 over on Eating out. You still have €623.20 this month." |
 | 4 | Paper Lantern Books €24.00 | Shopping | €599.20 | Shows learning: change it to a new category, "Gifts" |
 | 5 | Halden Cycles €129.00 | Shopping, best guess | €470.20 | Large purchase: offers "Paying in installments?" in the sheet. If kept as one payment: "€69.00 over on Shopping. You still have €470.20 this month." (€69.00 assumes purchase 4 moved to Gifts with **Just this one**) |
-| 6 | Refund, Thread & Tide €102.00 | Shopping | €572.20 | "€102.00 back from Thread & Tide." |
+| 6 | Refund, Tarn & Tassel €102.00 | Shopping | €572.20 | "€102.00 back from Tarn & Tassel." |
 | 7 | Fig & Ferry €38.40 again | Eating out | €533.80 | "Is this the same as your earlier €38.40?" |
 | 8 | TRX 90182 $11.00 (€10.00) | None | €523.80 | "We're not sure about this one. Where does it go?" |
 
@@ -782,7 +786,7 @@ Claude Code builds and tests each of these. Write a test for every one marked **
 | EC-05 **T** | Expected income hasn't arrived | "Includes €800.00 still expected from Harrow & Pine" |
 | EC-06 **T** | Expected income is late (3 days or more) | "€800.00 hasn't arrived yet. Leave it out for now?" |
 | EC-07 **T** | More income than planned | Added, with a neutral message |
-| EC-08 **T** | No income entered | Show "Spent this month" instead, and invite them to add income |
+| EC-08 **T** | No income entered | Show "Spent this month" instead, and invite them to add income. It counts everything paid, minus refunds, without goals and transfers |
 | EC-09 **T** | Plans are higher than income | "Your plans add up to more than your income this month", with the list |
 | EC-10 **T** | Refund, whole or partial | Reduces that category. If it came last month, it counts in the month it arrives |
 | EC-11 **T** | Refund larger than spending in a category | Show "€20.00 back" instead of a negative amount |
@@ -807,9 +811,9 @@ Claude Code builds and tests each of these. Write a test for every one marked **
 | EC-20 **T** | Pending payment settles at a different amount | Update it: "Fig & Ferry changed from €38.40 to €42.00" |
 | EC-21 **T** | Pending payment disappears | Remove it: "A €38.40 hold from Fig & Ferry was released" |
 | EC-22 **T** | Possible duplicate: same shop, amount and day | Ask. Count both until they decide |
-| EC-23 **T** | Added by hand, then arrives from the bank | Offer to join them. The note and category stay |
+| EC-23 **T** | Added by hand, then arrives from the bank | Offer to join them when the amount is the same and the dates are within 3 days, even if the names differ. Not for expenses paid in cash. The note and category stay. Both count until they decide |
 | EC-24 **T** | Transfer between own accounts | Not counted. Shown as "Between your accounts" |
-| EC-25 **T** | Cash withdrawal | Ask: "Spent or still in your wallet?" |
+| EC-25 **T** | Cash withdrawal | Ask: "Spent or still in your wallet?" It counts as spent until they answer |
 | EC-26 | Unreadable shop name (PYMT 4471 KLR) | Show it as it is, and let them rename it for good |
 | EC-27 | Very long shop or category name | Wraps to two lines, then an ellipsis. Full name in the detail |
 | EC-28 | 8 expenses arrive at once | One summary: "8 new expenses to check", never 8 messages |
@@ -834,7 +838,7 @@ Claude Code builds and tests each of these. Write a test for every one marked **
 
 | ID | Situation | What happens |
 |---|---|---|
-| EC-40 **T** | Refund on something paid in installments | Reduce or cancel future payments, after asking |
+| EC-40 **T** | Refund on something paid in installments | Reduce or cancel future payments, after asking. The last payments go first. Anything beyond what is left to pay counts as a normal refund |
 | EC-41 **T** | Payment fails or is late | "The sofa payment hasn't gone through yet." It still counts as committed |
 | EC-42 **T** | Payment with extra cost | Show the total and the extra: "€30.00 more than paying at once" |
 | EC-43 **T** | 1 payment in Try a purchase | Works as a normal purchase |
@@ -872,7 +876,14 @@ Keep these in one file, `src/content/messages.ts`. Amounts and names are filled 
 | No cap | "€599.20 left this month." |
 | Month over | "€40.00 over this month. Here's what changed." |
 | Month over, affects a goal | "€40.00 over this month. Your Japan goal could cover it, or you can leave it as it is." |
-| Refund | "€102.00 back from Thread & Tide." |
+| Refund | "€102.00 back from Tarn & Tassel." |
+| No income added, no cap | "€58.00 spent this month." |
+| No income added, cap over | "€12.80 over on Eating out." |
+| No income added, cap with nothing left | "Nothing left for Eating out this month." |
+| More income than planned | "€50.00 more than planned from Harrow & Pine." |
+| Start of month, last month had money left | "February ended with €205.35 left." |
+| Start of month, last month went over | "February ended €40.00 over." |
+| Goal behind, no months left | "Choose a later date to keep going." |
 
 ### Error messages
 
@@ -882,7 +893,7 @@ Every error says what happened, what still works, and what to do next.
 |---|---|---|---|
 | ER-01 | Bank can't be reached | "We couldn't reach Ostrel Bank. Your other accounts are up to date." | Try again |
 | ER-02 | Connection expired | "Ostrel Bank needs you to reconnect. Nothing has been lost." | Reconnect |
-| ER-03 | Connecting an account failed | "We couldn't connect Tindle. You can try again or add expenses by hand." | Try again · Add by hand |
+| ER-03 | Connecting an account failed | "We couldn't connect Quillmere. You can try again or add expenses by hand." | Try again · Add by hand |
 | ER-04 | Offline | "You're offline. You can keep using Afterall, and we'll update when you're back." | None |
 | ER-05 | Saving failed | "That didn't save. Your changes are still here." | Try again |
 | ER-06 | Storage blocked | "Changes won't be saved in this browser. You can still try everything." | Got it |
@@ -1001,7 +1012,7 @@ afterall/
   src/
     config/         brand.ts, demo.ts
     content/        messages.ts
-    logic/          money, budget, installments, goals, suggestions, and their tests
+    logic/          types, dates, names, money, budget, installments, goals, tryPurchase, suggestions, bank, categories, and their tests
     data/           sample data and simulated purchases
     state/          store, storage, undo
     design/         tokens.css, base.css
@@ -1031,29 +1042,40 @@ type Expense = {
   accountId: string
   source: "bank" | "manual"
   status: "pending" | "settled"
-  kind: "everyday" | "fixed" | "installment" | "refund" | "transfer" | "income"
+  kind: "everyday" | "fixed" | "installment" | "refund" | "transfer" | "income" | "withdrawal"
   categoryId: string | null
   suggestion?: { categoryId: string; level: "sure" | "likely"; reason: string }
   checked: boolean
   inBudget: boolean
   note?: string
-  splits?: { categoryId: string; cents: number }[]
-  linkedTo?: string       // installment, fixed cost or refunded expense
+  splits?: { categoryId: string; cents: number }[]   // in the currency paid; the last part takes the rounding
+  linkedTo?: string       // installment, fixed cost, income or refunded expense
+  forMonth?: string       // 2027-03: the month a late or early payment was due
 }
 
 type Installment = {
   id: string; name: string; total: Money; payments: number
   firstDate: string; paid: number; state: "active" | "planned" | "done"
+  each?: Money            // the real monthly payment, when the shop charges extra
+  refunded?: Money        // taken off the last payments first
 }
 
-type FixedCost = { id: string; name: string; amount: Money; day: number; from: string; until?: string }
-type Goal = { id: string; name: string; target: Money; saved: Money; monthly: Money; date?: string }
-type Cap = { categoryId: string; amount: Money; movedThisMonth?: number }
+type FixedCost = { id: string; name: string; merchant?: string; amount: Money; day: number; from: string; until?: string }   // months, 2027-03
+type Goal = { id: string; name: string; target: Money; saved: Money; monthly: Money; date?: string; short?: string }   // short: "Japan"
+type GoalDeposit = { goalId: string; month: string; amount: Money }   // already included in saved
+type Cap = { categoryId: string; amount: Money; from: string; until?: string }   // months, so past caps are kept
+type CapMove = { month: string; from: string; to: string; amount: Money }
 type Category = { id: string; name: string; icon: string }
 type LearnedRule = { merchant: string; categoryId: string; times: number }
+type Income = { id: string; name: string; amount: Money; day: number; from: string; until?: string; leftOut?: string[] }
+type Account = {
+  id: string; name: string; ending?: string; currency: Currency; type: "current" | "cash"
+  status: "connected" | "offline" | "expired"; updatedAt: string
+}
+type Undo = { id: string; label: string; before: Partial<AppData> }   // AppData holds all of the above
 ```
 
-The types for income, accounts, monthly cap history, installments with extra cost, and undo history are proposed in the Phase 1 plan.
+Income that arrives is an expense of kind `income`, linked to the planned income. `Undo` is built in Phase 3.
 
 **Speed:** first load under 200 KB of compressed code, main number visible in under 2 seconds on a normal 4G phone, no layout jumps.
 
@@ -1409,3 +1431,7 @@ The goal is to bring people to the project page. Claude Code prepares notes, and
 | Installments don't count toward caps | They are already committed money |
 | Third step down for very large numbers, and a two-row bottom bar | €1,234,567.89 and the tab labels don't fit 320px at 200% text |
 | Offline covers an app that is already open | Opening without internet needs extra setup |
+| Six invented names replaced | They matched or sat too close to real businesses |
+| Cash withdrawals count as spent until answered | The number on Home is never too high |
+| Installment refunds come off the last payments | The next payments stay the same |
+| Planned purchases wait until they are active | Trying something out never changes this month |

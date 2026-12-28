@@ -4,3 +4,6 @@ date,start,stop,minutes,phase,kind,estimated,note
 2026-12-28,,,2,0,build,,"Reading the SDD, 17:58:10 to 18:00:22 by the computer's clock, before the time script existed"
 2026-12-28,18:09:44,18:09:51,0,0,spec,,"30 answers written into the SDD, version 1.1"
 2026-12-28,18:17:54,18:17:55,0,0,build,,Phase 0 approved and committed
+2026-12-28,18:20:54,18:26:54,6,1,build,,"Phase 1 plan written, section 10 figures recalculated, invented names checked"
+2026-12-28,18:28:10,18:39:02,10,1,build,,"Calculations, suggestions, sample data and 84 tests"
+2026-12-28,18:42:48,18:42:49,0,1,build,,Phase 1 approved and committed

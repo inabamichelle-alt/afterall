@@ -25,3 +25,29 @@ One entry per phase. Claude Code writes the facts. Michelle adds her own reasons
 **Numbers (from tests or the time report only):** Every total in SDD section 10 and every contrast ratio in section 12 was recalculated. All of them match.
 
 **Screenshots:** none, there are no screens yet.
+
+
+## Phase 1: Numbers and data (28 December 2026)
+
+**What was built:** The calculations, category suggestions, sample data, the 8 simulated purchases and the messages they need, with tests. No screens.
+
+**Decision and why:**
+- The project moved from iCloud Drive to `~/Developer/afterall`, because iCloud can damage the Git history.
+- Every bank, shop, client and doctor name was searched once. Six matched or sat too close to a real business and were replaced: Quillmere, Velloway Cinema, Pellandine Pharmacy, Tarn & Tassel, Brindlewick Homeware and Wrenlight Hall. This is one web search per name, not a trademark check.
+- The missing data types and ten open rules were agreed in the Phase 1 plan and written into the SDD (version 1.2).
+- A payment that arrives late or early keeps the month it was due (`forMonth`), so it never counts twice.
+- A fixed cost is matched by name, up to 10 days before or after its day.
+- "Your Japan goal could cover it" appears only when a goal's amount for this month is at least as large as the amount over.
+- Goals can have a short name for sentences: "Japan" for "Trip to Japan".
+- Eight messages were missing. Seven were added to SDD section 15, and one to section 9.
+
+**Alternatives that were dropped:**
+- One number for money moved between caps: it can't say which month it belongs to.
+
+**What the AI got wrong, and how it was fixed:** The test for changing the main currency expected $770.00, by converting the total. The SDD says to convert and round each amount first, then add. Two amounts are exactly half a cent, so the right answer is $769.99. The code was right and the test was corrected, after a separate calculation.
+
+**What Michelle changed:** Nothing in the plan. (Michelle: add your own reasons here.)
+
+**Numbers (from tests or the time report only):** 84 tests pass. They cover every figure in SDD section 10 and 36 of the 38 edge cases marked T. EC-45 and EC-46 are about browser storage and come with it in Phase 3. The result is €700.00 left and €50.00 a day.
+
+**Screenshots:** none, there are no screens yet.

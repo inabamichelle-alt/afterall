@@ -1,7 +1,7 @@
 import { messages } from "../content/messages"
 import { addMonths, dateIn, dayAndMonth, daysBetween, daysRemaining, isActiveIn, monthName, monthOf } from "./dates"
 import { goalAmountIn } from "./goals"
-import { schedule } from "./installments"
+import { leftToPay, schedule } from "./installments"
 import { centsIn, convert, divideDown, divideRounded, format, sum } from "./money"
 import type { AppData, Cap, Currency, Expense, Money } from "./types"
 
@@ -277,6 +277,31 @@ export function comingMonth(data: AppData, month: string, today: string) {
 
 export const comingMonths = (data: AppData, today: string, count = 9) =>
   Array.from({ length: count }, (_, i) => comingMonth(data, addMonths(monthOf(today), i + 1), today))
+
+/** How much of the month's everyday money is left, 0 to 100. The water line, circle and marigold bar all use it. */
+export function levelLeft(summary: MonthSummary): number | null {
+  if (summary.state === "noIncome") return null
+  const available = summary.income - summary.fixed - summary.installments - summary.goals
+  if (summary.left <= 0 || available <= 0) return 0
+  return Math.min(100, divideDown(summary.left * 100, available))
+}
+
+/** What is left to pay on every active installment, in the main currency. */
+export const stillToPay = (data: AppData) =>
+  sum(
+    data.installments
+      .filter((installment) => installment.state === "active")
+      .map((installment) => {
+        const open = leftToPay(installment)
+        return centsIn(open, data.mainCurrency, data.rate)
+      }),
+  )
+
+/** Unpaid fixed costs and installments until the end of next month, earliest first. */
+export const nextPayments = (data: AppData, today: string) => [
+  ...unpaidCommitments(data, monthOf(today)),
+  ...unpaidCommitments(data, addMonths(monthOf(today), 1)),
+]
 
 // ---------- Caps ----------
 

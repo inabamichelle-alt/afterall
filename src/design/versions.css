@@ -1,0 +1,157 @@
+/* The /versions page itself. Phase 2 only. */
+
+body {
+  overflow: hidden;
+}
+
+.versions {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.controls {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-24);
+  max-height: 60dvh;
+  overflow-y: auto;
+  padding: var(--space-8) var(--space-16);
+  border-bottom: var(--thin) solid var(--border);
+}
+
+.control-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.pick,
+.state-select select {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: var(--space-8) var(--space-12);
+  border: var(--thin) solid var(--border);
+  border-radius: var(--corner);
+  background: var(--surface);
+}
+
+.pick[aria-pressed="true"] {
+  background: var(--accent);
+  font-weight: var(--weight-strong);
+  text-decoration: underline;
+}
+
+.controls .button {
+  font-size: var(--text-s);
+}
+
+.options {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-24);
+}
+
+.controls[data-open="true"] .options {
+  display: flex;
+}
+
+.state-select {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.strip {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.version {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.version-name {
+  display: none;
+}
+
+.phone {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bg);
+  container: phone / inline-size;
+}
+
+.phone-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: var(--space-16);
+}
+
+/* A computer: the three side by side, each at the real size of a phone. */
+@media (min-width: 768px) {
+  .options {
+    display: flex;
+  }
+
+  .options-button,
+  .pick-version {
+    display: none;
+  }
+
+  .strip {
+    gap: var(--space-24);
+    padding: var(--space-16);
+    scroll-snap-type: none;
+  }
+
+  .strip::before,
+  .strip::after {
+    content: "";
+    margin: auto;
+  }
+
+  .version {
+    width: var(--phone-width);
+    max-height: calc(var(--phone-height) + var(--space-32));
+    background: none;
+  }
+
+  .version-name {
+    display: block;
+    flex: none;
+    padding-bottom: var(--space-8);
+    font-weight: var(--weight-strong);
+  }
+
+  .phone {
+    outline: var(--thin) solid var(--border);
+  }
+
+  .versions[data-only="true"] .strip {
+    padding: 0;
+  }
+}

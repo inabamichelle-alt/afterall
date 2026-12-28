@@ -7,3 +7,6 @@ date,start,stop,minutes,phase,kind,estimated,note
 2026-12-28,18:20:54,18:26:54,6,1,build,,"Phase 1 plan written, section 10 figures recalculated, invented names checked"
 2026-12-28,18:28:10,18:39:02,10,1,build,,"Calculations, suggestions, sample data and 84 tests"
 2026-12-28,18:42:48,18:42:49,0,1,build,,Phase 1 approved and committed
+2026-12-28,18:45:14,18:46:04,0,2,build,,Phase 2 reading and plan
+2026-12-28,18:54:04,19:03:40,9,2,build,,"Three versions built and checked, nine screenshots"
+2026-12-28,19:45:52,19:45:52,0,2,build,,Version C chosen and recorded

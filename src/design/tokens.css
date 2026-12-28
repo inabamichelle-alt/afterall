@@ -1,0 +1,150 @@
+/* Every color, size, font and distance in the app (SDD sections 11 and 12). Components use only these. */
+
+:root {
+  /* Four font sizes. Never add a fifth. */
+  --text-s: 1rem;
+  --text-m: 1.25rem;
+  --text-l: 1.75rem;
+  --text-xl: 3rem;
+  --line-s: 1.5;
+  --line-m: 1.4;
+  --line-l: 1.25;
+  --line-xl: 1.1;
+
+  --weight-normal: 400;
+  --weight-strong: 600;
+
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-64: 64px;
+
+  --tap: 48px;
+  --row: 64px;
+  --icon: 24px;
+  --icon-line: 1.75px;
+  --thin: 1px;
+  --thick: 2px;
+  --focus: 3px;
+  --round: 999px;
+
+  --fast: 150ms;
+  --slow: 250ms;
+  --number: 400ms;
+  --ease: ease-out;
+
+  --shadow-sheet: 0 -8px 32px rgb(18 24 32 / 0.12);
+  --behind-sheet: rgb(18 24 32 / 0.32);
+
+  /* The pictures: water, circle and bars. */
+  --water-height: 17.5rem;
+  --wave-height: 16px;
+  --sun: 48px;
+  --fall-height: 9rem;
+  --dot: 12px;
+  --circle-smallest: 16rem;
+  --circle-grows: 4rem;
+  --bar-height: 24px;
+
+  /* Widths that decide when words wrap, and the grey shapes while loading. */
+  --words-min: 8rem;
+  --words-short: 12rem;
+  --amount-width: 7rem;
+  --shape-number: 12rem;
+  --shape-number-height: 3.25rem;
+  --shape-line: 10rem;
+  --shape-short: 5rem;
+  --shape-height: 1.5rem;
+
+  /* Only for /versions: a phone at its real size. */
+  --phone-width: 393px;
+  --phone-height: 852px;
+}
+
+[data-version="a"] {
+  --bg: #f3f7fa;
+  --surface: #ffffff;
+  --soft: #e1ecf4;
+  --ink: #12263a;
+  --muted: #4a5d70;
+  --border: #6b8093;
+  --primary: #1d5480;
+  --on-primary: #ffffff;
+  --link: var(--primary);
+  --accent: #f2a65a;
+  --close: #7a4300;
+  --close-bg: #fdf0df;
+  --over: #8f3a1c;
+  --over-bg: #fbe9e2;
+  --error: #b3261e;
+  --error-bg: #fdecea;
+  --font-text: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --font-title: var(--font-text);
+  --corner: 20px;
+  --corner-control: 12px;
+}
+
+[data-version="b"] {
+  --bg: #fff6f1;
+  --surface: #ffffff;
+  --soft: #fbe3d8;
+  --ink: #2a2522;
+  --muted: #635750;
+  --border: #8a786e;
+  --primary: #0f4c5c;
+  --on-primary: #ffffff;
+  --link: var(--primary);
+  --accent: #f08a6b;
+  --close: #754600;
+  --close-bg: #fff0d6;
+  --over: #8c3a22;
+  --over-bg: #fbe3d8;
+  --error: #b3261e;
+  --error-bg: #fdecea;
+  --font-text: "Source Sans 3", system-ui, sans-serif;
+  --font-title: "Source Serif 4", Georgia, serif;
+  --corner: 32px;
+  --corner-control: var(--round);
+}
+
+[data-version="c"] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --soft: #f4f4f0;
+  --ink: #1b1d22;
+  --muted: #565a63;
+  --border: #7a7e87;
+  --primary: #1b1d22;
+  --on-primary: #ffffff;
+  --link: var(--ink);
+  --accent: #ffc83d;
+  --close: #6b4a00;
+  --close-bg: #fff4d1;
+  --over: #8f3a1c;
+  --over-bg: #fbe9e2;
+  --error: #b3261e;
+  --error-bg: #fdecea;
+  --font-text: "Instrument Sans", system-ui, sans-serif;
+  --font-title: var(--font-text);
+  --corner: 8px;
+  --corner-control: 8px;
+}
+
+@media (prefers-contrast: more) {
+  [data-version] {
+    --muted: var(--ink);
+    --border: var(--ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fast: 0ms;
+    --slow: 0ms;
+    --number: 0ms;
+  }
+}

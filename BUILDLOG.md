@@ -51,3 +51,32 @@ One entry per phase. Claude Code writes the facts. Michelle adds her own reasons
 **Numbers (from tests or the time report only):** 84 tests pass. They cover every figure in SDD section 10 and 36 of the 38 edge cases marked T. EC-45 and EC-46 are about browser storage and come with it in Phase 3. The result is €700.00 left and €50.00 a day.
 
 **Screenshots:** none, there are no screens yet.
+
+
+## Phase 2: Three versions (28 December 2026)
+
+**What was built:** Home, New expense and Coming up in versions A, B and C at `/versions`, working, with the real calculations. They sit side by side on a computer and swipe on a phone. A switch shows six states: as today, loading, nothing yet, something fails, over budget and long content.
+
+**Decision and why:**
+- One set of screens, three style files. The words and data can't drift apart, and a test compares them in every state.
+- An expense saved in one version changes all three.
+- Buttons for later phases stay visible, so the layouts can be judged whole. They say "This part comes later. It isn't in the preview." Approved in the Phase 2 plan.
+- Add expense opens a filled-in sample purchase. Typing one by hand comes in Phase 4.
+- The three other categories offered are the ones used most often.
+- On Coming up, the main button sits under the main number, not at the end, so it is seen without scrolling.
+- The month pictures show different figures: A's falling line is what is already committed, C's bars are what is left. Both amounts are written in all three versions.
+- The accent-colored dots, sun and bars are decoration. The same information is always in words.
+
+**Alternatives that were dropped:**
+- Hiding the later buttons: Coming up would lose its main button and the bottom bar would have two items.
+
+**What the AI got wrong, and how it was fixed:**
+- In version A, the water covered the main number and the sun covered Settings when a lot was left. The automatic checks passed. It was found by looking at the screens. The words now sit above the water, and a new check looks for anything covering them.
+- At 320px with 200% text, B's circle, C's bottom bar and C's sheet were too wide. Fixed.
+- Messages with Undo would have overlapped the bottom bar at very large text. They now sit on top of it, however tall it gets.
+
+**What Michelle changed:** Nothing in the layouts. She chose version C, Open page. (Michelle: add your reasons here.)
+
+**Numbers (from tests or the time report only):** 90 calculation tests and 29 screen runs pass. The screen runs cover every version, screen and state with axe, at 393px, at 320px, and at 320px with 200% text. Not tested yet: VoiceOver, a real phone, greyscale.
+
+**Screenshots:** `screenshots/phase-2/`: the nine phone screens (`a-home.png` to `c-coming-up.png`), Home and Coming up in full (`-full`), and the three versions side by side (`compare-`).

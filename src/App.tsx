@@ -1,11 +1,14 @@
-import { brand } from "./config/brand"
+import { BrowserRouter, Navigate, Route, Routes } from "react-router"
+import { Versions } from "./screens/Versions"
 
-// Phase 0: only proves that the project runs. Screens start in Phase 2.
+// Phase 2: only the three looks. The real screens and the "not found" page start in Phase 3.
 export function App() {
   return (
-    <main>
-      <h1>{brand.name}</h1>
-      <p>{brand.tagline}</p>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/versions" element={<Versions />} />
+        <Route path="*" element={<Navigate to="/versions" replace />} />
+      </Routes>
+    </BrowserRouter>
   )
 }

@@ -71,4 +71,38 @@ export const messages = {
     `${month} would leave ${after}. You usually spend about ${usual}.`,
   tryShort: (month: string, after: string, short: string) =>
     `${month} would leave ${after}, about ${short} less than you usually spend.`,
+
+  // Home, New expense and Coming up
+  toCheck: (count: number) => `${count} ${count === 1 ? "expense" : "expenses"} to check`,
+  toCheckShort: "To check",
+  notSorted: "Not sorted yet",
+  next: (name: string, amount: string, date: string) => `Next: ${name}, ${amount} on ${date}.`,
+  lastPayment: "Last payment.",
+  lastPaymentOf: (names: string) => `Last payment: ${names}`,
+  updatedMinutes: (minutes: number) => `Updated ${minutes} minutes ago`,
+  updatedNow: "Updated just now",
+  updating: "Updating",
+  lastUpdated: (account: string, when: string) => `${account} was last updated ${when}.`,
+  bankOffline: (account: string) => `We couldn't reach ${account}. Your other accounts are up to date.`,
+  notSaved: "That didn't save. Your changes are still here.",
+  added: "Added.",
+  undone: "Undone.",
+  chooseCategory: "Choose a category.",
+  slow: "This is taking longer than usual",
+  loading: "Loading",
+  amountHidden: "amount hidden",
+  payment: (number: number, of: number) => `Payment\u00a0${number}\u00a0of\u00a0${of}`,
+  ends: (month: string) => `Ends ${month}`,
+  stillToPay: "still to pay on installments",
+  committed: (amount: string) => `${amount} committed`,
+  leftBefore: "Left before everyday spending",
+
+  // Empty states
+  noIncome: "Add your income and we'll show what's left each month.",
+  noExpenses: "A fresh month. Nothing spent yet.",
+  noInstallments: "Nothing to pay in installments.",
+  noFixedCosts: "Rent, phone, subscriptions: add what you pay every month.",
+
+  // Phase 2 preview only
+  later: "This part comes later. It isn't in the preview.",
 }

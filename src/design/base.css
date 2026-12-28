@@ -1,0 +1,673 @@
+/* Shared by the three versions: structure, sizes and states. No version's look lives here. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+p,
+ul,
+ol,
+dl,
+dd,
+fieldset,
+legend {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+fieldset {
+  min-width: 0;
+  border: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[data-version] {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: var(--text-s);
+  font-weight: var(--weight-normal);
+  line-height: var(--line-s);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+
+button,
+input,
+select {
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: inherit;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: var(--focus) solid var(--ink);
+  outline-offset: 2px;
+}
+
+.icon {
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+  stroke-width: var(--icon-line);
+}
+
+/* ---------- Text ---------- */
+
+h1 {
+  font-family: var(--font-title);
+  font-size: var(--text-l);
+  font-weight: var(--weight-strong);
+  line-height: var(--line-l);
+}
+
+h2,
+legend {
+  font-family: var(--font-title);
+  font-size: var(--text-m);
+  font-weight: var(--weight-strong);
+  line-height: var(--line-m);
+}
+
+.hero-number {
+  width: 100%;
+}
+
+.main-number {
+  display: inline-block;
+  font-family: var(--font-title);
+  font-weight: var(--weight-strong);
+  white-space: nowrap;
+}
+
+.main-number[data-size="xl"] {
+  font-size: var(--text-xl);
+  line-height: var(--line-xl);
+}
+
+.main-number[data-size="l"] {
+  font-size: var(--text-l);
+  line-height: var(--line-l);
+}
+
+.main-number[data-size="m"] {
+  font-size: var(--text-m);
+  line-height: var(--line-m);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.hero-label {
+  font-size: var(--text-m);
+  line-height: var(--line-m);
+}
+
+.hero-note,
+.updated,
+.empty-line,
+.reason {
+  color: var(--muted);
+}
+
+.hero-note,
+.row-detail,
+.next,
+.empty p {
+  text-wrap: balance;
+}
+
+.hero[data-state="over"] .hero-number,
+.hero[data-state="over"] .hero-label {
+  color: var(--over);
+}
+
+/* ---------- Buttons ---------- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  max-width: 100%;
+  min-height: var(--tap);
+  padding: var(--space-8) var(--space-24);
+  border: var(--thin) solid transparent;
+  border-radius: var(--corner-control);
+  background: transparent;
+  font-size: var(--text-m);
+  font-weight: var(--weight-strong);
+  line-height: var(--line-m);
+  transition: background-color var(--fast) var(--ease), opacity var(--fast) var(--ease);
+}
+
+.button-main {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.button-main:hover {
+  box-shadow: inset 0 0 0 var(--thick) var(--ink);
+}
+
+.button-secondary {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.button-text {
+  padding-inline: var(--space-8);
+  color: var(--link);
+  font-size: var(--text-s);
+}
+
+.button-secondary:hover,
+.button-text:hover,
+.icon-button:hover {
+  background: var(--soft);
+}
+
+.button-text:hover {
+  text-decoration: underline;
+}
+
+.button:active,
+.icon-button:active,
+.check:active {
+  opacity: 0.8;
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.icon-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-control);
+  background: transparent;
+}
+
+.turns {
+  transition: rotate var(--fast) var(--ease);
+}
+
+[aria-expanded="true"] > .turns {
+  rotate: 180deg;
+}
+
+/* ---------- Screens ---------- */
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: var(--row);
+  padding: var(--space-8) var(--space-16);
+}
+
+.top h1 {
+  flex: 1;
+  min-width: 0;
+}
+
+.hero {
+  position: relative;
+}
+
+.hero-words {
+  position: relative;
+  /* Always above the water. */
+  z-index: 1;
+  min-width: 0;
+}
+
+.below {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-24);
+  padding: var(--space-24) var(--space-16) var(--space-32);
+}
+
+.actions,
+.empty,
+.updated {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.empty {
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+/* ---------- Rows ---------- */
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-16);
+  min-height: var(--row);
+  padding-block: var(--space-8);
+}
+
+.row-words {
+  display: flex;
+  flex: 1 1 var(--words-min);
+  flex-direction: column;
+  min-width: 0;
+}
+
+.row-name,
+.chip-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.row-name {
+  font-weight: var(--weight-strong);
+}
+
+.row-detail {
+  color: var(--muted);
+}
+
+/* Breaks between phrases before breaking inside one. */
+.phrase {
+  display: inline-block;
+}
+
+.row-amount,
+.month-left {
+  font-size: var(--text-m);
+  line-height: var(--line-m);
+}
+
+.row-amount {
+  text-align: end;
+}
+
+.calculation > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-16);
+  padding-block: var(--space-8);
+}
+
+.calculation .total {
+  border-top: var(--thin) solid var(--border);
+  font-weight: var(--weight-strong);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  width: 100%;
+  min-height: var(--row);
+  padding: var(--space-8) var(--space-16);
+  border: 0;
+  background: transparent;
+  font-weight: var(--weight-strong);
+  text-align: start;
+}
+
+.month-name {
+  font-weight: var(--weight-strong);
+}
+
+.month-committed,
+.month-ending {
+  color: var(--muted);
+}
+
+/* ---------- Loading and notices ---------- */
+
+.placeholder {
+  display: block;
+  max-width: 100%;
+  height: var(--shape-height);
+  border-radius: var(--space-8);
+  background: var(--soft);
+}
+
+.placeholder-number {
+  width: var(--shape-number);
+  height: var(--shape-number-height);
+  margin-bottom: var(--space-8);
+}
+
+.placeholder-line {
+  width: var(--shape-line);
+}
+
+.placeholder-short {
+  width: var(--shape-short);
+}
+
+.sheet-facts .placeholder {
+  margin-bottom: var(--space-12);
+}
+
+.notice-error,
+.notice-slow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  border-radius: var(--corner);
+  text-align: start;
+}
+
+.notice-error {
+  background: var(--error-bg);
+}
+
+.notice-error > .icon,
+.notice-error p:first-child {
+  color: var(--error);
+}
+
+.notice-error > div {
+  flex: 1 1 var(--words-min);
+}
+
+.notice-slow {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 var(--thin) var(--border);
+}
+
+.notice-slow p {
+  flex-basis: 100%;
+}
+
+.message-bar {
+  position: absolute;
+  inset-inline: var(--space-8);
+  bottom: calc(100% + var(--space-8));
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-16);
+  border: var(--thin) solid var(--border);
+  border-radius: var(--corner);
+  background: var(--surface);
+  text-align: start;
+}
+
+.message-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-inline-start: calc(-1 * var(--space-8));
+}
+
+/* ---------- Bottom bar ---------- */
+
+/* Messages sit on top of the bar, however tall it gets. */
+.dock {
+  position: relative;
+  flex: none;
+}
+
+.bottom-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: var(--space-4) var(--space-4) max(var(--space-4), env(safe-area-inset-bottom));
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--row);
+  padding: var(--space-4) 0;
+  border: 0;
+  border-radius: var(--corner-control);
+  background: transparent;
+  color: var(--muted);
+}
+
+.tab:focus-visible {
+  outline-offset: calc(-1 * var(--focus));
+}
+
+.tab[aria-current] {
+  color: var(--ink);
+  font-weight: var(--weight-strong);
+}
+
+.tab-icon {
+  display: grid;
+  place-items: center;
+  padding: var(--space-4) var(--space-16);
+}
+
+/* The four labels no longer fit side by side: two rows of two. */
+@container phone (max-width: 21rem) {
+  .bottom-bar {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .tab {
+    flex-direction: row;
+    min-height: var(--tap);
+  }
+
+  .tab-icon {
+    padding: var(--space-4);
+  }
+}
+
+/* Very large text on a small phone: the icon goes back above its label. */
+@container phone (max-width: 12rem) {
+  .tab {
+    flex-direction: column;
+  }
+}
+
+/* ---------- New expense ---------- */
+
+.sheet-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.sheet-behind {
+  position: absolute;
+  inset: 0;
+  background: var(--behind-sheet);
+}
+
+.sheet {
+  position: relative;
+  max-height: calc(100% - var(--space-24));
+  overflow-y: auto;
+  padding: var(--space-8) var(--space-16) max(var(--space-24), env(safe-area-inset-bottom));
+  border-radius: var(--corner) var(--corner) 0 0;
+  background: var(--surface);
+  box-shadow: var(--shadow-sheet);
+  animation: sheet-in var(--slow) var(--ease);
+}
+
+@keyframes sheet-in {
+  from {
+    translate: 0 var(--space-48);
+    opacity: 0;
+  }
+}
+
+.sheet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.sheet-top h2:focus {
+  outline: none;
+}
+
+.sheet form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+
+.sheet-shop {
+  font-size: var(--text-m);
+  font-weight: var(--weight-strong);
+  line-height: var(--line-m);
+}
+
+.sheet-amount {
+  font-family: var(--font-title);
+  font-size: var(--text-l);
+  font-weight: var(--weight-strong);
+  line-height: var(--line-l);
+  overflow-wrap: anywhere;
+}
+
+.sheet-converted {
+  font-size: var(--text-m);
+  line-height: var(--line-m);
+}
+
+.sheet-when,
+.sheet-account {
+  color: var(--muted);
+}
+
+.reason {
+  margin-block: var(--space-4) var(--space-12);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--tap);
+  padding: var(--space-8) var(--space-16);
+  border: var(--thin) solid var(--border);
+  border-radius: var(--corner-control);
+  cursor: pointer;
+}
+
+.chip input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.chip-check {
+  display: none;
+}
+
+.chip:has(:checked) {
+  background: var(--soft);
+  font-weight: var(--weight-strong);
+  box-shadow: inset 0 0 0 var(--thin) var(--border);
+}
+
+.chip:has(:checked) .chip-check {
+  display: block;
+}
+
+.chip:has(:focus-visible) {
+  outline: var(--focus) solid var(--ink);
+  outline-offset: 2px;
+}
+
+.categories > .button {
+  margin-top: var(--space-8);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.field input {
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--space-8) var(--space-16);
+  border: var(--thin) solid var(--border);
+  border-radius: var(--corner-control);
+  background: var(--surface);
+}
+
+.sheet-end {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}

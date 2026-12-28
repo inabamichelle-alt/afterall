@@ -8,8 +8,8 @@
 | Type | Fintech concept, fully functional front-end prototype, all data invented |
 | Owner | Michelle Inaba, AI Product Designer |
 | Built with | Claude (this SDD), Claude Code (build), Vercel (hosting), Framer (portfolio page) |
-| SDD version | 1.2, 28 December 2026 (Phase 1 plan added: names, data types and open rules, listed in section 24) |
-| Status | Phase 1 approved, ready for Phase 2 |
+| SDD version | 1.3, 28 December 2026 (Phase 2 wording added to section 15) |
+| Status | Phase 2 approved with version C, ready for Phase 3 |
 
 This file is the single source of truth. If the code and this file disagree, this file wins, until Michelle changes it.
 
@@ -961,6 +961,21 @@ Undo stays on screen for at least 10 seconds, and pauses while it is touched or 
 
 Ask only before: disconnecting an account, deleting a category with expenses, deleting a goal and resetting the demo. Buttons name the action ("Delete goal", "Keep it"), never "Yes" and "No".
 
+### Added in Phase 2
+
+| Where | Wording |
+|---|---|
+| A button for a later phase, on `/versions` only | "This part comes later. It isn't in the preview." |
+| After Undo | "Undone." |
+| Saving without a category | "Choose a category." |
+| Bank offline, under ER-01 | "Ostrel Bank was last updated yesterday at 18:05." |
+| Refresh | "Updating", then "Updated just now" |
+| Expense waiting, in a list | "To check" |
+| Coming up, under the main number | "still to pay on installments" |
+| Coming up, each installment | "Payment 5 of 12 is next. Ends November" |
+| Coming up, each month | "€1,587.00 committed" and "Last payment: Sofa" |
+| Coming up, below the 5 next payments | "See all until the end of April" · "Show fewer" |
+
 ---
 
 ## 16. Accessibility
@@ -1435,3 +1450,4 @@ The goal is to bring people to the project page. Claude Code prepares notes, and
 | Cash withdrawals count as spent until answered | The number on Home is never too high |
 | Installment refunds come off the last payments | The next payments stay the same |
 | Planned purchases wait until they are active | Trying something out never changes this month |
+| Version C, Open page | Michelle's choice from three working versions, on 28 December 2026 |

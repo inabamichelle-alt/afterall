@@ -75,7 +75,7 @@ One entry per phase. Claude Code writes the facts. Michelle adds her own reasons
 - At 320px with 200% text, B's circle, C's bottom bar and C's sheet were too wide. Fixed.
 - Messages with Undo would have overlapped the bottom bar at very large text. They now sit on top of it, however tall it gets.
 
-**What Michelle changed:** Nothing in the layouts. She chose version C, Open page. (Michelle: add your reasons here.)
+**What Michelle changed:** Nothing in the layouts. She chose version C, Open page. Her reasons, in her words: "It's cleaner, easier to read and scan fast with the eyes. The bars show clearly how much has been spent and how much is still left to be used (on the home page); same with the other pages: the bars communicate the idea much clearer; the numbers are easy to read, regarding accessibility. The colors are plain and it feels clean and easy."
 
 **Numbers (from tests or the time report only):** 90 calculation tests and 29 screen runs pass. The screen runs cover every version, screen and state with axe, at 393px, at 320px, and at 320px with 200% text. Not tested yet: VoiceOver, a real phone, greyscale.
 

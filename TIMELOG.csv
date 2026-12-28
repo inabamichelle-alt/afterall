@@ -10,3 +10,5 @@ date,start,stop,minutes,phase,kind,estimated,note
 2026-12-28,18:45:14,18:46:04,0,2,build,,Phase 2 reading and plan
 2026-12-28,18:54:04,19:03:40,9,2,build,,"Three versions built and checked, nine screenshots"
 2026-12-28,19:45:52,19:45:52,0,2,build,,Version C chosen and recorded
+2026-12-28,,,5,2,review,yes,Michelle compared the three versions and chose C
+2026-12-28,,,5,2,review,yes,Michelle compared the three versions

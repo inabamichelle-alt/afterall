@@ -1450,4 +1450,4 @@ The goal is to bring people to the project page. Claude Code prepares notes, and
 | Cash withdrawals count as spent until answered | The number on Home is never too high |
 | Installment refunds come off the last payments | The next payments stay the same |
 | Planned purchases wait until they are active | Trying something out never changes this month |
-| Version C, Open page | Michelle's choice from three working versions, on 28 December 2026 |
+| Version C, Open page | Clearest and easiest to read, and the bars show quickly what is spent and what is left. Michelle's choice from three working versions |

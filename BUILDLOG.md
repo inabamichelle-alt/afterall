@@ -77,6 +77,8 @@ One entry per phase. Claude Code writes the facts. Michelle adds her own reasons
 
 **What Michelle changed:** Nothing in the layouts. She chose version C, Open page. Her reasons, in her words: "It's cleaner, easier to read and scan fast with the eyes. The bars show clearly how much has been spent and how much is still left to be used (on the home page); same with the other pages: the bars communicate the idea much clearer; the numbers are easy to read, regarding accessibility. The colors are plain and it feels clean and easy."
 
+She added: "The bars communicate the idea way faster because you can see how much you spent and how much you have left. The fonts are better because they are easier to read, and the colors are simple and clean; I thought it was better in terms of accessibility because of the fonts and the color palettes; in terms of usability, I thought it was better with the bars (homepage, for example)."
+
 **Numbers (from tests or the time report only):** 90 calculation tests and 29 screen runs pass. The screen runs cover every version, screen and state with axe, at 393px, at 320px, and at 320px with 200% text. Not tested yet: VoiceOver, a real phone, greyscale.
 
 **Screenshots:** `screenshots/phase-2/`: the nine phone screens (`a-home.png` to `c-coming-up.png`), Home and Coming up in full (`-full`), and the three versions side by side (`compare-`).

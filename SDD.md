@@ -207,7 +207,7 @@ A bottom bar with five items, each with an icon and a visible label:
 | **Home** | What's left this month | `/` |
 | **Spending** | All expenses | `/spending` |
 | **Coming up** | Installments and fixed costs | `/coming-up` |
-| **Budget** | Goals and limits | `/budget` |
+| **Budget** | A summary of the month, goals and limits | `/budget` |
 | **Settings** | Accounts, categories, income, fixed costs and preferences | `/settings` |
 
 The **Add expense** button sits on Home and Spending. Settings open only from the bottom bar. Budget and Settings join it in Phase 6, with their screens.
@@ -286,6 +286,9 @@ Appears when an expense arrives, or when the person taps Add expense.
 
 **Budget**
 
+From top to bottom:
+
+- Summary of the month: income, minus fixed costs, installments, goals and what's spent so far, then what's left. In March: €3,200.00 - €1,147.00 - €250.00 - €250.00 - €853.00 = €700.00. It uses the same function as "How we got this" on Home, so both always show the same total. Both use the same labels: "Income", "Fixed costs", "Installments", "Goals", "Spent so far" and "Left". If the screen feels too long, shorten this first.
 - Goals: name, saved, still to go, date and whether it is on track.
 - Limits: a table with three columns: the category, its limit (the most to spend in it each month), and to the right of that what's left or what's over. Such as "Groceries, €320.00, €122.00 left". With large text or on a small screen, the columns stack.
 - Two add buttons, both secondary.
@@ -1540,6 +1543,7 @@ The goal is to bring people to the project page. Claude Code prepares notes, and
 | The bottom bar is always white | Very easy to find on the blue page. Michelle's choice |
 | Settings is the fifth tab, and nowhere else | Within reach at any time. Michelle's decision after testing Phase 3. She chose the name "Settings". "Account" already means a bank account or Cash. If five tabs are too crowded in Phase 6, we look for another way together |
 | The tab is called "Budget", with "Limits" for each category | Michelle's decision after testing Phase 3. In the code the type is still called `Cap`, which nobody sees |
+| Budget starts with a summary of the month | The whole budget in one place, above its goals and limits. Michelle's decision, for Phase 6 |
 | Limits shows the limit, and what's left or over beside it | The two numbers someone needs to decide. Michelle's decision, for Phase 6 |
 | Month and year never change each other | Any combination can be chosen, such as March of every year. Michelle's decision |
 | Month and year are two lists in one line | One long list of months means scrolling through years. Michelle's decision |

@@ -43,7 +43,7 @@ test.describe("Home", () => {
     await click(page, "Hide amounts")
     await page.reload()
     await click(page, "How we got this")
-    for (const path of ["/", "/spending", KITCHEN, "/spending/2027-03-16", "/coming-up"]) {
+    for (const path of ["/", "/spending", "/spending?category=shopping", KITCHEN, "/spending/2027-03-16", "/coming-up"]) {
       await open(page, path)
       const text = await page.locator(".app").textContent()
       expect(text?.replace("€1 = $1.10", ""), path).not.toMatch(/[€$]\d/)
@@ -69,7 +69,8 @@ test.describe("Home", () => {
     await open(page, "/")
     await page.getByRole("link", { name: "3 expenses to check" }).click()
     await expect(page.locator(".spending .row")).toHaveCount(3)
-    await expect(page.getByText("3 expenses", { exact: true })).toBeVisible()
+    await expect(page.getByText("3 expenses in all years · €160.00 in total")).toBeVisible()
+    await expect(page.getByLabel("Month")).toHaveValue("")
   })
 
   test("EC-01, EC-02, EC-08: nothing left, over, and no income", async ({ page }) => {
@@ -124,9 +125,11 @@ test.describe("Home", () => {
   })
 })
 
+const YEARS = Array.from({ length: 10 }, (_, i) => String(2027 - i))
+
 test.describe("Spending", () => {
   test("UC-13: search, clear, and keep it after opening an expense", async ({ page }) => {
-    await open(page, "/spending")
+    await open(page, "/spending?year=all&month=all")
     await page.getByLabel("Search", { exact: true }).fill("24,00")
     await expect(row(page, "Velloway Cinema")).toBeVisible()
     await page.getByLabel("Search", { exact: true }).fill("two novels")
@@ -142,8 +145,110 @@ test.describe("Spending", () => {
     await expect(page.locator(".spending .row").first()).toBeVisible()
   })
 
-  test("UC-14: filters are visible, and clear in one tap", async ({ page }) => {
+  test("opens on this month, and any month can be chosen", async ({ page }) => {
     await open(page, "/spending")
+    const month = page.getByLabel("Month")
+    await expect(month.locator("option")).toHaveCount(13)
+    await expect(page.getByLabel("Year").locator("option")).toHaveText(["All years", ...YEARS])
+    await expect(month).toHaveValue("03")
+    await expect(page.locator(".group h2")).toHaveText(["March"])
+    await page.getByLabel("Category").selectOption({ label: "Shopping" })
+    await expect(page.getByText("2 expenses in March · €140.00 in total")).toBeVisible()
+    await month.selectOption({ label: "February" })
+    await expect(page.getByText("1 expense in February · €31.50 in total")).toBeVisible()
+    await month.selectOption({ label: "All months" })
+    await expect(page.getByText("3 expenses in 2027 · €171.50 in total")).toBeVisible()
+    await page.getByLabel("Year").selectOption("2026")
+    await expect(page.getByText("8 expenses in 2026 · €552.30 in total")).toBeVisible()
+    // Still there after opening an expense.
+    await page.locator(".spending .row").last().click()
+    await click(page, "Back")
+    await expect(month).toHaveValue("")
+    await expect(page.getByLabel("Year")).toHaveValue("2026")
+    await expect(page.getByLabel("Category")).toHaveValue("shopping")
+    await page.locator(".filters").getByRole("button", { name: "Clear filters" }).click()
+    await expect(month).toHaveValue("03")
+    await expect(page.locator(".group h2")).toHaveText(["March"])
+  })
+
+  test("the year and the month change on their own", async ({ page }) => {
+    await open(page, "/spending")
+    const month = page.getByLabel("Month")
+    const year = page.getByLabel("Year")
+    // Side by side, in one line.
+    const [a, b] = [await month.boundingBox(), await year.boundingBox()]
+    expect(a?.y).toBe(b?.y)
+    await expect(year.locator("option")).toHaveCount(11)
+    await year.selectOption("2018")
+    await expect(month).toHaveValue("03")
+    await expect(page.getByText("10 expenses in March 2018 · €336.03 in total")).toBeVisible()
+    await month.selectOption({ label: "June" })
+    await expect(page.locator(".group h2")).toHaveText(["June 2018"])
+    await expect(page.locator(".found")).toContainText("in June 2018")
+    // An opened expense says which year it was.
+    await page.locator(".spending .row").first().click()
+    await expect(page.locator("main")).toContainText(/\d+ June 2018/)
+    await click(page, "Back")
+    await expect(month).toHaveValue("06")
+    await month.selectOption({ label: "All months" })
+    await expect(year).toHaveValue("2018")
+    // Changing one never changes the other, in any combination.
+    for (const y of ["", "2027", "2018"]) {
+      for (const m of ["11", "", "03"]) {
+        await month.selectOption(m)
+        await year.selectOption(y)
+        await expect(month).toHaveValue(m)
+        await month.selectOption("06")
+        await expect(year).toHaveValue(y)
+      }
+    }
+    await month.selectOption("03")
+    await year.selectOption({ label: "All years" })
+    await expect(page.locator(".group h2")).toHaveText(YEARS.map((y) => (y === "2027" ? "March" : `March ${y}`)))
+    await expect(page.locator(".found")).toContainText("115 expenses in March, all years · €5,368.43 in total")
+    await page.reload()
+    await expect(month).toHaveValue("03")
+    await expect(year).toHaveValue("")
+    await month.selectOption({ label: "All months" })
+    // Every month since January 2018.
+    await expect(page.locator(".group h2")).toHaveCount(9 * 12 + 3)
+    await month.selectOption({ label: "November" })
+    await year.selectOption("2027")
+    await expect(page.getByText("No expenses in November.")).toBeVisible()
+  })
+
+  test("a search with no result in this month offers all months", async ({ page }) => {
+    await open(page, "/spending?month=01")
+    await page.getByLabel("Search", { exact: true }).fill("tarn")
+    await expect(page.getByText('Nothing found for "tarn" in January.')).toBeVisible()
+    await click(page, "Search all dates")
+    await expect(page.getByLabel("Search", { exact: true })).toHaveValue("tarn")
+    await expect(page.getByLabel("Year").locator("option:checked")).toHaveText("All years")
+    await expect(page.getByLabel("Month").locator("option:checked")).toHaveText("All months")
+    await expect(row(page, "Tarn & Tassel")).toBeVisible()
+    await open(page, "/spending?year=1999&month=13")
+    await expect(page.getByLabel("Month")).toHaveValue("03")
+    await expect(page.getByLabel("Year")).toHaveValue("2027")
+  })
+
+  test("a split shows and counts its part in the chosen category", async ({ page }) => {
+    await open(page, KITCHEN)
+    await click(page, "Split into categories")
+    const sheet = page.getByRole("dialog")
+    await sheet.getByLabel("Amount in euros").nth(0).fill("50")
+    await sheet.getByLabel("Category").nth(1).selectOption({ label: "Fun" })
+    await sheet.getByLabel("Amount in euros").nth(1).fill("24")
+    await click(page, "Save")
+    await expect(sheet).toHaveCount(0)
+    await open(page, "/spending?category=fun")
+    // Fun in March is €58.00, and now €24.00 more.
+    await expect(page.locator(".found")).toHaveText("3 expenses in March · €82.00 in total")
+    await expect(row(page, "Kitchen shelf")).toContainText("Part of €74.00")
+    await expect(row(page, "Kitchen shelf").locator(".row-amount")).toHaveText("€24.00")
+  })
+
+  test("UC-14: filters are visible, and clear in one tap", async ({ page }) => {
+    await open(page, "/spending?year=all&month=all")
     await page.getByLabel("Category").selectOption({ label: "Health" })
     await page.getByLabel("Account").selectOption({ label: "Cash" })
     await expect(page.getByText("No expenses match these filters.")).toBeVisible()
@@ -154,7 +259,7 @@ test.describe("Spending", () => {
   })
 
   test("the list goes back to where it was", async ({ page }) => {
-    await open(page, "/spending")
+    await open(page, "/spending?year=all&month=all")
     const link = page.locator(".row", { hasText: "Dr. Imani Cole" }).nth(1)
     await link.scrollIntoViewIfNeeded()
     const before = await page.locator(".scroller").evaluate((e) => e.scrollTop)
@@ -299,6 +404,27 @@ test.describe("Expense detail", () => {
   })
 })
 
+test("every bar shows what's used on the left, and what's left on the right", async ({ page }) => {
+  for (const path of ["/", "/coming-up"]) {
+    await open(page, path)
+    // Measured once the bar has stopped moving.
+    await page.waitForTimeout(500)
+    const bars = await page.locator(".bar").evaluateAll((all) =>
+      all.map((bar) => {
+        const whole = bar.getBoundingClientRect()
+        const left = bar.querySelector(".bar-left")!.getBoundingClientRect()
+        return { before: left.left - whole.left, after: whole.right - left.right }
+      }),
+    )
+    expect(bars.length).toBe(path === "/" ? 1 : 9)
+    for (const { before, after } of bars) {
+      expect(before).toBeGreaterThan(50)
+      expect(Math.abs(after)).toBeLessThan(1)
+    }
+  }
+  await expect(page.locator(".key")).toHaveText("Committed Left")
+})
+
 test.describe("App and device", () => {
   test("EC-44: says when there is no internet, keeps working, and updates when it is back", async ({ page, context }) => {
     await open(page, "/")
@@ -433,7 +559,7 @@ test.describe("App and device", () => {
   test("no buttons for later phases", async ({ page }) => {
     for (const path of ["/", "/spending", KITCHEN, "/coming-up", "/?situation=empty", "/coming-up?situation=empty"]) {
       await open(page, path)
-      for (const name of ["Settings", "Plan", "Add expense", "Try a purchase", "Add income", "Add a fixed cost", "Mark as installment"]) {
+      for (const name of ["Settings", "Budget", "Add expense", "Try a purchase", "Add income", "Add a fixed cost", "Mark as installment"]) {
         await expect(page.getByRole("button", { name })).toHaveCount(0)
         await expect(page.getByRole("link", { name })).toHaveCount(0)
       }

@@ -16,3 +16,14 @@ date,start,stop,minutes,phase,kind,estimated,note
 2026-12-29,17:29:25,17:30:02,0,3,build,,"Phase 3 plan, contrast of the mixed palette"
 2026-12-29,17:49:04,18:07:13,18,3,build,,"Chosen look, components, Home, Spending, Expense detail, tests and screenshots"
 2026-12-29,18:13:09,18:13:10,0,3,build,,Phase 3 approved and committed
+2026-12-29,18:22:11,18:23:08,0,3,fix,,"Bars swapped after Michelle's testing: spent on the left, left on the right"
+2026-12-29,18:30:50,18:33:21,2,3,fix,,"Notes open to read, then edit, save or close"
+2026-12-29,18:33:38,18:34:55,1,3,fix,,"Notes put back as they were, at Michelle's request"
+2026-12-29,18:48:57,18:50:15,1,3,fix,,"Bar colors changed: yellow is spent, dark blue is left"
+2026-12-29,19:17:55,19:20:59,3,3,fix,,"Spending: month filter, totals, and splits counted by their part"
+2026-12-29,19:21:28,19:23:29,2,3,fix,,Spending: month and year as two lists in one line
+2026-12-29,19:24:18,19:26:07,1,3,fix,,Demo data: 10 expenses from 2025 and 2026
+2026-12-29,19:29:22,19:30:24,1,3,fix,,"Spending: All months means the chosen year, and the total names its period"
+2026-12-29,19:36:07,19:37:06,0,3,fix,,"Spending: All years in the year list, Search all dates"
+2026-12-29,19:39:14,19:42:07,2,3,fix,,Spending: year and month are independent
+2026-12-29,19:42:25,19:46:30,4,3,fix,,Demo data: expenses for every month from 2018 to 2026

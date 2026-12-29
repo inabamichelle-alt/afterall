@@ -1,8 +1,8 @@
-import { sampleData } from "../data/sample"
-import type { AppData } from "../logic/types"
+import { earlierExpenses, historyExpenses, sampleData } from "../data/sample"
+import type { AppData, Expense } from "../logic/types"
 
 const KEY = "afterall:v1"
-const VERSION = 1
+const VERSION = 3
 
 /** One change that can be taken back. `id` is the expense it belongs to. */
 export type Undo = { id: string; label: string; before: Partial<AppData> }
@@ -61,12 +61,34 @@ const listsAreFine = (data: Loose, all: boolean) =>
     return list === undefined ? !all : Array.isArray(list) && list.every(isFine)
   })
 
+/** The older expenses that each earlier version didn't have yet. */
+const missingIn = (version: unknown): Expense[] | null => {
+  if (version === 1) return [...historyExpenses(), ...earlierExpenses()]
+  return version === 2 ? historyExpenses() : null
+}
+
+/** Adds what is missing, also to Undo, which would take it away again. The changes someone made stay. */
+function upgraded(saved: Loose): Loose {
+  const missing = missingIn(saved.version)
+  if (!missing || !isObject(saved.data) || !Array.isArray(saved.data.expenses)) return saved
+  const add = (data: Loose) => (Array.isArray(data.expenses) ? { ...data, expenses: [...missing, ...data.expenses] } : data)
+  const { lastChange } = saved
+  return {
+    ...saved,
+    version: VERSION,
+    data: add(saved.data),
+    lastChange: isObject(lastChange) && isObject(lastChange.before) ? { ...lastChange, before: add(lastChange.before) } : null,
+  }
+}
+
 /** Null when it is damaged or from another version. */
 export function readSaved(text: string | null): Saved | null {
   if (!text) return null
   try {
-    const saved: unknown = JSON.parse(text)
-    if (!isObject(saved) || saved.version !== VERSION || !isObject(saved.data)) return null
+    const found: unknown = JSON.parse(text)
+    if (!isObject(found)) return null
+    const saved = upgraded(found)
+    if (saved.version !== VERSION || !isObject(saved.data)) return null
     const { data, lastChange } = saved
     if ((data.mainCurrency !== "EUR" && data.mainCurrency !== "USD") || !isWhole(data.rate) || data.rate <= 0) return null
     if (!listsAreFine(data, true)) return null

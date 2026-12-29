@@ -1,7 +1,7 @@
 import { CalendarDays, House, Receipt } from "lucide-react"
 import { NavLink } from "react-router"
 
-// Plan joins in Phase 6. A tab that leads nowhere would be a dead button.
+// Budget and Settings join in Phase 6. A tab that leads nowhere would be a dead button.
 const items = [
   { to: "/", label: "Home", icon: House },
   { to: "/spending", label: "Spending", icon: Receipt },

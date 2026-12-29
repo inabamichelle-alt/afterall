@@ -157,7 +157,6 @@ h3 {
 .updated,
 .empty-line,
 .quiet-line,
-.found,
 .reason,
 .field-hint,
 .switch p {
@@ -166,6 +165,7 @@ h3 {
 
 .hero-note,
 .row-detail,
+.found,
 .next,
 .empty p {
   text-wrap: balance;
@@ -376,7 +376,7 @@ h3 {
 
 /* ---------- Bars ---------- */
 
-/* Two parts: yellow is what's left, dark blue is what's used. */
+/* Two parts, read from left to right: yellow is what's used, then dark blue is what's left. */
 .bar {
   display: block;
   overflow: hidden;
@@ -393,6 +393,7 @@ h3 {
   display: block;
   width: calc(var(--level) * 1%);
   height: 100%;
+  margin-inline-start: auto;
   background: var(--bar-left);
   transition: width var(--number) var(--ease);
 }
@@ -879,6 +880,20 @@ h3 {
   flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-16) var(--space-12);
+}
+
+.filter-end {
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* The words line up with the edge, the tap area sticks out. */
+.filter-end > .button-text {
+  margin-inline: calc(-1 * var(--space-8));
+}
+
+.found {
+  font-weight: var(--weight-strong);
 }
 
 .filter-row > .field {

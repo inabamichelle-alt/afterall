@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react"
 
-// Every bar has two parts: yellow is what's left, dark blue is what's spent or committed.
+// Every bar has two parts, read from left to right: yellow is what's spent or committed, then dark blue is what's left.
 // Always decoration: the amounts are written next to it (SDD section 12).
 
 /** `left` goes from 0 to 100. */

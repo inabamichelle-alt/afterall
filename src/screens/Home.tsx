@@ -118,7 +118,7 @@ export function Home() {
         )}
 
         {!loading && toCheck > 0 && (
-          <Link className="check" to="/spending?check=1">
+          <Link className="check" to="/spending?year=all&month=all&check=1">
             <span>{messages.toCheck(toCheck)}</span>
             <ChevronRight className="icon" aria-hidden="true" />
           </Link>

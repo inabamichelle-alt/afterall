@@ -42,8 +42,8 @@
   --error-bg: #fdecea;
 
   /* The two parts of every bar. */
-  --bar-left: var(--accent);
-  --bar-used: var(--primary);
+  --bar-left: var(--primary);
+  --bar-used: var(--accent);
   /* Hover and grey shapes. Sheets are white, so they use the page color instead. */
   --quiet: var(--pale);
 

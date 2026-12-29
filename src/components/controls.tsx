@@ -32,7 +32,7 @@ export function ButtonLink({ look = "secondary", ...props }: LinkProps & { look?
   return <Link className={`button button-${look}`} {...props} />
 }
 
-/** Only for hide amounts, settings, close and back: everything else has a visible label. */
+/** Only for hide amounts, close and back: everything else has a visible label. */
 export function IconButton({
   icon: Icon,
   label,

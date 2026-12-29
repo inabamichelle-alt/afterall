@@ -1,6 +1,7 @@
 import { DEMO_RATE } from "../config/demo"
 import { learn, suggest } from "../logic/suggestions"
 import type { AppData, Expense, ExpenseKind, FixedCost, Installment, LearnedRule, Money } from "../logic/types"
+import { history } from "./history"
 import { knownShops } from "./knownShops"
 
 // SAMPLE DATA (SDD section 10). Every name and amount is invented.
@@ -146,6 +147,24 @@ const march: Row[] = [
   [18, "Loaf Theory", eur(18_00), null, { ...toCheck, status: "pending" }],
 ]
 
+/** The first few from earlier years. The rest is in history.ts. */
+const earlier: Record<string, Row[]> = {
+  "2025-05": [[17, "Velloway Cinema", eur(21_00), "fun"]],
+  "2025-07": [[12, "Fig & Ferry", eur(72_50), "eating-out", { note: "Birthday dinner" }]],
+  "2025-09": [[6, "Brindlewick Homeware", eur(118_00), "home", { note: "Rug for the bedroom" }]],
+  "2025-11": [
+    [8, "Marlow Market", eur(57_60), "groceries"],
+    [22, "Dr. Imani Cole", eur(52_00), "health"],
+  ],
+  "2026-03": [[21, "Wrenlight Hall", usd(48_40), "fun", { note: "Spring concert" }]],
+  "2026-06": [
+    [5, "Tarn & Tassel", eur(27_50), "shopping", { note: "Summer scarf" }],
+    [20, "Marlow Market", eur(83_40), "groceries", { note: "Picnic with Noor" }],
+  ],
+  "2026-08": [[14, "Zippa Ride", eur(41_20), "rides", { note: "Home from the beach" }]],
+  "2026-10": [[9, "Noodle Parade", eur(33_80), "eating-out"]],
+}
+
 const day = (month: string, n: number) => `${month}-${String(n).padStart(2, "0")}`
 
 const everyday = (month: string, rows: Row[]): Expense[] =>
@@ -169,6 +188,19 @@ function planned(month: string, until: string): Expense[] {
   ]
   return [...income, ...fixed, ...payments].filter((e) => e.date <= until)
 }
+
+export const earlierExpenses = () => Object.entries(earlier).flatMap(([month, rows]) => everyday(month, rows))
+
+/** Every month from January 2018 to December 2026. */
+export const historyExpenses = (): Expense[] =>
+  history().flatMap(([month, bought]) =>
+    bought.map(({ day: n, merchant, cents, currency, categoryId, note, cash }, i) => ({
+      ...record(`${month}-h${i + 1}`, day(month, n), merchant, { cents, currency }, "everyday"),
+      categoryId,
+      ...(cash ? byHand : {}),
+      ...(note ? { note } : {}),
+    })),
+  )
 
 // ---------- Putting it together ----------
 
@@ -235,7 +267,7 @@ function build(today: string, marchRows: Row[], plans: Installment[]): AppData {
       { categoryId: "shopping", amount: eur(200_00), from: START },
     ],
     capMoves: [],
-    expenses: [...months.flatMap((month) => planned(month, today)), ...suggested].sort((a, b) =>
+    expenses: [...historyExpenses(), ...earlierExpenses(), ...months.flatMap((month) => planned(month, today)), ...suggested].sort((a, b) =>
       a.date.localeCompare(b.date),
     ),
     learned,

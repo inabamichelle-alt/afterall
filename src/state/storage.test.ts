@@ -58,6 +58,29 @@ describe("Saved data", () => {
     expect(readSaved(store.read())).toEqual(startingPoint())
   })
 
+  const isOld = (e: { id: string }) => /^20(1\d|2[0-6])-\d\d-h/.test(e.id)
+  it.each([
+    [1, (e: { id: string; date: string }) => e.date >= "2027"],
+    [2, (e: { id: string }) => !isOld(e)],
+  ])("adds the earlier years to data saved with version %i, and keeps every change", (version, had) => {
+    const old = good()
+    old.version = version
+    old.hidden = true
+    const all = old.data.expenses.filter(had)
+    old.data.expenses = all.slice(0, -1)
+    old.lastChange = { id: all.at(-1).id, label: "Deleted", before: { expenses: all } }
+    const store = memory(JSON.stringify(old))
+    const { saved } = load(store)
+    const ids = (list?: { id: string }[]) => list?.map((e) => e.id).sort()
+    const everything = startingPoint().data.expenses
+    expect(saved.hidden).toBe(true)
+    expect(saved.data.expenses).toHaveLength(everything.length - 1)
+    // Undo gives back the deleted one, and keeps the added years.
+    expect(ids(saved.lastChange?.before.expenses)).toEqual(ids(everything))
+    // Only once.
+    expect(load(store).saved).toEqual(saved)
+  })
+
   it("drops only a damaged Undo", () => {
     const saved = { ...good(), hidden: true, lastChange: { id: "x", label: "", before: { expenses: [1] } } }
     expect(readSaved(JSON.stringify(saved))).toEqual({ ...startingPoint(), hidden: true, lastChange: null })

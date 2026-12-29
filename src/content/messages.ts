@@ -105,14 +105,18 @@ export const messages = {
   noFixedCosts: "Rent, phone, subscriptions: add what you pay every month.",
 
   noSpending: "Your expenses will appear here.",
-  nothingFound: (search: string) => `Nothing found for "${search}".`,
+  nothingFound: (search: string, when?: string) => `Nothing found for "${search}"${when ? ` in ${when}` : ""}.`,
+  noneIn: (when: string) => `No expenses in ${when}.`,
   noneInCategory: (category: string, first: string, last: string) =>
     `No ${category} expenses ${first === last ? `in ${first}` : `from ${first} to ${last}`}.`,
   noMatch: "No expenses match these filters.",
   allSorted: "All sorted. Nothing to check.",
 
   // Spending
-  found: (count: number) => `${count} ${count === 1 ? "expense" : "expenses"}`,
+  found: (count: number, when: string, total: string) =>
+    `${count} ${count === 1 ? "expense" : "expenses"} in ${when} · ${total} in total`,
+  allYears: "all years",
+  partOf: (amount: string) => `Part of ${amount}`,
   today: "Today",
   yesterday: "Yesterday",
   refundShort: "Refund",

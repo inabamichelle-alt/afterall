@@ -134,7 +134,7 @@ The demo account belongs to an invented person, **Alex Moreau**.
 - New expense: arriving from a bank (simulated) and added by hand
 - Category suggestions that learn from corrections (simulated AI)
 - Coming up: installments, fixed costs and the "Try a purchase" planner
-- Plan: goals and spending caps
+- Budget: goals and spending limits
 - Categories: create, rename, delete
 - First use, simulated bank connection, settings
 - Demo controls that trigger every important situation
@@ -200,16 +200,17 @@ Short, warm, factual. Like a friend who is good with money and never judges.
 
 ### Navigation
 
-A bottom bar with four items, each with an icon and a visible label:
+A bottom bar with five items, each with an icon and a visible label:
 
 | Tab | Purpose | Route |
 |---|---|---|
 | **Home** | What's left this month | `/` |
 | **Spending** | All expenses | `/spending` |
 | **Coming up** | Installments and fixed costs | `/coming-up` |
-| **Plan** | Goals and caps | `/plan` |
+| **Budget** | Goals and limits | `/budget` |
+| **Settings** | Accounts, categories, income, fixed costs and preferences | `/settings` |
 
-The **Add expense** button sits on Home and Spending. Settings open from the top right of Home.
+The **Add expense** button sits on Home and Spending. Settings open only from the bottom bar. Budget and Settings join it in Phase 6, with their screens.
 
 ### All routes
 
@@ -222,9 +223,9 @@ The **Add expense** button sits on Home and Spending. Settings open from the top
 | `/coming-up` | Coming up |
 | `/coming-up/try` | Try a purchase |
 | `/coming-up/installment/:id` | Installment detail |
-| `/plan` | Goals and caps |
-| `/plan/goal/new`, `/plan/goal/:id` | Goal form and detail |
-| `/plan/cap/:categoryId` | Cap form and detail |
+| `/budget` | Goals and limits |
+| `/budget/goal/new`, `/budget/goal/:id` | Goal form and detail |
+| `/budget/limit/:categoryId` | Limit form and detail |
 | `/settings` | Settings |
 | `/settings/accounts` | Bank accounts |
 | `/settings/categories` | Categories |
@@ -239,7 +240,7 @@ The **Add expense** button sits on Home and Spending. Settings open from the top
 
 **Home**
 
-1. Top: month name, "hide amounts" button (eye icon with label for screen readers), settings.
+1. Top: month name, "hide amounts" button (eye icon with label for screen readers).
 2. Main number: **€700.00**, with the line "left this month" and "About €50.00 a day until 31 March".
 3. "How we got this": opens the calculation, line by line (section 8).
 4. "3 expenses to check", shown only when there are some.
@@ -260,7 +261,8 @@ Appears when an expense arrives, or when the person taps Add expense.
 
 **Spending**
 
-- Search, and filters for category, account and "To check".
+- Search, and filters for month, year, category, account and "To check". Month and year are two lists side by side in one line, and each changes on its own. Every combination works, and changing one list never changes the other: "All months" with 2027 is the whole year, March with "All years" is March of every year, and both on "All" show everything. "Expenses to check" on Home and "Search all dates" open the list that way. It opens on this month.
+- With a search or filter on: how many expenses, and their total. A split counts and shows only its part in the chosen category. Refunds lower the total. Transfers and expenses left out of the budget add nothing.
 - Grouped by day, with a day total. Each row: shop, note or category, amount.
 - Money coming back is shown with a plus sign and the word "Refund".
 
@@ -282,10 +284,10 @@ Appears when an expense arrives, or when the person taps Add expense.
 - One sentence in words, never a verdict (section 8).
 - "Save as planned" adds it to Coming up as planned, and it can be removed at any time.
 
-**Plan**
+**Budget**
 
 - Goals: name, saved, still to go, date and whether it is on track.
-- Caps: category, spent, left or over.
+- Limits: a table with three columns: the category, its limit (the most to spend in it each month), and to the right of that what's left or what's over. Such as "Groceries, €320.00, €122.00 left". With large text or on a small screen, the columns stack.
 - Two add buttons, both secondary.
 
 **Settings**
@@ -365,7 +367,7 @@ left = income
 - If the shop charges extra, the person enters the real monthly payment, and the app shows the total and the extra cost.
 - A payment due on the 29th, 30th or 31st moves to the last day of shorter months.
 - "Payment 4 of 12" always shows both numbers.
-- When an expense becomes an installment, the first payment counts this month. Installments never count toward category caps.
+- When an expense becomes an installment, the first payment counts this month. Installments never count toward category limits.
 - A planned purchase counts in the coming months, but not in "left this month" until it becomes active.
 - A payment or fixed cost that arrives late or early still belongs to the month it was due, so it is never counted twice.
 - A purchase of €100.00 or more is a large purchase, and the sheet offers "Paying in installments?". The offer is part of the sheet, not the message after saving.
@@ -391,11 +393,11 @@ Compare `after` with the person's usual everyday spending (demo: €1,380.00 a m
 
 Name the tightest month. If several are equal, name the first one. Never write "you can afford it" or "you can't afford it".
 
-### Caps
+### Limits
 
 - **Fine:** under 80% used. **Close:** 80% to 100%. **Over:** above 100%.
 - Exactly 100% is "Close", with the words "Nothing left".
-- "Move from another category" changes caps for this month only, and shows both new values before saving.
+- "Move from another category" changes limits for this month only, and shows both new values before saving.
 
 ### Goals
 
@@ -408,12 +410,12 @@ Name the tightest month. If several are equal, name the first one. Never write "
 After each expense, show one message only. Take the first that applies:
 
 1. The whole month is over
-2. This category is over its cap
-3. This category is close to its cap
-4. This category has a cap: what's left in it
-5. No cap: what's left this month
+2. This category is over its limit
+3. This category is close to its limit
+4. This category has a limit: what's left in it
+5. No limit: what's left this month
 
-A goal is mentioned only when the month goes over in a way that affects it, or when the person opens Plan.
+A goal is mentioned only when the month goes over in a way that affects it, or when the person opens Budget.
 
 ---
 
@@ -501,7 +503,7 @@ March amounts are already included in "Saved".
 
 **Everyday spending to 18 March: €853.00, 24 expenses**
 
-| Category | Cap | Spent | Status | Expenses |
+| Category | Limit | Spent | Status | Expenses |
 |---|---|---|---|---|
 | Groceries | €320.00 | €198.00 | €122.00 left | Marlow Market 54.20, 61.35, 47.90, 34.55 |
 | Eating out | €240.00 | €206.00 | Close, €34.00 left | Loaf Theory 7.50, 8.00, 18.00 · Fig & Ferry 42.00, 56.00 · Noodle Parade 28.50, 26.00 · Corner Kettle $22.00 (€20.00) |
@@ -517,6 +519,14 @@ Spread the dates over 1 to 18 March. Give about a third of them a short note, su
 **To check (3):** Loaf Theory €18.00 (suggests Eating out), Tarn & Tassel €102.00 (suggests Shopping), PYMT 4471 KLR €40.00 (no suggestion).
 
 **Also create** February and January 2027 with everyday spending close to €1,380.00 each, for search, filters and "usual spending". The two months differ, and their average is exactly €1,380.00. February includes one expense from Paper Lantern Books.
+
+**And everyday expenses for every month from January 2018 to December 2026**: 1,008 in all, 8 to 21 a month, for the month and year filters. They are the same on every load, and all are already checked. Rules:
+
+- December 2026 is exactly €1,380.00, because "usual spending" is the average of the last three full months. So it stays exactly €1,380.00.
+- They are everyday expenses only, without rent, other fixed costs, installments or income. Afterall's plans start in January 2027.
+- They are not part of what Afterall has learned, and don't change the order of the categories.
+- None is from Loaf Theory, Paper Lantern Books, Halden Cycles or PYMT 4471 KLR. The expenses to check and the simulated purchases depend on the history of those.
+- Shopping is from Ottermere Goods, an invented shop. The name was searched once on 29 December 2026, with no match.
 
 **The result on Home**
 
@@ -604,7 +614,7 @@ Each needs these states where they apply: default, hover, focus, pressed, disabl
 
 ### Icons
 
-One outline set, `lucide-react`, 24px, 1.75px lines. Icons never stand alone, except hide amounts, settings, close and back, which have spoken labels.
+One outline set, `lucide-react`, 24px, 1.75px lines. Icons never stand alone, except hide amounts, close and back, which have spoken labels.
 
 ---
 
@@ -634,8 +644,8 @@ In Phase 2, build three screens for each version: **Home**, **New expense** and 
 | `--border` | `#6B8093` | Field and control borders |
 | `--primary` | `#1D5480` | Buttons, links (white text on it) |
 | `--accent` | `#F2A65A` | Small warm touch, like a sunrise |
-| `--close` / `--close-bg` | `#7A4300` / `#FDF0DF` | Close to a cap |
-| `--over` / `--over-bg` | `#8F3A1C` / `#FBE9E2` | Over a cap |
+| `--close` / `--close-bg` | `#7A4300` / `#FDF0DF` | Close to a limit |
+| `--over` / `--over-bg` | `#8F3A1C` / `#FBE9E2` | Over a limit |
 | `--error` / `--error-bg` | `#B3261E` / `#FDECEA` | Something failed |
 
 ### Version B: First light
@@ -656,8 +666,8 @@ In Phase 2, build three screens for each version: **Home**, **New expense** and 
 | `--border` | `#8A786E` | Field and control borders |
 | `--primary` | `#0F4C5C` | Buttons, links (white text on it) |
 | `--accent` | `#F08A6B` | Small coral touch |
-| `--close` / `--close-bg` | `#754600` / `#FFF0D6` | Close to a cap |
-| `--over` / `--over-bg` | `#8C3A22` / `#FBE3D8` | Over a cap |
+| `--close` / `--close-bg` | `#754600` / `#FFF0D6` | Close to a limit |
+| `--over` / `--over-bg` | `#8C3A22` / `#FBE3D8` | Over a limit |
 | `--error` / `--error-bg` | `#B3261E` / `#FDECEA` | Something failed |
 
 ### Version C: Open page
@@ -678,8 +688,8 @@ In Phase 2, build three screens for each version: **Home**, **New expense** and 
 | `--border` | `#7A7E87` | Field and control borders |
 | `--primary` | `#1B1D22` | Buttons (white text on it); links are underlined |
 | `--accent` | `#FFC83D` | The marigold bar, fills behind dark text |
-| `--close` / `--close-bg` | `#6B4A00` / `#FFF4D1` | Close to a cap |
-| `--over` / `--over-bg` | `#8F3A1C` / `#FBE9E2` | Over a cap |
+| `--close` / `--close-bg` | `#6B4A00` / `#FFF4D1` | Close to a limit |
+| `--over` / `--over-bg` | `#8F3A1C` / `#FBE9E2` | Over a limit |
 | `--error` / `--error-bg` | `#B3261E` / `#FDECEA` | Something failed |
 
 ### Contrast, as calculated
@@ -720,7 +730,7 @@ Michelle mixed the three versions on 29 December 2026. **This look is the only o
 
 - **Layout and font:** version C, with Instrument Sans for everything. Left-aligned, no cards.
 - **Colors:** version A. The page is its light blue.
-- **Bars:** two parts, always. Yellow is what's left, and dark blue is what's spent or committed. Yellow alone reaches only 1.29 on the light blue page. On dark blue it reaches 5.16, so the two parts are easy to tell apart, also in greyscale.
+- **Bars:** two parts, always, read from left to right. Yellow on the left is what's spent or committed, and dark blue on the right is what's left. Yellow alone reaches only 1.29 on the light blue page. Next to dark blue it reaches 5.16, so the two parts are easy to tell apart, also in greyscale.
 - **Bottom bar:** always white, with a thin line above it. The current tab has the same yellow as the bars.
 - **New expense and other sheets:** the centered layout and rounded categories of version B. The main button keeps the shape it has everywhere else.
 - **Coming up:** version C, with one two-part bar for each month.
@@ -733,10 +743,10 @@ Michelle mixed the three versions on 29 December 2026. **This look is the only o
 | `--ink` | `#12263A` | Main text |
 | `--muted` | `#4A5D70` | Secondary text |
 | `--border` | `#6B8093` | Field and control borders |
-| `--primary` | `#1D5480` | Buttons, links (underlined), spent or committed in the bars |
-| `--accent` | `#FFC83D` | What's left in the bars, current tab |
-| `--close` / `--close-bg` | `#7A4300` / `#FDF0DF` | Close to a cap |
-| `--over` / `--over-bg` | `#8F3A1C` / `#FBE9E2` | Over a cap |
+| `--primary` | `#1D5480` | Buttons, links (underlined), what's left in the bars |
+| `--accent` | `#FFC83D` | Spent or committed in the bars, current tab |
+| `--close` / `--close-bg` | `#7A4300` / `#FDF0DF` | Close to a limit |
+| `--over` / `--over-bg` | `#8F3A1C` / `#FBE9E2` | Over a limit |
 | `--error` / `--error-bg` | `#B3261E` / `#FDECEA` | Something failed |
 
 Corners are 8px, 32px at the top of sheets, and fully rounded for categories.
@@ -768,17 +778,17 @@ Each one is done when it works from start to finish, by touch, keyboard and scre
 | UC-03 | Hide amounts in public | One tap hides every amount on every screen, and it stays hidden after a reload |
 | UC-04 | Refresh | The time updates, or a clear message explains why it couldn't |
 | **New expense** | | |
-| UC-05 | Confirm a suggested category | One tap. The number and cap update, and one message appears |
+| UC-05 | Confirm a suggested category | One tap. The number and limit update, and one message appears |
 | UC-06 | Correct a wrong category | Two taps at most. The app remembers the shop |
 | UC-07 | Sort an expense with no suggestion | They choose a category, or leave it for later |
 | UC-08 | Add a note | Saved, visible in the list and searchable |
 | UC-09 | Add an expense by hand | Only the amount is required. Defaults: today, main currency, cash |
 | UC-10 | Add an expense in the other currency | Both amounts and the rate are shown before saving |
 | UC-11 | Check several expenses in a row | One at a time, with "2 of 3" and a way to stop and return |
-| UC-12 | Create a category while sorting | Name it, and it is selected straight away |
+| UC-12 | Create a category while sorting, in Check category, New expense or Split | Name it, and it is selected straight away, as a chip with an icon the app chooses. In Split, it is selected for that part |
 | **Manage expenses** | | |
 | UC-13 | Find an expense | Search by shop, note, category or amount |
-| UC-14 | Filter by category, account or "To check" | Active filters are visible and can be cleared in one tap |
+| UC-14 | Filter by month, year, category, account or "To check" | Active filters are visible and can be cleared in one tap. The total of what was found is shown |
 | UC-15 | Split one expense into categories | Up to 5 parts. It can't be saved until the parts equal the total |
 | UC-16 | Edit an expense added by hand | All fields can be changed, and all totals update |
 | UC-17 | Leave an expense out of the budget | It stays in the list, marked "Not in your budget" |
@@ -791,14 +801,14 @@ Each one is done when it works from start to finish, by touch, keyboard and scre
 | UC-23 | Try a purchase before buying | Before and after for each month, plus one sentence |
 | UC-24 | Save or drop a tried purchase | Saved as "Planned". It can be removed |
 | UC-25 | Pay off an installment early | Future months free up, and the paid amount counts this month |
-| **Plan** | | |
-| UC-26 | Set a cap | Choose a category and amount. The app shows usual spending as a guide |
-| UC-27 | Go over a cap | A calm message, and an offer to move money from another category |
-| UC-28 | Move money between caps | Both new values are shown before saving. This month only |
+| **Budget** | | |
+| UC-26 | Set a limit | Choose a category and amount. The app shows usual spending as a guide |
+| UC-27 | Go over a limit | A calm message, and an offer to move money from another category |
+| UC-28 | Move money between limits | Both new values are shown before saving. This month only |
 | UC-29 | Create a goal | Name, amount, optional date, monthly amount suggested |
 | UC-30 | Follow a goal | "€1,200.00 to go. On track for September." |
 | UC-31 | Reach a goal | A quiet, positive message, and a choice of what to do with the monthly amount |
-| UC-32 | Change or delete a goal or cap | Past months stay as they were |
+| UC-32 | Change or delete a goal or limit | Past months stay as they were |
 | **Set up** | | |
 | UC-33 | Start for the first time | Home shows a real number in under 2 minutes |
 | UC-34 | Skip setup | The app works with expenses added by hand |
@@ -841,7 +851,7 @@ Claude Code builds and tests each of these. Write a test for every one marked **
 |---|---|---|
 | EC-16 **T** | Expense in the other currency | Both amounts shown. The rate of the day is stored |
 | EC-17 | Rate not available | Use the last one: "Using the rate from 17 March" |
-| EC-18 **T** | Main currency changes mid-month | Caps and goals convert, with a preview before saving |
+| EC-18 **T** | Main currency changes mid-month | Limits and goals convert, with a preview before saving |
 | EC-19 **T** | Rounding differences | Home and lists always show the same total |
 
 ### Expenses from the bank
@@ -862,14 +872,14 @@ Claude Code builds and tests each of these. Write a test for every one marked **
 | EC-31 | Bank offline for one account | Show the rest, and when that account was last updated |
 | EC-32 | Bank connection expired | "Ostrel Bank needs you to reconnect." Old data stays |
 
-### Categories, caps and goals
+### Categories, limits and goals
 
 | ID | Situation | What happens |
 |---|---|---|
 | EC-33 **T** | Category name already exists, ignoring capitals and accents | "You already have Groceries." |
-| EC-34 **T** | Deleting a category with expenses or a cap | Choose where they go. The cap is removed |
-| EC-35 **T** | Cap set below what's already spent | Allowed: "You've already spent €92.00 here this month." |
-| EC-36 **T** | Moving money when no other cap has room | Offer to raise the cap or leave it |
+| EC-34 **T** | Deleting a category with expenses or a limit | Choose where they go. The limit is removed |
+| EC-35 **T** | Limit set below what's already spent | Allowed: "You've already spent €92.00 here this month." |
+| EC-36 **T** | Moving money when no other limit has room | Offer to raise the limit or leave it |
 | EC-37 **T** | Goal date in the past, or this month | Ask for a later date |
 | EC-38 **T** | Goal behind schedule | "€40.00 more a month would keep September." Also offer a later date |
 | EC-39 **T** | Goal amount lowered below what's saved | Counts as reached |
@@ -909,17 +919,17 @@ Keep these in one file, `src/content/messages.ts`. Amounts and names are filled 
 
 | Situation | Message |
 |---|---|
-| Cap, plenty left | "€92.00 left for Groceries this month." |
-| Cap, close | "€25.60 left for Eating out this month." |
-| Cap, nothing left | "Nothing left for Eating out this month. You still have €623.20 overall." |
-| Cap, over | "€12.80 over on Eating out. You still have €623.20 this month." Button: "Move from another category" |
-| No cap | "€599.20 left this month." |
+| Limit, plenty left | "€92.00 left for Groceries this month." |
+| Limit, close | "€25.60 left for Eating out this month." |
+| Limit, nothing left | "Nothing left for Eating out this month. You still have €623.20 overall." |
+| Limit, over | "€12.80 over on Eating out. You still have €623.20 this month." Button: "Move from another category" |
+| No limit | "€599.20 left this month." |
 | Month over | "€40.00 over this month. Here's what changed." |
 | Month over, affects a goal | "€40.00 over this month. Your Japan goal could cover it, or you can leave it as it is." |
 | Refund | "€102.00 back from Tarn & Tassel." |
-| No income added, no cap | "€58.00 spent this month." |
-| No income added, cap over | "€12.80 over on Eating out." |
-| No income added, cap with nothing left | "Nothing left for Eating out this month." |
+| No income added, no limit | "€58.00 spent this month." |
+| No income added, limit over | "€12.80 over on Eating out." |
+| No income added, limit with nothing left | "Nothing left for Eating out this month." |
 | More income than planned | "€50.00 more than planned from Harrow & Pine." |
 | Start of month, last month had money left | "February ended with €205.35 left." |
 | Start of month, last month went over | "February ended €40.00 over." |
@@ -973,7 +983,7 @@ One line about why it's empty, one action. No large illustrations.
 | EM-06 | Nothing to check | "All sorted. Nothing to check." | None |
 | EM-07 | No installments | "Nothing to pay in installments." | Try a purchase |
 | EM-08 | No goals | "Saving for something? Give it a name and an amount." | Add a goal |
-| EM-09 | No caps | "Set a cap on a category and we'll tell you how much is left in it." | Add a cap |
+| EM-09 | No limits | "Set a limit on a category and we'll tell you how much is left in it." | Add a limit |
 | EM-10 | No accounts | "No accounts connected. You can still add expenses by hand." | Connect an account |
 | EM-11 | No fixed costs | "Rent, phone, subscriptions: add what you pay every month." | Add a fixed cost |
 | EM-12 | Nothing learned yet | "When you correct a category, we'll remember it here." | None |
@@ -1022,11 +1032,15 @@ Ask only before: disconnecting an account, deleting a category with expenses, de
 |---|---|
 | Home, under the bar | "€853.00 spent of €1,553.00" |
 | Home, late income | "Harrow & Pine:" before the EC-06 message. Button: "Leave it out", then "Harrow & Pine is left out for this month." · Undo |
-| Coming up, key to the bars | "Left" · "Committed" |
-| Spending, results | "3 expenses" |
+| Coming up, key to the bars | "Committed" · "Left" |
+| Spending, results | "2 expenses in March · €140.00 in total", "3 expenses in 2027 · €171.50 in total", "11 expenses in March, all years · €417.09 in total" |
+| Spending, month and year | "All months", "January" and so on · "All years", "2027" and so on |
+| Spending, a month or year without expenses | "No expenses in March 2018." |
+| Spending, part of a split in the chosen category | "Part of €74.00" |
+| Spending, nothing in this month but something in others | "Nothing found for "tarn" in January." Button: "Search all dates", or "See all dates" without a search |
 | Spending, days | "Today", "Yesterday", then "Tuesday 16 March" |
 | Spending, second line of a row | "Refund", "Fixed cost", "Installment", "Cash withdrawal", "Not in your budget", "Split: Home, Fun" |
-| EM-05, when the list covers several months | "No Health expenses from January to March." |
+| EM-05, when the list covers several months | "No Health expenses from January 2018 to March." |
 | Several filters, no result | "No expenses match these filters." Action: Clear filters |
 | Expense detail | "Added by hand" · "Pending. The amount may still change." |
 | Expense detail, from the bank | "This came from your bank, so its amount and date can't be changed." |
@@ -1145,7 +1159,7 @@ type Installment = {
 type FixedCost = { id: string; name: string; merchant?: string; amount: Money; day: number; from: string; until?: string }   // months, 2027-03
 type Goal = { id: string; name: string; target: Money; saved: Money; monthly: Money; date?: string; short?: string }   // short: "Japan"
 type GoalDeposit = { goalId: string; month: string; amount: Money }   // already included in saved
-type Cap = { categoryId: string; amount: Money; from: string; until?: string }   // months, so past caps are kept
+type Cap = { categoryId: string; amount: Money; from: string; until?: string }   // a limit; months, so past limits are kept
 type CapMove = { month: string; from: string; to: string; amount: Money }
 type Category = { id: string; name: string; icon: string }
 type LearnedRule = { merchant: string; categoryId: string; times: number }
@@ -1199,9 +1213,9 @@ Paste one prompt per session. Test the result, then write "approved" or list wha
 
 > Phase 5. Read SDD sections 7, 8, 10, 13 (UC-20 to 25), 14 (EC-12, 15, 40 to 43) and 15. Build Coming up, installment detail and Try a purchase. The three checks in section 10 must match.
 
-### Phase 6: Plan, settings and first use
+### Phase 6: Budget, settings and first use
 
-> Phase 6. Read SDD sections 7, 13 (UC-26 to 40), 14 (EC-33 to 39) and 15. Build goals, caps, settings, categories, fixed costs, first use, the simulated bank connection and every empty state.
+> Phase 6. Read SDD sections 7, 13 (UC-26 to 40), 14 (EC-33 to 39) and 15. Build goals, limits, settings, categories, fixed costs, first use, the simulated bank connection and every empty state.
 
 ### Phase 7: Quality check
 
@@ -1473,7 +1487,7 @@ Claude Code writes the facts. Michelle adds her own reasons, because those are t
 ### Pictures and video to save
 
 - All nine screens from Phase 2
-- Final Home, New expense, Try a purchase, Coming up, Plan, one empty state and one error
+- Final Home, New expense, Try a purchase, Coming up, Budget, one empty state and one error
 - One before and after of a real fix
 - Home at 200% text
 - A 20 to 30 second vertical video: purchase arrives, category fixed in one tap, number changes, Try a purchase
@@ -1497,7 +1511,7 @@ The goal is to bring people to the project page. Claude Code prepares notes, and
 | Name: Afterall | English, easy to say, and "what's left, after all" explains the product. A quick search found no finance app with this name. That isn't a trademark check |
 | Euros and dollars | More international |
 | English only | Matches the portfolio |
-| Goals and caps are included | Part of the original idea |
+| Goals and limits are included | Part of the original idea |
 | AI is simulated | No cost, no secret key, always works in a demo |
 | Three versions before the full build | The look is chosen on real screens, and only one gets built in full |
 | Fixed demo date | The demo looks the same every day |
@@ -1510,7 +1524,7 @@ The goal is to bring people to the project page. Claude Code prepares notes, and
 | No carry-over between months | One clear number, easy to explain |
 | `month-start` is 1 March | The only scenario with its own date |
 | Large purchase: €100.00 or more | Purchase 5 in the demo triggers the offer |
-| Installments don't count toward caps | They are already committed money |
+| Installments don't count toward limits | They are already committed money |
 | Third step down for very large numbers, and a two-row bottom bar | €1,234,567.89 and the tab labels don't fit 320px at 200% text |
 | Offline covers an app that is already open | Opening without internet needs extra setup |
 | Six invented names replaced | They matched or sat too close to real businesses |
@@ -1518,6 +1532,16 @@ The goal is to bring people to the project page. Claude Code prepares notes, and
 | Installment refunds come off the last payments | The next payments stay the same |
 | Planned purchases wait until they are active | Trying something out never changes this month |
 | A mix of the three versions: layout and font of C, colors of A, New expense of B | C is the easiest to read, and its bars show quickly what is spent and what is left. Michelle prefers the blue of A and the centered New expense of B |
+| Notes stay plain text on the expense, with the "Edit note" button | A field that opened to read first was built on 29 December. Michelle asked for the first version back |
+| "Create new category" appears in Check category, New expense and Split | The category someone needs may not be in the list yet. Michelle's decision, for Phase 4 |
+| In every bar, spent is on the left and what's left is on the right | People here read from left to right. Michelle's change after testing Phase 3 |
+| In every bar, yellow is spent and dark blue is what's left | Michelle's change after testing Phase 3 |
 | Yellow and dark blue bars | Yellow alone is too faint on light blue. Together they reach 5.16 |
 | The bottom bar is always white | Very easy to find on the blue page. Michelle's choice |
-| Three tabs until Phase 6 | Plan has no screen yet, and a tab that leads nowhere breaks rule 6 |
+| Settings is the fifth tab, and nowhere else | Within reach at any time. Michelle's decision after testing Phase 3. She chose the name "Settings". "Account" already means a bank account or Cash. If five tabs are too crowded in Phase 6, we look for another way together |
+| The tab is called "Budget", with "Limits" for each category | Michelle's decision after testing Phase 3. In the code the type is still called `Cap`, which nobody sees |
+| Limits shows the limit, and what's left or over beside it | The two numbers someone needs to decide. Michelle's decision, for Phase 6 |
+| Month and year never change each other | Any combination can be chosen, such as March of every year. Michelle's decision |
+| Month and year are two lists in one line | One long list of months means scrolling through years. Michelle's decision |
+| Spending opens on this month, with a total | It matches the month on Home, and answers "how much on Shopping this month?" Michelle's change after testing Phase 3 |
+| Three tabs until Phase 6 | Budget has no screen yet, and a tab that leads nowhere breaks rule 6 |

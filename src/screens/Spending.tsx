@@ -8,20 +8,42 @@ import { ExpenseRow } from "../components/rows"
 import { today } from "../config/demo"
 import { messages } from "../content/messages"
 import { spentText } from "../logic/budget"
-import { allSpending, emptyText, findSpending, groupByDay, type Filters } from "../logic/spending"
+import { monthName } from "../logic/dates"
+import { sum } from "../logic/money"
+import {
+  allSpending, countedCents, emptyText, findSpending, foundOutside, groupByDay, noFilters, periodName, yearsIn, type Filters,
+} from "../logic/spending"
 import { useApp } from "../state/store"
 import { useTitle } from "./Shell"
 
+const thisYear = () => today().slice(0, 4)
+const thisMonth = () => today().slice(5, 7)
+const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0"))
+
+/** "all" in the address is an empty filter. What can't be read becomes `now`. */
+const readPart = (value: string | null, isFine: (value: string) => boolean, now: string) =>
+  value === "all" ? "" : value !== null && isFine(value) ? value : now
+
+/** Spending opens on this month, so only another choice is in the address. */
 const read = (params: URLSearchParams): Filters => ({
+  year: readPart(params.get("year"), (year) => /^\d{4}$/.test(year), thisYear()),
+  month: readPart(params.get("month"), (month) => MONTHS.includes(month), thisMonth()),
   search: params.get("search") ?? "",
   category: params.get("category") ?? "",
   account: params.get("account") ?? "",
   toCheck: params.get("check") === "1",
 })
 
-const write = ({ search, category, account, toCheck }: Filters) =>
+const write = ({ year, month, search, category, account, toCheck }: Filters) =>
   new URLSearchParams(
-    Object.entries({ search, category, account, check: toCheck ? "1" : "" }).filter(([, value]) => value),
+    Object.entries({
+      year: year === thisYear() ? "" : year || "all",
+      month: month === thisMonth() ? "" : month || "all",
+      search,
+      category,
+      account,
+      check: toCheck ? "1" : "",
+    }).filter(([, value]) => value),
   )
 
 /**
@@ -52,13 +74,18 @@ function useFilters() {
 export function Spending() {
   const { data, loading } = useApp()
   useTitle("Spending")
-  const { filters, set } = useFilters()
+  const { filters: asked, set } = useFilters()
+  const years = yearsIn(data, today())
+  // An old address can name a year without expenses.
+  const filters = { ...asked, year: !asked.year || years.includes(asked.year) ? asked.year : thisYear() }
+  const { year, month } = filters
   const nothing = !allSpending(data).length
   const found = findSpending(data, filters)
-  const months = groupByDay(found, data, today())
-  const filtering = !!(filters.category || filters.account || filters.toCheck)
-  const waiting = data.expenses.filter((e) => !e.checked).length
-  const clearFilters = () => set({ category: "", account: "", toCheck: false })
+  const months = groupByDay(found, data, today(), filters.category)
+  const filtering = !!(year !== thisYear() || month !== thisMonth() || filters.category || filters.account || filters.toCheck)
+  const total = sum(found.map((e) => countedCents(e, data, filters.category)))
+  const waiting = findSpending(data, { ...noFilters, year, month, toCheck: true }).length
+  const clearFilters = () => set({ year: thisYear(), month: thisMonth(), category: "", account: "", toCheck: false })
 
   return (
     <main className="screen spending" aria-busy={loading}>
@@ -82,6 +109,30 @@ export function Spending() {
             />
             <div className="filter-row">
               <SelectField
+                label="Month"
+                value={month}
+                disabled={loading}
+                data-active={month !== thisMonth() || undefined}
+                onChange={(event) => set({ month: event.target.value })}
+                options={[
+                  { value: "", label: "All months" },
+                  ...MONTHS.map((m) => ({ value: m, label: monthName(`${thisYear()}-${m}`) })),
+                ]}
+              />
+              <SelectField
+                label="Year"
+                value={year}
+                disabled={loading}
+                data-active={year !== thisYear() || undefined}
+                onChange={(event) => set({ year: event.target.value })}
+                options={[
+                  { value: "", label: "All years" },
+                  ...years.map((y) => ({ value: y, label: y })),
+                ]}
+              />
+            </div>
+            <div className="filter-row">
+              <SelectField
                 label="Category"
                 value={filters.category}
                 disabled={loading}
@@ -102,7 +153,7 @@ export function Spending() {
                 options={[{ value: "", label: "All accounts" }, ...data.accounts.map((a) => ({ value: a.id, label: a.name }))]}
               />
             </div>
-            <div className="filter-row">
+            <div className="filter-row filter-end">
               <label className="chip">
                 <input
                   type="checkbox"
@@ -121,7 +172,7 @@ export function Spending() {
               )}
             </div>
             <p role="status" className={(filtering || filters.search) && found.length ? "found" : "spoken"}>
-              {(filtering || filters.search) && messages.found(found.length)}
+              {(filtering || filters.search) && <Say>{messages.found(found.length, periodName(filters, today()), spentText(total, data.mainCurrency))}</Say>}
             </p>
           </div>
         )}
@@ -134,7 +185,10 @@ export function Spending() {
         ) : (
           !nothing &&
           !found.length && (
-            <EmptyState text={emptyText(data, filters)}>
+            <EmptyState text={emptyText(data, filters, today())}>
+              {foundOutside(data, filters) && (
+                <Button onClick={() => set({ year: "", month: "" })}>{filters.search ? "Search all dates" : "See all dates"}</Button>
+              )}
               {filters.search && <Button onClick={() => set({ search: "" })}>Clear search</Button>}
               {filtering && !filters.search && <Button onClick={clearFilters}>Clear filters</Button>}
             </EmptyState>
@@ -156,7 +210,7 @@ export function Spending() {
                   </div>
                   <ul>
                     {day.expenses.map((expense) => (
-                      <ExpenseRow key={expense.id} expense={expense} data={data} />
+                      <ExpenseRow key={expense.id} expense={expense} data={data} category={filters.category} />
                     ))}
                   </ul>
                 </section>

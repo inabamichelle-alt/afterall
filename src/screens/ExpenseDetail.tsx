@@ -10,7 +10,7 @@ import { messages } from "../content/messages"
 import { messageAfter } from "../logic/budget"
 import { removeExpense } from "../logic/bank"
 import { canEdit, canLeaveOut, canSort, canSplit, nameOf, setInBudget } from "../logic/changes"
-import { dayAndMonth, weekday } from "../logic/dates"
+import { fullDate } from "../logic/dates"
 import { centsIn, format } from "../logic/money"
 import { categoryText } from "../logic/spending"
 import type { Account, Expense } from "../logic/types"
@@ -52,7 +52,7 @@ function Detail({ expense }: { expense: Expense }) {
   const main = data.mainCurrency
   const other = paid.currency !== main
   const facts: [string, string][] = [
-    ["Date", `${weekday(expense.date)} ${dayAndMonth(expense.date)}`],
+    ["Date", fullDate(expense.date, today())],
     ["Account", accountText(data.accounts.find((a) => a.id === expense.accountId))],
     ...(expense.splits?.length || !canSort(expense)
       ? []

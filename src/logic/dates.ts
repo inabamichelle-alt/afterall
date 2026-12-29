@@ -11,7 +11,7 @@ const two = (n: number) => String(n).padStart(2, "0")
 
 export const monthOf = (date: string) => date.slice(0, 7)
 export const dayOf = (date: string) => Number(date.slice(8, 10))
-const yearOf = (month: string) => Number(month.slice(0, 4))
+export const yearOf = (month: string) => Number(month.slice(0, 4))
 const monthNumber = (month: string) => Number(month.slice(5, 7))
 
 export function daysInMonth(month: string): number {
@@ -62,6 +62,9 @@ export const dayBefore = (date: string) => new Date(Date.parse(`${date}T00:00:00
 
 /** "22 March" */
 export const dayAndMonth = (date: string) => `${dayOf(date)} ${monthName(monthOf(date))}`
+
+/** "Thursday 18 March", or "Saturday 9 June 2018" in another year. */
+export const fullDate = (date: string, today: string) => `${weekday(date)} ${dayOf(date)} ${monthNear(monthOf(date), today)}`
 
 export function isActiveIn(item: { from: string; until?: string }, month: string): boolean {
   return item.from <= month && (item.until === undefined || month <= item.until)

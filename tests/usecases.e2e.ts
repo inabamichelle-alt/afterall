@@ -32,6 +32,7 @@ test.describe("Home", () => {
   test("UC-02: the lines add up exactly", async ({ page }) => {
     await open(page, "/")
     await click(page, "How we got this")
+    await expect(page.locator(".calculation dt")).toHaveText(["Income", "Fixed costs", "Installments", "Goals", "Spent so far", "Left"])
     const amounts = await page.locator(".calculation dd").allTextContents()
     expect(amounts).toEqual(["€3,200.00", "−€1,147.00", "−€250.00", "−€250.00", "−€853.00", "€700.00"])
     const cents = amounts.map((a) => Number(a.replace("−", "-").replace(/[^\d-]/g, "")))

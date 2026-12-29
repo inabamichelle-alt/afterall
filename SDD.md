@@ -1034,6 +1034,7 @@ Ask only before: disconnecting an account, deleting a category with expenses, de
 | Where | Wording |
 |---|---|
 | Home, under the bar | "€853.00 spent of €1,553.00" |
+| "How we got this" on Home, and the summary in Budget | "Income", "Fixed costs", "Installments", "Goals", "Spent so far", then "Left" or "Over" |
 | Home, late income | "Harrow & Pine:" before the EC-06 message. Button: "Leave it out", then "Harrow & Pine is left out for this month." · Undo |
 | Coming up, key to the bars | "Committed" · "Left" |
 | Spending, results | "2 expenses in March · €140.00 in total", "3 expenses in 2027 · €171.50 in total", "11 expenses in March, all years · €417.09 in total" |

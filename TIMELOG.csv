@@ -28,3 +28,4 @@ date,start,stop,minutes,phase,kind,estimated,note
 2026-12-29,19:39:14,19:42:07,2,3,fix,,Spending: year and month are independent
 2026-12-29,19:42:25,19:46:30,4,3,fix,,Demo data: expenses for every month from 2018 to 2026
 2026-12-29,19:54:53,19:54:53,0,6,idea,,Budget screen: summary at the top
+2026-12-29,19:56:43,19:57:48,1,3,fix,,Home: Goals and Spent so far

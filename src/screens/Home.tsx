@@ -194,8 +194,8 @@ function Calculation({
     ["Income", summary.income],
     ["Fixed costs", -summary.fixed],
     ["Installments", -summary.installments],
-    ["Set aside for goals", -summary.goals],
-    ["Everyday spending so far", -summary.everyday],
+    ["Goals", -summary.goals],
+    ["Spent so far", -summary.everyday],
   ]
   return (
     <dl className="calculation" id={id} hidden={hidden}>

@@ -1,28 +1,23 @@
-import { CalendarDays, House, Receipt, Target } from "lucide-react"
-import type { Preview, VersionId } from "../state/preview"
+import { CalendarDays, House, Receipt } from "lucide-react"
+import { NavLink } from "react-router"
 
-export function BottomBar({ app, version }: { app: Preview; version: VersionId }) {
-  const { screen } = app.state
-  const items = [
-    { label: "Home", icon: House, current: screen === "home", go: () => app.dispatch({ type: "go", screen: "home" }) },
-    { label: "Spending", icon: Receipt, current: false, go: app.later },
-    {
-      label: "Coming up",
-      icon: CalendarDays,
-      current: screen === "coming-up",
-      go: () => app.dispatch({ type: "go", screen: "coming-up" }),
-    },
-    { label: "Plan", icon: Target, current: false, go: app.later },
-  ]
+// Plan joins in Phase 6. A tab that leads nowhere would be a dead button.
+const items = [
+  { to: "/", label: "Home", icon: House },
+  { to: "/spending", label: "Spending", icon: Receipt },
+  { to: "/coming-up", label: "Coming up", icon: CalendarDays },
+]
+
+export function BottomBar() {
   return (
-    <nav className="bottom-bar" aria-label={`Main, version ${version.toUpperCase()}`}>
-      {items.map(({ label, icon: Icon, current, go }) => (
-        <button key={label} type="button" className="tab" aria-current={current ? "page" : undefined} onClick={go}>
+    <nav className="bottom-bar" aria-label="Main">
+      {items.map(({ to, label, icon: Icon }) => (
+        <NavLink key={to} to={to} end={to === "/"} className="tab">
           <span className="tab-icon">
             <Icon className="icon" aria-hidden="true" />
           </span>
           <span className="tab-label">{label}</span>
-        </button>
+        </NavLink>
       ))}
     </nav>
   )

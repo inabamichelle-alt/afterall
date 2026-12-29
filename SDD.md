@@ -8,8 +8,8 @@
 | Type | Fintech concept, fully functional front-end prototype, all data invented |
 | Owner | Michelle Inaba, AI Product Designer |
 | Built with | Claude (this SDD), Claude Code (build), Vercel (hosting), Framer (portfolio page) |
-| SDD version | 1.3, 28 December 2026 (Phase 2 wording added to section 15) |
-| Status | Phase 2 approved with version C, ready for Phase 3 |
+| SDD version | 1.4, 29 December 2026 (the chosen look in section 12, Phase 3 wording in section 15) |
+| Status | Phase 3 approved, ready for Phase 4 |
 
 This file is the single source of truth. If the code and this file disagree, this file wins, until Michelle changes it.
 
@@ -232,7 +232,7 @@ The **Add expense** button sits on Home and Spending. Settings open from the top
 | `/settings/income` | Income |
 | `/settings/learned` | What Afterall has learned |
 | `/welcome` | First use |
-| `/versions` | The three looks side by side (Phase 2 only) |
+| `/versions` | The three looks side by side (Phase 2 only, removed in Phase 3) |
 | any other | Not found |
 
 ### Screen details
@@ -575,7 +575,7 @@ With usual income and today's plans, "left before everyday spending" is:
 - Create hierarchy with weight, color and space, not new sizes.
 - Weights: 400 and 600. Version B may also use 500.
 - If the main number doesn't fit its width, step down to `--text-l`, then `--text-m`. Never cut it off.
-- When the four labels of the bottom bar don't fit side by side, the bar becomes two rows of two.
+- When the labels of the bottom bar don't fit side by side, the bar becomes two rows.
 - Numbers use equal-width digits (`font-variant-numeric: tabular-nums`).
 
 ### Spacing, shape and depth
@@ -713,6 +713,46 @@ Michelle opens `/versions` on her own phone and checks each version against five
 She can also mix them, for example "layout of C, colors of A". Write the choice and the reason in `BUILDLOG.md`, because it is a good story for the project page.
 
 After the choice: take screenshots of all three, tag the commit `three-versions`, then remove the other two and `/versions` from the app.
+
+### The chosen look
+
+Michelle mixed the three versions on 29 December 2026. **This look is the only one in the app.** Versions A, B and C above stay as a record.
+
+- **Layout and font:** version C, with Instrument Sans for everything. Left-aligned, no cards.
+- **Colors:** version A. The page is its light blue.
+- **Bars:** two parts, always. Yellow is what's left, and dark blue is what's spent or committed. Yellow alone reaches only 1.29 on the light blue page. On dark blue it reaches 5.16, so the two parts are easy to tell apart, also in greyscale.
+- **Bottom bar:** always white, with a thin line above it. The current tab has the same yellow as the bars.
+- **New expense and other sheets:** the centered layout and rounded categories of version B. The main button keeps the shape it has everywhere else.
+- **Coming up:** version C, with one two-part bar for each month.
+
+| Token | Color | Use |
+|---|---|---|
+| `--bg` | `#E1ECF4` | Page, selected areas in sheets |
+| `--surface` | `#FFFFFF` | Bottom bar, sheets, fields |
+| `--pale` | `#F3F7FA` | Hover on the page, background around the app on a computer |
+| `--ink` | `#12263A` | Main text |
+| `--muted` | `#4A5D70` | Secondary text |
+| `--border` | `#6B8093` | Field and control borders |
+| `--primary` | `#1D5480` | Buttons, links (underlined), spent or committed in the bars |
+| `--accent` | `#FFC83D` | What's left in the bars, current tab |
+| `--close` / `--close-bg` | `#7A4300` / `#FDF0DF` | Close to a cap |
+| `--over` / `--over-bg` | `#8F3A1C` / `#FBE9E2` | Over a cap |
+| `--error` / `--error-bg` | `#B3261E` / `#FDECEA` | Something failed |
+
+Corners are 8px, 32px at the top of sheets, and fully rounded for categories.
+
+| Pair | Contrast |
+|---|---|
+| Main text on page | 12.83 |
+| Secondary text on page / on white | 5.66 / 6.79 |
+| Links on page / on white | 6.65 / 7.98 |
+| White on main button | 7.98 |
+| Control border on page / on white | 3.41 / 4.09 |
+| Main text on yellow | 9.96 |
+| Yellow next to dark blue | 5.16 |
+| Dark blue on page | 6.65 |
+| "Over" text on page | 6.27 |
+| "Close", "over" and error text on their backgrounds | 7.11 / 6.40 / 5.72 |
 
 ---
 
@@ -975,6 +1015,33 @@ Ask only before: disconnecting an account, deleting a category with expenses, de
 | Coming up, each installment | "Payment 5 of 12 is next. Ends November" |
 | Coming up, each month | "€1,587.00 committed" and "Last payment: Sofa" |
 | Coming up, below the 5 next payments | "See all until the end of April" · "Show fewer" |
+
+### Added in Phase 3
+
+| Where | Wording |
+|---|---|
+| Home, under the bar | "€853.00 spent of €1,553.00" |
+| Home, late income | "Harrow & Pine:" before the EC-06 message. Button: "Leave it out", then "Harrow & Pine is left out for this month." · Undo |
+| Coming up, key to the bars | "Left" · "Committed" |
+| Spending, results | "3 expenses" |
+| Spending, days | "Today", "Yesterday", then "Tuesday 16 March" |
+| Spending, second line of a row | "Refund", "Fixed cost", "Installment", "Cash withdrawal", "Not in your budget", "Split: Home, Fun" |
+| EM-05, when the list covers several months | "No Health expenses from January to March." |
+| Several filters, no result | "No expenses match these filters." Action: Clear filters |
+| Expense detail | "Added by hand" · "Pending. The amount may still change." |
+| Expense detail, from the bank | "This came from your bank, so its amount and date can't be changed." |
+| Expense detail, fixed cost or installment | "This is already part of your plan for the month." |
+| Expense detail, category button | "Check category" (suggested), "Choose a category" (none), "Change category" |
+| Switch on the detail | "Count in my budget", with "Turn this off to leave it out of your budget." |
+| Left out, or counted again | "Left out of your budget." or "Back in your budget.", followed by the message about where they stand · Undo |
+| Note | "Note saved." or "Note removed." · Undo |
+| Split | "Split into 3 categories." or "No longer split. All of it is in Home." · Undo |
+| Split, parts equal the total | "It all adds up." |
+| Split, same category twice | "Choose a different category for each part." |
+| Edited expense | "Changes saved.", followed by the message about where they stand · Undo |
+| Date missing | "Choose a date." |
+| Date in the future, until Coming up can take it (Phase 5) | "Choose today or an earlier date." |
+| Leaving a form with changes | "Leave without saving?" Buttons: "Keep editing" · "Leave without saving" |
 
 ---
 
@@ -1450,4 +1517,7 @@ The goal is to bring people to the project page. Claude Code prepares notes, and
 | Cash withdrawals count as spent until answered | The number on Home is never too high |
 | Installment refunds come off the last payments | The next payments stay the same |
 | Planned purchases wait until they are active | Trying something out never changes this month |
-| Version C, Open page | Clearest and easiest to read, and the bars show quickly what is spent and what is left. Michelle's choice from three working versions |
+| A mix of the three versions: layout and font of C, colors of A, New expense of B | C is the easiest to read, and its bars show quickly what is spent and what is left. Michelle prefers the blue of A and the centered New expense of B |
+| Yellow and dark blue bars | Yellow alone is too faint on light blue. Together they reach 5.16 |
+| The bottom bar is always white | Very easy to find on the blue page. Michelle's choice |
+| Three tabs until Phase 6 | Plan has no screen yet, and a tab that leads nowhere breaks rule 6 |

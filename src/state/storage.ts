@@ -1,0 +1,128 @@
+import { sampleData } from "../data/sample"
+import type { AppData } from "../logic/types"
+
+const KEY = "afterall:v1"
+const VERSION = 1
+
+/** One change that can be taken back. `id` is the expense it belongs to. */
+export type Undo = { id: string; label: string; before: Partial<AppData> }
+
+/** Everything that stays after the page closes. */
+export type Saved = { version: typeof VERSION; data: AppData; hidden: boolean; lastChange: Undo | null }
+
+export const startingPoint = (data = sampleData()): Saved => ({ version: VERSION, data, hidden: false, lastChange: null })
+
+// ---------- Checking what was saved ----------
+
+type Loose = Record<string, unknown>
+const isObject = (value: unknown): value is Loose => typeof value === "object" && value !== null && !Array.isArray(value)
+const isText = (value: unknown): value is string => typeof value === "string"
+const isWhole = (value: unknown): value is number => Number.isSafeInteger(value)
+const isDate = (value: unknown) => isText(value) && /^\d{4}-\d{2}-\d{2}$/.test(value)
+const isMoney = (value: unknown) =>
+  isObject(value) && isWhole(value.cents) && (value.currency === "EUR" || value.currency === "USD")
+
+const isExpense = (value: unknown) =>
+  isObject(value) &&
+  isText(value.id) &&
+  isText(value.merchant) &&
+  isMoney(value.paid) &&
+  isWhole(value.rate) &&
+  value.rate > 0 &&
+  isDate(value.date) &&
+  isText(value.accountId) &&
+  isText(value.kind) &&
+  typeof value.checked === "boolean" &&
+  typeof value.inBudget === "boolean" &&
+  (value.splits === undefined ||
+    (Array.isArray(value.splits) && value.splits.every((s) => isObject(s) && isText(s.categoryId) && isWhole(s.cents))))
+
+const named = (value: unknown) => isObject(value) && isText(value.id) && isText(value.name)
+
+/** What each list must hold for the screens to work. */
+const lists: Record<string, (item: unknown) => boolean> = {
+  accounts: (a) => named(a) && isText((a as Loose).updatedAt) && isText((a as Loose).status),
+  categories: (c) => named(c) && isText((c as Loose).icon),
+  incomes: (i) => named(i) && isMoney((i as Loose).amount) && isWhole((i as Loose).day) && isText((i as Loose).from),
+  fixedCosts: (c) => named(c) && isMoney((c as Loose).amount) && isWhole((c as Loose).day) && isText((c as Loose).from),
+  installments: (i) =>
+    named(i) && isMoney((i as Loose).total) && isWhole((i as Loose).payments) && isDate((i as Loose).firstDate) && isWhole((i as Loose).paid),
+  goals: (g) => named(g) && isMoney((g as Loose).target) && isMoney((g as Loose).saved) && isMoney((g as Loose).monthly),
+  goalDeposits: (d) => isObject(d) && isText(d.goalId) && isText(d.month) && isMoney(d.amount),
+  caps: (c) => isObject(c) && isText(c.categoryId) && isMoney(c.amount) && isText(c.from),
+  capMoves: (m) => isObject(m) && isText(m.month) && isText(m.from) && isText(m.to) && isMoney(m.amount),
+  expenses: isExpense,
+  learned: (r) => isObject(r) && isText(r.merchant) && isText(r.categoryId) && isWhole(r.times),
+}
+
+const listsAreFine = (data: Loose, all: boolean) =>
+  Object.entries(lists).every(([name, isFine]) => {
+    const list = data[name]
+    return list === undefined ? !all : Array.isArray(list) && list.every(isFine)
+  })
+
+/** Null when it is damaged or from another version. */
+export function readSaved(text: string | null): Saved | null {
+  if (!text) return null
+  try {
+    const saved: unknown = JSON.parse(text)
+    if (!isObject(saved) || saved.version !== VERSION || !isObject(saved.data)) return null
+    const { data, lastChange } = saved
+    if ((data.mainCurrency !== "EUR" && data.mainCurrency !== "USD") || !isWhole(data.rate) || data.rate <= 0) return null
+    if (!listsAreFine(data, true)) return null
+    const undo = isObject(lastChange) && isText(lastChange.id) && isObject(lastChange.before) && listsAreFine(lastChange.before, false)
+    return {
+      version: VERSION,
+      data: data as unknown as AppData,
+      hidden: saved.hidden === true,
+      lastChange: undo ? (lastChange as unknown as Undo) : null,
+    }
+  } catch {
+    return null
+  }
+}
+
+// ---------- The browser's storage ----------
+
+type Store = Pick<Storage, "getItem" | "setItem">
+
+/** Private windows and embedded pages can refuse even to name their storage. */
+function browserStore(): Store | null {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
+/** `blocked` means the app works, but only until the page closes. */
+export function load(store: Store | null = browserStore()): { saved: Saved; blocked: boolean } {
+  try {
+    if (!store) return { saved: startingPoint(), blocked: true }
+    const saved = readSaved(store.getItem(KEY)) ?? startingPoint()
+    store.setItem(KEY, JSON.stringify(saved))
+    return { saved, blocked: false }
+  } catch {
+    return { saved: startingPoint(), blocked: true }
+  }
+}
+
+/** False when the browser refused. Nothing changes then. */
+export function save(saved: Saved, store: Store | null = browserStore()): boolean {
+  try {
+    if (!store) return false
+    store.setItem(KEY, JSON.stringify(saved))
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** What another tab saved, if it can be read. */
+export function readAgain(store: Store | null = browserStore()): Saved | null {
+  try {
+    return store ? readSaved(store.getItem(KEY)) : null
+  } catch {
+    return null
+  }
+}

@@ -1,0 +1,168 @@
+import { X } from "lucide-react"
+import { useCallback, useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react"
+import { useBlocker, useLocation, useNavigate } from "react-router"
+import { messages } from "../content/messages"
+import { Button, IconButton } from "./controls"
+
+/** The browser's own dialog: it holds the focus, and gives it back when it closes. */
+function Dialog({
+  className,
+  role,
+  onClose,
+  children,
+}: {
+  className: string
+  role?: "alertdialog"
+  onClose: () => void
+  children: (titleId: string) => ReactNode
+}) {
+  const id = useId()
+  const box = useRef<HTMLDialogElement>(null)
+
+  useLayoutEffect(() => {
+    const dialog = box.current
+    if (!dialog) return
+    // Escape is ours, so that a form with changes can ask first.
+    dialog.setAttribute("closedby", "none")
+    dialog.showModal()
+    dialog.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true })
+    return () => {
+      dialog.close()
+      // The button that opened it may be gone.
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) {
+          document.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true })
+        }
+      })
+    }
+  }, [])
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== "Escape") return
+    event.preventDefault()
+    event.stopPropagation()
+    onClose()
+  }
+
+  return (
+    <dialog
+      ref={box}
+      className={className}
+      role={role}
+      aria-labelledby={id}
+      onKeyDown={onKeyDown}
+      onCancel={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        onClose()
+      }}
+      onClick={(event) => event.target === event.currentTarget && onClose()}
+    >
+      {children(id)}
+    </dialog>
+  )
+}
+
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <Dialog className="sheet" onClose={onClose}>
+      {(id) => (
+        // One box inside, so a tap on the dialog itself is a tap beside the sheet.
+        <div className="sheet-inside">
+          <div className="sheet-top">
+            <h2 id={id} tabIndex={-1}>
+              {title}
+            </h2>
+            <IconButton icon={X} label="Close" onClick={onClose} />
+          </div>
+          {children}
+        </div>
+      )}
+    </Dialog>
+  )
+}
+
+/** Buttons name the action, never "Yes" and "No". */
+export function ConfirmDialog({
+  title,
+  action,
+  keep,
+  onAction,
+  onKeep,
+}: {
+  title: string
+  action: string
+  keep: string
+  onAction: () => void
+  onKeep: () => void
+}) {
+  return (
+    <Dialog className="confirm" role="alertdialog" onClose={onKeep}>
+      {(id) => (
+        <div className="confirm-inside">
+          <h2 id={id} tabIndex={-1}>
+            {title}
+          </h2>
+          <div className="actions">
+            <Button look="main" onClick={onKeep}>
+              {keep}
+            </Button>
+            <Button onClick={onAction}>{action}</Button>
+          </div>
+        </div>
+      )}
+    </Dialog>
+  )
+}
+
+/** An open sheet is a step in the history, so the Back button closes the sheet and not the screen (EC-48). */
+export function useSheet<Name extends string>() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const state = location.state as { sheet?: Name } | null
+  const { pathname, search } = location
+  const open = useCallback(
+    (sheet: Name) => void navigate({ pathname, search }, { state: { sheet } }),
+    [navigate, pathname, search],
+  )
+  const going = useRef(false)
+  const close = useCallback(() => {
+    // Going back takes a moment. A second tap must not go back twice.
+    const entry = window.history.state as { usr?: { sheet?: string } } | null
+    if (going.current || !entry?.usr?.sheet) return
+    going.current = true
+    window.addEventListener("popstate", () => (going.current = false), { once: true })
+    void navigate(-1)
+  }, [navigate])
+  return { sheet: state?.sheet ?? null, open, close }
+}
+
+/** Asks before leaving a form where something was typed (EC-49). `leave` goes without asking. */
+export function useLeaveCheck(changed: boolean, onLeave: () => void) {
+  const saved = useRef(false)
+  const blocker = useBlocker(useCallback(() => changed && !saved.current, [changed]))
+  const leave = useCallback(() => {
+    if (saved.current) return
+    saved.current = true
+    onLeave()
+  }, [onLeave])
+  // One answer to each question, however often it is tapped. Each question is a new object.
+  const answered = useRef<typeof blocker>(null)
+  const answer = (then: () => void) => () => {
+    if (answered.current === blocker) return
+    answered.current = blocker
+    then()
+  }
+  const question =
+    blocker.state === "blocked" ? (
+      <ConfirmDialog
+        title={messages.leaveForm}
+        action="Leave without saving"
+        keep="Keep editing"
+        onAction={answer(() => blocker.proceed())}
+        onKeep={answer(() => blocker.reset())}
+      />
+    ) : null
+  /** True once it is saved: a second tap on Save does nothing (EC-47). */
+  return { leave, question, isDone: () => saved.current }
+}

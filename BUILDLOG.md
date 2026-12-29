@@ -82,3 +82,36 @@ She added: "The bars communicate the idea way faster because you can see how muc
 **Numbers (from tests or the time report only):** 90 calculation tests and 29 screen runs pass. The screen runs cover every version, screen and state with axe, at 393px, at 320px, and at 320px with 200% text. Not tested yet: VoiceOver, a real phone, greyscale.
 
 **Screenshots:** `screenshots/phase-2/`: the nine phone screens (`a-home.png` to `c-coming-up.png`), Home and Coming up in full (`-full`), and the three versions side by side (`compare-`).
+
+
+## Phase 3: Home and Spending (29 December 2026)
+
+**What was built:** The chosen look, the full component set, Home, Spending and Expense detail with all their states, saved data and Undo. Coming up is there for reading. `/versions`, the three style files and two of the three font families are gone.
+
+**Decision and why:**
+- Michelle mixed the versions: layout and font of C, colors of A, and the centered New expense of B.
+- The bars have two parts, yellow for what's left and dark blue for what's spent or committed. Yellow alone reaches 1.29 against the light blue page, and orange 1.69. Yellow next to dark blue reaches 5.16, and orange 3.94.
+- The page is `#E1ECF4`, the stronger of version A's two blues. The bottom bar is always white, with a thin line above it.
+- The tag `three-versions` stays on the Phase 2 commit, where all three versions still work.
+- Buttons for later phases are hidden: Add expense, Settings, Plan, Try a purchase and Mark as installment. The bottom bar has three tabs for now.
+- New expense is restyled on `/dev/components`, and joins the app in Phase 4.
+- "3 expenses to check" opens Spending with that filter on, until Phase 4 adds checking one at a time.
+- Spending lists fixed costs and installments too, so the days of March add up to what Home counts. Transfers and expenses left out of the budget stay in the list but not in the totals.
+- An open sheet is a step in the browser's history, so the Back button closes the sheet.
+- `/dev/components` and `/dev/situations` show every component and state. Neither is in the live build.
+
+**Alternatives that were dropped:**
+- Yellow bars on a pale track: the end of the bar was too hard to see on blue.
+- Hiding Coming up until Phase 5: it already works for reading.
+
+**What the AI got wrong, and how it was fixed:**
+- A double tap on Save or Close went back two pages. Now it goes back once.
+- Search and filters waited for the address to change, so a tap on a filter was undone for a moment. The fields now answer at once.
+- The buttons of "Leave without saving?" could stop working when the question came twice in a row. Found in the development version, after the tests had passed.
+- In the first screenshots, notices were squeezed beside their button, long notes were aligned to the right, and one sheet said "Category" twice. Found by looking, not by the tests.
+
+**What Michelle changed:** The mix of the three versions, the white bottom bar, and the yellow for the current tab. In her words: "it's important that the bars show a very clear picture of the situation".
+
+**Numbers (from tests or the time report only):** 144 calculation and storage tests, and 108 screen tests pass. The screen tests cover 4 screens in 15 states and 16 other views, with axe, at 393px, at 320px, and at 320px with 200% text. The live code is 126 KB compressed (the limit is 200 KB). Not tested yet: VoiceOver, a real phone, Safari, greyscale, and the app inside a frame (EC-53).
+
+**Screenshots:** `screenshots/phase-3/`. `home.png`, `spending.png`, `expense.png` and `coming-up.png` are the main ones, `-full` shows the whole page.

@@ -1,14 +1,17 @@
-import { CircleAlert, X } from "lucide-react"
+import { CircleAlert, Info, X } from "lucide-react"
 import type { ReactNode } from "react"
+import { useNavigate } from "react-router"
+import { now } from "../config/demo"
 import { messages } from "../content/messages"
-import type { Preview } from "../state/preview"
+import { dayAndMonth, dayBefore } from "../logic/dates"
+import { useApp, type Message } from "../state/store"
 import { Say } from "./amounts"
 import { Button, IconButton } from "./controls"
 
 /** Something failed: always an icon, words and a next step. */
 export function ErrorNotice({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="notice-error">
+    <div className="notice notice-error">
       <CircleAlert className="icon" aria-hidden="true" />
       <div>{children}</div>
       {action}
@@ -16,71 +19,134 @@ export function ErrorNotice({ children, action }: { children: ReactNode; action?
   )
 }
 
-export function BankNotice({ app }: { app: Preview }) {
-  const account = app.state.data.accounts.find((a) => a.status === "offline")
-  if (!account) return null
-  const time = account.updatedAt.slice(11)
+export function InfoNotice({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <ErrorNotice
-      action={
-        <Button disabled={app.state.refreshing} onClick={() => app.dispatch({ type: "refresh" })}>
-          {app.state.refreshing ? messages.updating : "Try again"}
-        </Button>
-      }
-    >
-      <p>{messages.bankOffline(account.name)}</p>
-      <p>{messages.lastUpdated(account.name, `yesterday at ${time}`)}</p>
-    </ErrorNotice>
-  )
-}
-
-export function SlowNotice({ app }: { app: Preview }) {
-  if (!app.loading || !app.state.slow) return null
-  return (
-    <div className="notice-slow">
-      <p>{messages.slow}</p>
-      <Button onClick={() => app.dispatch({ type: "slow", slow: false })}>Keep waiting</Button>
-      <Button onClick={() => app.dispatch({ type: "start", name: "today" })}>Use saved data</Button>
+    <div className="notice notice-info">
+      <Info className="icon" aria-hidden="true" />
+      <div>{children}</div>
+      {action}
     </div>
   )
 }
 
-/** Stays at least 10 seconds, and waits while it is touched or focused. */
-export function MessageBar({ app }: { app: Preview }) {
-  const { message } = app.state
-  if (!message) return null
-  const hold = (held: boolean) => () => app.dispatch({ type: "holdMessage", held })
+function when(updatedAt: string): string {
+  const today = now().slice(0, 10)
+  const date = updatedAt.slice(0, 10)
+  const day = date === today ? "today" : date === dayBefore(today) ? "yesterday" : `on ${dayAndMonth(date)}`
+  return `${day} at ${updatedAt.slice(11, 16)}`
+}
+
+/** What isn't working right now, and what still does. At the top of every main screen. */
+export function AppNotices() {
+  const app = useApp()
+  const { data, refreshing } = app
+  return (
+    <>
+      {!app.online && (
+        <InfoNotice>
+          <p>{messages.offline}</p>
+        </InfoNotice>
+      )}
+      {app.storageNotice && (
+        <InfoNotice action={<Button onClick={app.storageRead}>Got it</Button>}>
+          <p>{messages.storageBlocked}</p>
+        </InfoNotice>
+      )}
+      {data.accounts
+        .filter((account) => account.status !== "connected")
+        .map((account) => (
+          <ErrorNotice
+            key={account.id}
+            action={
+              <Button busy={refreshing} onClick={app.refresh}>
+                {refreshing ? messages.updating : account.status === "expired" ? "Reconnect" : "Try again"}
+              </Button>
+            }
+          >
+            <p>{account.status === "expired" ? messages.reconnect(account.name) : messages.bankOffline(account.name)}</p>
+            <p>{messages.lastUpdated(account.name, when(account.updatedAt))}</p>
+          </ErrorNotice>
+        ))}
+      {app.loading && app.slow && (
+        <div className="notice notice-info">
+          <p>{messages.slow}</p>
+          <Button onClick={app.keepWaiting}>Keep waiting</Button>
+          <Button onClick={app.useSavedData}>Use saved data</Button>
+        </div>
+      )}
+    </>
+  )
+}
+
+/** One message, with what the person can do about it. */
+export function MessageBar({
+  message,
+  onHold,
+  onClose,
+  onUndo,
+  onSeeWhatChanged,
+}: {
+  message: Message | null
+  onHold: (held: boolean) => void
+  onClose: () => void
+  onUndo: () => void
+  onSeeWhatChanged: () => void
+}) {
+  const actions = message && (message.undo || message.seeWhatChanged || message.retry)
   return (
     <div
-      className="message-bar"
-      onPointerEnter={hold(true)}
-      onPointerLeave={hold(false)}
-      onFocus={hold(true)}
-      onBlur={hold(false)}
+      className={message ? "message-bar" : "spoken"}
+      onPointerEnter={() => onHold(true)}
+      onPointerLeave={() => onHold(false)}
+      onFocus={() => onHold(true)}
+      onBlur={() => onHold(false)}
     >
-      <p>
-        <Say>{message.text}</Say>
-      </p>
-      <IconButton icon={X} label="Close message" onClick={() => app.dispatch({ type: "closeMessage" })} />
-      {(message.undo || message.action) && (
+      {/* Always there, so new messages are read aloud without interrupting. */}
+      <div role="status">
+        {message && (
+          <p>
+            <Say>{message.text}</Say>
+          </p>
+        )}
+      </div>
+      {message && <IconButton icon={X} label="Close message" onClick={onClose} />}
+      {actions && (
         <div className="message-actions">
           {message.undo && (
-            <Button look="text" onClick={() => app.dispatch({ type: "undo" })}>
+            <Button look="text" onClick={onUndo}>
               Undo
             </Button>
           )}
-          {message.action === "seeWhatChanged" && (
-            <Button look="text" onClick={() => app.dispatch({ type: "seeWhatChanged" })}>
+          {message.seeWhatChanged && (
+            <Button look="text" onClick={onSeeWhatChanged}>
               {messages.seeWhatChanged}
             </Button>
           )}
-          {message.action === "moveFromAnother" && (
-            <Button look="text" onClick={app.later}>
-              Move from another category
+          {message.retry && (
+            <Button look="text" onClick={message.retry}>
+              Try again
             </Button>
           )}
         </div>
       )}
     </div>
+  )
+}
+
+/** Stays at least 10 seconds, and waits while it is touched or focused. */
+export function AppMessage() {
+  const app = useApp()
+  const navigate = useNavigate()
+  return (
+    <MessageBar
+      message={app.message}
+      onHold={app.holdMessage}
+      onClose={app.closeMessage}
+      onUndo={() => app.undo("message")}
+      onSeeWhatChanged={() => {
+        app.closeMessage()
+        void navigate("/", { state: { calculation: true } })
+      }}
+    />
   )
 }

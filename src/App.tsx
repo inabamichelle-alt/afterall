@@ -1,14 +1,35 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router"
-import { Versions } from "./screens/Versions"
+import { StrictMode, useState } from "react"
+import { createBrowserRouter, RouterProvider, type RouteObject } from "react-router"
+import { ComingUp } from "./screens/ComingUp"
+import { ExpenseDetail } from "./screens/ExpenseDetail"
+import { Home } from "./screens/Home"
+import { NotFound, Unexpected } from "./screens/NotFound"
+import { Shell } from "./screens/Shell"
+import { Spending } from "./screens/Spending"
+import { StoreProvider, type Situation } from "./state/store"
 
-// Phase 2: only the three looks. The real screens and the "not found" page start in Phase 3.
-export function App() {
+const screens = (extra: RouteObject[]): RouteObject[] => [
+  {
+    element: <Shell />,
+    errorElement: <Unexpected />,
+    children: [
+      { path: "/", element: <Home /> },
+      { path: "/spending", element: <Spending /> },
+      { path: "/spending/:id", element: <ExpenseDetail /> },
+      { path: "/coming-up", element: <ComingUp /> },
+      ...extra,
+      { path: "*", element: <NotFound /> },
+    ],
+  },
+]
+
+export function App({ extra = [], situation }: { extra?: RouteObject[]; situation?: Situation | undefined }) {
+  const [router] = useState(() => createBrowserRouter(screens(extra)))
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/versions" element={<Versions />} />
-        <Route path="*" element={<Navigate to="/versions" replace />} />
-      </Routes>
-    </BrowserRouter>
+    <StrictMode>
+      <StoreProvider situation={situation}>
+        <RouterProvider router={router} />
+      </StoreProvider>
+    </StrictMode>
   )
 }

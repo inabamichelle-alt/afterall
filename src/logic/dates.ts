@@ -4,6 +4,7 @@ const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
 ]
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 const DAY_MS = 86_400_000
 
 const two = (n: number) => String(n).padStart(2, "0")
@@ -55,9 +56,17 @@ export function monthNear(month: string, today: string): string {
   return yearOf(month) === yearOf(monthOf(today)) ? monthName(month) : monthAndYear(month)
 }
 
+export const weekday = (date: string) => WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()] ?? ""
+
+export const dayBefore = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) - DAY_MS).toISOString().slice(0, 10)
+
 /** "22 March" */
 export const dayAndMonth = (date: string) => `${dayOf(date)} ${monthName(monthOf(date))}`
 
 export function isActiveIn(item: { from: string; until?: string }, month: string): boolean {
   return item.from <= month && (item.until === undefined || month <= item.until)
 }
+
+/** Whole minutes between two moments written "2027-03-18T14:20". */
+export const minutesBetween = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}Z`) - Date.parse(`${from}Z`)) / 60_000)

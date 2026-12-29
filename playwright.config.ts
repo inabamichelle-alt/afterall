@@ -6,11 +6,14 @@ export default defineConfig({
   testMatch: "*.e2e.ts",
   // Every test opens its own page, so they can run at the same time.
   fullyParallel: true,
-  workers: "50%",
-  use: { baseURL: "http://localhost:4180", channel: "chrome", viewport: { width: 393, height: 852 } },
+  workers: process.env.WORKERS ? Number(process.env.WORKERS) : "50%",
+  expect: { timeout: 3_000 },
+  use: { actionTimeout: 5_000, baseURL: "http://localhost:4180", channel: "chrome", viewport: { width: 393, height: 852 } },
   webServer: {
-    command: "npx vite build && npx vite preview --port 4180 --strictPort",
+    // The test build includes /dev and the situations. The live build doesn't.
+    command: "npx vite build --mode test --outDir dist-test && npx vite preview --outDir dist-test --port 4180 --strictPort",
     url: "http://localhost:4180",
-    reuseExistingServer: false,
+    // REUSE=1 runs several test files side by side against one server.
+    reuseExistingServer: !!process.env.REUSE,
   },
 })

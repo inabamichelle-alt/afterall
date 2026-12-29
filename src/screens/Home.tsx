@@ -1,211 +1,272 @@
-import { ChevronDown, ChevronRight, Eye, EyeOff, Plus, RefreshCw, Settings } from "lucide-react"
-import { useId, type CSSProperties } from "react"
-import { today } from "../config/demo"
+import { ChevronDown, ChevronRight, Eye, EyeOff, RefreshCw } from "lucide-react"
+import { useId, useState } from "react"
+import { Link, useLocation } from "react-router"
 import { MainNumber, Say } from "../components/amounts"
-import { Button, IconButton, Placeholder } from "../components/controls"
-import { BankNotice, SlowNotice } from "../components/notices"
+import { Button, ButtonLink, EmptyState, IconButton, LoadingRows, Placeholder } from "../components/controls"
+import { Swatch, TwoPartBar } from "../components/levels"
+import { AppNotices } from "../components/notices"
+import { ExpenseRow } from "../components/rows"
+import { now, today } from "../config/demo"
 import { messages } from "../content/messages"
-import { headline, levelLeft, monthSummary, perDayText, unpaidCommitments } from "../logic/budget"
-import { dayAndMonth, monthName, monthOf } from "../logic/dates"
-import { format, formatBoth } from "../logic/money"
-import type { AppData, Expense } from "../logic/types"
-import { waitingToCheck, type Preview, type VersionId } from "../state/preview"
-import { Level } from "./visuals"
+import { headline, lastMonthText, levelLeft, monthSummary, perDayText, unpaidCommitments, type MonthSummary } from "../logic/budget"
+import { dayAndMonth, dayOf, minutesBetween, monthName, monthOf } from "../logic/dates"
+import { format } from "../logic/money"
+import { latestSpending } from "../logic/spending"
+import type { AppData } from "../logic/types"
+import { useApp } from "../state/store"
+import { useTitle } from "./Shell"
 
 const LATEST = 5
+const LAST_MONTH_UNTIL_DAY = 3
 
-export function Home({ app, version }: { app: Preview; version: VersionId }) {
-  const { state, dispatch, loading, later } = app
-  const { data } = state
+export function Home() {
+  const app = useApp()
+  const { data, loading } = app
   const id = useId()
+  const location = useLocation()
+  const [open, setOpen] = useState((location.state as { calculation?: boolean } | null)?.calculation ?? false)
   const main = data.mainCurrency
   const money = (cents: number) => format(cents, main)
 
   const month = monthOf(today())
+  useTitle(monthName(month))
   const summary = monthSummary(data, today())
   const top = headline(summary, main)
   const perDay = perDayText(summary, main)
-  const level = loading ? null : levelLeft(summary)
+  const level = levelLeft(summary)
+  const available = summary.income - summary.fixed - summary.installments - summary.goals
   const hasIncome = summary.state !== "noIncome"
-  const toCheck = waitingToCheck(data).length
+  const toCheck = data.expenses.filter((e) => !e.checked).length
   const next = unpaidCommitments(data, month)[0]
-  const latest = data.expenses
-    .filter((e) => e.kind === "everyday" || e.kind === "refund")
-    .map((e, i) => ({ e, i }))
-    .sort((a, b) => b.e.date.localeCompare(a.e.date) || b.i - a.i)
-    .slice(0, LATEST)
-    .map(({ e }) => e)
-
-  const lines: [string, string][] = [
-    ["Income", money(summary.income)],
-    ["Fixed costs", money(-summary.fixed)],
-    ["Installments", money(-summary.installments)],
-    ["Set aside for goals", money(-summary.goals)],
-    ["Everyday spending so far", money(-summary.everyday)],
-  ]
+  const latest = latestSpending(data, LATEST)
+  const spentNothing = !data.expenses.some((e) => (e.kind === "everyday" || e.kind === "refund") && monthOf(e.date) === month)
+  const lastMonth = dayOf(today()) <= LAST_MONTH_UNTIL_DAY ? lastMonthText(data, today()) : null
 
   return (
-    <div className="screen home" aria-busy={loading}>
+    <main className="screen home" aria-busy={loading}>
       <header className="top">
-        <h1>{monthName(month)}</h1>
+        <h1 tabIndex={-1}>{monthName(month)}</h1>
         <IconButton
-          icon={state.hidden ? EyeOff : Eye}
-          label={state.hidden ? "Show amounts" : "Hide amounts"}
-          onClick={() => dispatch({ type: "toggleHidden" })}
+          icon={app.hidden ? EyeOff : Eye}
+          label={app.hidden ? "Show amounts" : "Hide amounts"}
+          onClick={app.toggleHidden}
         />
-        <IconButton icon={Settings} label="Settings" onClick={later} />
       </header>
 
-      <section
-        className="hero"
-        data-state={summary.state}
-        data-loading={loading}
-        style={{ "--level": level ?? 0 } as CSSProperties}
-        aria-label={`${monthName(month)} in one number`}
-      >
-        <div className="hero-words">
-          {loading ? (
-            <>
-              <span className="spoken">{messages.loading}</span>
-              <Placeholder size="number" />
-              <Placeholder size="line" />
-            </>
-          ) : (
-            <>
-              <p className="hero-number">
+      <section className="hero" data-state={summary.state} aria-label={`${monthName(month)} in one number`}>
+        {loading ? (
+          <>
+            <span className="spoken">{messages.loading}</span>
+            <Placeholder size="number" />
+            <Placeholder size="line" />
+          </>
+        ) : (
+          <>
+            <p className="hero-number">
+              {hasIncome || summary.spent >= 0 ? (
                 <MainNumber
                   cents={summary.state === "over" ? -summary.left : hasIncome ? summary.left : summary.spent}
                   currency={main}
                 />
-              </p>
-              <p className="hero-label">{top.label}</p>
-              {perDay && (
-                <p className="hero-note">
-                  <Say>{perDay}</Say>
-                </p>
+              ) : (
+                <MainNumber cents={summary.spent} currency={main} text={top.amount} />
               )}
-            </>
-          )}
-        </div>
-        {level !== null && <Level version={version} level={level} />}
+            </p>
+            <p className="hero-label">{top.label}</p>
+            {perDay && (
+              <p className="hero-note">
+                <Say>{perDay}</Say>
+              </p>
+            )}
+            {level !== null && (
+              <>
+                <TwoPartBar left={level} />
+                {summary.everyday >= 0 && available > 0 && (
+                  <p className="key">
+                    <span>
+                      <Swatch part="used" />
+                      <Say>{messages.spentOf(money(summary.everyday), money(available))}</Say>
+                    </span>
+                  </p>
+                )}
+              </>
+            )}
+            {lastMonth && (
+              <p className="hero-note">
+                <Say>{lastMonth}</Say>
+              </p>
+            )}
+          </>
+        )}
       </section>
 
       <div className="below">
-        <BankNotice app={app} />
-        <SlowNotice app={app} />
+        <AppNotices />
 
-        {!hasIncome && !loading && (
-          <div className="empty">
-            <p>{messages.noIncome}</p>
-            <Button onClick={later}>Add income</Button>
-          </div>
-        )}
+        {!loading && <IncomeNotes summary={summary} money={money} />}
 
-        <div className="actions">
-          <Button look="main" disabled={loading} onClick={() => dispatch({ type: "openNew", from: version })}>
-            <Plus className="icon" aria-hidden="true" />
-            Add expense
-          </Button>
-          {hasIncome && !loading && (
-            <Button
-              look="text"
-              aria-expanded={state.calculationOpen}
-              aria-controls={`${id}-calculation`}
-              onClick={() => dispatch({ type: "toggleCalculation" })}
-            >
+        {!loading && !hasIncome && <EmptyState text={messages.noIncome} />}
+
+        {!loading && hasIncome && (
+          <div className="group">
+            <Button look="text" aria-expanded={open} aria-controls={`${id}-calculation`} onClick={() => setOpen(!open)}>
               {summary.state === "over" ? messages.seeWhatChanged : "How we got this"}
               <ChevronDown className="icon turns" aria-hidden="true" />
             </Button>
-          )}
-        </div>
-
-        {hasIncome && !loading && (
-          <dl className="group calculation" id={`${id}-calculation`} hidden={!state.calculationOpen}>
-            {lines.map(([label, amount]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>
-                  <Say>{amount}</Say>
-                </dd>
-              </div>
-            ))}
-            <div className="total">
-              <dt>{summary.state === "over" ? "Over" : "Left"}</dt>
-              <dd>
-                <Say>{money(Math.abs(summary.left))}</Say>
-              </dd>
-            </div>
-          </dl>
+            <Calculation id={`${id}-calculation`} hidden={!open} summary={summary} money={money} />
+          </div>
         )}
 
-        {toCheck > 0 && !loading && (
-          <button type="button" className="group check" onClick={() => dispatch({ type: "openCheck", from: version })}>
+        {!loading && toCheck > 0 && (
+          <Link className="check" to="/spending?check=1">
             <span>{messages.toCheck(toCheck)}</span>
             <ChevronRight className="icon" aria-hidden="true" />
-          </button>
+          </Link>
         )}
 
-        <section className="group latest" aria-labelledby={`${id}-latest`}>
-          <h2 id={`${id}-latest`}>Latest spending</h2>
-          {loading ? (
-            <ul>
-              {Array.from({ length: LATEST }, (_, i) => (
-                <li className="row" key={i}>
-                  <Placeholder size="line" />
-                  <Placeholder size="short" />
-                </li>
-              ))}
-            </ul>
-          ) : latest.length ? (
-            <>
-              <ul>
-                {latest.map((e) => (
-                  <ExpenseRow key={e.id} expense={e} data={data} />
-                ))}
-              </ul>
-              <Button look="text" onClick={later}>
-                See all
-              </Button>
-            </>
-          ) : (
-            <p className="empty-line">{messages.noExpenses}</p>
-          )}
-        </section>
+        <Latest data={data} loading={loading} latest={latest} spentNothing={spentNothing} />
 
-        {next && !loading && (
-          <p className="group next">
+        {!loading && next && (
+          <p className="next">
             <Say>{messages.next(next.name, money(next.cents), dayAndMonth(next.date))}</Say>
             {next.payment?.last && ` ${messages.lastPayment}`}
           </p>
         )}
 
-        {!loading && (
-          <div className="updated">
-            <p>{state.refreshed ? messages.updatedNow : messages.updatedMinutes(4)}</p>
-            <Button look="text" disabled={state.refreshing} onClick={() => dispatch({ type: "refresh" })}>
-              <RefreshCw className="icon" aria-hidden="true" />
-              {state.refreshing ? messages.updating : "Refresh"}
-            </Button>
-          </div>
-        )}
+        {!loading && <Updated />}
       </div>
+    </main>
+  )
+}
+
+/** Income that is still expected, late or higher than planned, and plans that are too high (EC-05 to 07, 09). */
+function IncomeNotes({ summary, money }: { summary: MonthSummary; money: (cents: number) => string }) {
+  const { setData } = useApp()
+  const { month } = summary
+  const leaveOut = (id: string, name: string) =>
+    setData(
+      (data) => ({
+        ...data,
+        incomes: data.incomes.map((i) => (i.id === id ? { ...i, leftOut: [...(i.leftOut ?? []), month] } : i)),
+      }),
+      messages.incomeLeftOut(name),
+    )
+  const notes = summary.expectedIncome.length + summary.higherIncome.length + (summary.plansTooHigh ? 1 : 0)
+  if (!notes) return null
+  return (
+    <div className="notes">
+      {summary.plansTooHigh && <p>{messages.plansTooHigh}</p>}
+      {summary.expectedIncome.map((income) =>
+        income.late ? (
+          <div className="note" key={income.id}>
+            <p>
+              {income.name}: <Say>{messages.incomeLate(money(income.cents))}</Say>
+            </p>
+            <Button onClick={() => leaveOut(income.id, income.name)}>Leave it out</Button>
+          </div>
+        ) : (
+          <p key={income.id}>
+            <Say>{messages.incomeExpected(money(income.cents), income.name)}</Say>
+          </p>
+        ),
+      )}
+      {summary.higherIncome.map((income) => (
+        <p key={income.name}>
+          <Say>{messages.incomeHigher(money(income.cents), income.name)}</Say>
+        </p>
+      ))}
     </div>
   )
 }
 
-function ExpenseRow({ expense, data }: { expense: Expense; data: AppData }) {
-  const category = data.categories.find((c) => c.id === expense.categoryId)?.name
-  const detail = expense.checked ? (expense.note ?? category ?? messages.notSorted) : messages.toCheckShort
-  const amount = formatBoth(expense.paid, data.mainCurrency, expense.rate)
+function Calculation({
+  id,
+  hidden,
+  summary,
+  money,
+}: {
+  id: string
+  hidden: boolean
+  summary: MonthSummary
+  money: (cents: number) => string
+}) {
+  const lines: [string, number][] = [
+    ["Income", summary.income],
+    ["Fixed costs", -summary.fixed],
+    ["Installments", -summary.installments],
+    ["Set aside for goals", -summary.goals],
+    ["Everyday spending so far", -summary.everyday],
+  ]
   return (
-    <li className="row">
-      <span className="row-words">
-        <span className="row-name">{expense.merchantAlias ?? expense.merchant}</span>
-        <span className="row-detail">{detail}</span>
-      </span>
-      <span className="row-amount">
-        <Say>{expense.kind === "refund" ? `+${amount}` : amount}</Say>
-      </span>
-    </li>
+    <dl className="calculation" id={id} hidden={hidden}>
+      {lines.map(([label, cents]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>
+            <Say>{money(cents)}</Say>
+          </dd>
+        </div>
+      ))}
+      <div className="total">
+        <dt>{summary.state === "over" ? "Over" : "Left"}</dt>
+        <dd>
+          <Say>{money(Math.abs(summary.left))}</Say>
+        </dd>
+      </div>
+    </dl>
+  )
+}
+
+function Latest({
+  data,
+  loading,
+  latest,
+  spentNothing,
+}: {
+  data: AppData
+  loading: boolean
+  latest: ReturnType<typeof latestSpending>
+  spentNothing: boolean
+}) {
+  const id = useId()
+  return (
+    <section className="group" aria-labelledby={id}>
+      <h2 id={id}>Latest spending</h2>
+      {loading ? (
+        <LoadingRows count={LATEST} />
+      ) : (
+        <>
+          {spentNothing && <p className="empty-line">{messages.noExpenses}</p>}
+          {latest.length > 0 && (
+            <>
+              <ul>
+                {latest.map((expense) => (
+                  <ExpenseRow key={expense.id} expense={expense} data={data} />
+                ))}
+              </ul>
+              <ButtonLink look="text" to="/spending">
+                See all
+              </ButtonLink>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
+
+function Updated() {
+  const { data, refreshing, refresh } = useApp()
+  // The oldest one that still answers. Accounts that don't have their own notice.
+  const times = data.accounts.filter((a) => a.type === "current" && a.status === "connected").map((a) => a.updatedAt)
+  const minutes = minutesBetween(times.sort()[0] ?? now(), now())
+  return (
+    <div className="updated">
+      <p role="status">{minutes < 1 ? messages.updatedNow : messages.updatedMinutes(minutes)}</p>
+      <Button look="text" busy={refreshing} onClick={refresh}>
+        {!refreshing && <RefreshCw className="icon" aria-hidden="true" />}
+        {refreshing ? messages.updating : "Refresh"}
+      </Button>
+    </div>
   )
 }

@@ -1,26 +1,17 @@
-import "@fontsource/atkinson-hyperlegible-next/latin-400.css"
-import "@fontsource/atkinson-hyperlegible-next/latin-600.css"
 import "@fontsource/instrument-sans/latin-400.css"
 import "@fontsource/instrument-sans/latin-600.css"
-import "@fontsource/source-sans-3/latin-400.css"
-import "@fontsource/source-sans-3/latin-600.css"
-import "@fontsource/source-serif-4/latin-400.css"
-import "@fontsource/source-serif-4/latin-600.css"
-import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { App } from "./App"
-import { brand } from "./config/brand"
 import "./design/tokens.css"
 import "./design/base.css"
-import "./design/versions.css"
-import "./design/version-a.css"
-import "./design/version-b.css"
-import "./design/version-c.css"
 
-document.title = brand.name
+const root = createRoot(document.getElementById("root")!)
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+if (import.meta.env.DEV || import.meta.env.MODE === "test") {
+  // The live build drops this branch, and the test pages with it.
+  void import("./dev").then(({ devRoutes, devSituation }) => {
+    root.render(<App extra={devRoutes} situation={devSituation()} />)
+  })
+} else {
+  root.render(<App />)
+}

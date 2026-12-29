@@ -79,7 +79,8 @@ export const messages = {
   next: (name: string, amount: string, date: string) => `Next: ${name}, ${amount} on ${date}.`,
   lastPayment: "Last payment.",
   lastPaymentOf: (names: string) => `Last payment: ${names}`,
-  updatedMinutes: (minutes: number) => `Updated ${minutes} minutes ago`,
+  spentOf: (spent: string, available: string) => `${spent} spent of ${available}`,
+  updatedMinutes: (minutes: number) => `Updated ${minutes} ${minutes === 1 ? "minute" : "minutes"} ago`,
   updatedNow: "Updated just now",
   updating: "Updating",
   lastUpdated: (account: string, when: string) => `${account} was last updated ${when}.`,
@@ -103,6 +104,62 @@ export const messages = {
   noInstallments: "Nothing to pay in installments.",
   noFixedCosts: "Rent, phone, subscriptions: add what you pay every month.",
 
-  // Phase 2 preview only
-  later: "This part comes later. It isn't in the preview.",
+  noSpending: "Your expenses will appear here.",
+  nothingFound: (search: string) => `Nothing found for "${search}".`,
+  noneInCategory: (category: string, first: string, last: string) =>
+    `No ${category} expenses ${first === last ? `in ${first}` : `from ${first} to ${last}`}.`,
+  noMatch: "No expenses match these filters.",
+  allSorted: "All sorted. Nothing to check.",
+
+  // Spending
+  found: (count: number) => `${count} ${count === 1 ? "expense" : "expenses"}`,
+  today: "Today",
+  yesterday: "Yesterday",
+  refundShort: "Refund",
+  fixedCost: "Fixed cost",
+  installment: "Installment",
+  withdrawal: "Cash withdrawal",
+  notInBudget: "Not in your budget",
+  splitInto: (names: string) => `Split: ${names}`,
+
+  // Expense detail
+  demoRate: (dollars: string) => `Demo rate: €1 = ${dollars}`,
+  byHand: "Added by hand",
+  pending: "Pending. The amount may still change.",
+  countHelp: "Turn this off to leave it out of your budget.",
+  fromBank: "This came from your bank, so its amount and date can't be changed.",
+  planned: "This is already part of your plan for the month.",
+  removed: "That expense was removed.",
+
+  // After a change
+  moved: (category: string, shop: string) => `Moved to ${category}. We'll remember ${shop}.`,
+  deleted: "Deleted.",
+  noteSaved: "Note saved.",
+  noteRemoved: "Note removed.",
+  leftOut: "Left out of your budget.",
+  backIn: "Back in your budget.",
+  splitSaved: (parts: number) => `Split into ${parts} categories.`,
+  splitRemoved: (category: string) => `No longer split. All of it is in ${category}.`,
+  changesSaved: "Changes saved.",
+  incomeLeftOut: (from: string) => `${from} is left out for this month.`,
+
+  // Forms
+  amountMissing: "Enter an amount.",
+  amountZero: "Enter an amount above zero.",
+  amountNotReadable: "Use numbers only, like 24.50.",
+  amountTooLarge: "Enter an amount under 1,000,000.",
+  dateMissing: "Choose a date.",
+  dateInFuture: "Choose today or an earlier date.",
+  toAssign: (amount: string) => `${amount} still to assign.`,
+  tooMuch: (amount: string) => `${amount} too much.`,
+  assigned: "It all adds up.",
+  sameCategory: "Choose a different category for each part.",
+  leaveForm: "Leave without saving?",
+
+  // App and device
+  reconnect: (account: string) => `${account} needs you to reconnect. Nothing has been lost.`,
+  offline: "You're offline. You can keep using Afterall, and we'll update when you're back.",
+  storageBlocked: "Changes won't be saved in this browser. You can still try everything.",
+  notFound: "We can't find that page.",
+  unexpected: "Something went wrong on our side. Your data is safe.",
 }

@@ -13,18 +13,27 @@ const screens = [
   { name: "expense", path: "/spending/2027-03-21" },
   { name: "coming up", path: "/coming-up" },
   { name: "to check", path: "/spending/review" },
+  { name: "try a purchase", path: "/coming-up/try" },
+  { name: "installment", path: "/coming-up/installment/sofa" },
 ]
+
+/** The main number steps down a size just after the text grows. What is still wrong a moment later is a real problem. */
+async function lasting(page: Page) {
+  if (!(await problems(page)).length) return []
+  await page.waitForTimeout(300)
+  return problems(page)
+}
 
 async function checkEverySize(page: Page, about: string) {
   await page.setViewportSize({ width: 393, height: 852 })
   expect.soft(await axe(page), `axe ${about}`).toEqual([])
-  expect.soft(await problems(page), `393 ${about}`).toEqual([])
+  expect.soft(await lasting(page), `393 ${about}`).toEqual([])
   await page.setViewportSize({ width: 320, height: 640 })
   await page.waitForTimeout(100)
-  expect.soft(await problems(page), `320 ${about}`).toEqual([])
+  expect.soft(await lasting(page), `320 ${about}`).toEqual([])
   await page.addStyleTag({ content: "html { font-size: 200% }" })
   await page.waitForTimeout(100)
-  expect.soft(await problems(page), `320 at 200% ${about}`).toEqual([])
+  expect.soft(await lasting(page), `320 at 200% ${about}`).toEqual([])
 }
 
 for (const { name, path } of screens) {
@@ -78,6 +87,19 @@ const others: [name: string, path: string, buttons: string[]][] = [
   ["reset the demo", "/", ["Demo", "Reset the demo"]],
   ["start of month", "/?scenario=month-start", []],
   ["in a frame", "/?embed=1", []],
+  ["planned purchases", "/coming-up?situation=planned", []],
+  ["a late payment", "/coming-up?situation=payment-late", []],
+  ["a late installment", "/coming-up/installment/sofa?situation=payment-late", []],
+  ["a planned installment", "/coming-up/installment/plan-1?situation=planned", []],
+  ["an installment in dollars", "/coming-up/installment/coat?situation=today", []],
+  ["an installment with an extra cost", "/coming-up/installment/installment-2027-03-18?situation=in-payments", []],
+  ["pay off early", "/coming-up/installment/sofa?situation=long", ["Pay off early"]],
+  ["paid off", "/coming-up/installment/laptop?situation=today", ["Pay off early", "Mark as paid off"]],
+  ["mark as installment, with problems", "/spending/2027-03-24?situation=long", ["Mark as installment", "Save"]],
+  ["a refund on an installment", "/coming-up?situation=installment-refund", []],
+  ["a refund taken off", "/spending?situation=installment-refund", ["Take it off"]],
+  ["the last payment", "/coming-up?situation=last-payment", []],
+  ["try a purchase, with problems", "/coming-up/try?situation=long", ["Save as planned"]],
 ]
 for (const [name, path, buttons] of others) {
   test(`also: ${name}`, async ({ page }) => {
@@ -86,6 +108,41 @@ for (const [name, path, buttons] of others) {
     await checkEverySize(page, name)
   })
 }
+
+const tried: [name: string, situation: string, price: string, payments: string][] = [
+  ["fits", "today", "600", "6"],
+  ["short, with 24 payments", "today", "24000", "24"],
+  ["very large", "long", "999999.99", "7"],
+]
+for (const [name, situation, price, payments] of tried) {
+  test(`tried: ${name}`, async ({ page }) => {
+    await open(page, `/coming-up/try?situation=${situation}`)
+    await page.getByLabel("Price").fill(price)
+    await page.getByLabel("Number of payments").fill(payments)
+    await page.locator(".month-left").first().waitFor()
+    await checkEverySize(page, name)
+  })
+}
+
+test("paying in installments", async ({ page }) => {
+  await open(page, "/spending/review?situation=today")
+  await page.waitForTimeout(450)
+  await page.getByRole("button", { name: "Leave it for later" }).click()
+  await page.waitForTimeout(450)
+  await page.getByRole("button", { name: "Paying in installments?" }).click()
+  await page.getByLabel("Number of payments").fill("3")
+  await checkEverySize(page, "paying in installments")
+})
+
+test("a date in the future", async ({ page }) => {
+  await open(page, "/?situation=today")
+  await page.getByRole("button", { name: "Add expense" }).click()
+  await page.getByLabel("Amount", { exact: true }).fill("50")
+  await page.getByLabel("Date").fill("2027-04-02")
+  await page.getByRole("button", { name: "Save", exact: true }).click()
+  await page.getByRole("button", { name: "Add to Coming up" }).waitFor()
+  await checkEverySize(page, "a date in the future")
+})
 
 test("EC-52: on its side, the bottom bar and Save can still be reached", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 })

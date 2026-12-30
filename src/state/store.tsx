@@ -5,6 +5,7 @@ import { knownShops } from "../data/knownShops"
 import { receive as fromBank, updateFixedCost, type Arrival, type BankEvent } from "../logic/bank"
 import { messageAfter } from "../logic/budget"
 import { createCategory } from "../logic/categories"
+import { finishedText } from "../logic/installments"
 import { format } from "../logic/money"
 import type { AppData } from "../logic/types"
 import { load, readAgain, save, startingPoint, type Saved, type Undo } from "./storage"
@@ -141,7 +142,7 @@ function useStore(situation?: Situation) {
     ({ id, label, apply, say: words, onlyFromMessage }: Change): boolean => {
       const { data } = current.current
       const next = apply(data)
-      const undo: Undo = { id, label, before: { expenses: data.expenses, learned: data.learned } }
+      const undo: Undo = { id, label, before: { expenses: data.expenses, learned: data.learned, installments: data.installments } }
       const saved: Saved = { ...current.current, data: next, lastChange: onlyFromMessage ? null : undo }
       if (!keep(saved, { ...words(next), undo: true })) return false
       undoing.current = undo
@@ -206,10 +207,11 @@ function useStore(situation?: Situation) {
       const { data, lastChange, simulated } = current.current
       const result = fromBank(data, event, knownShops)
       // An Undo from before this must not take the new expense away.
-      const updated = (undo: Undo | null): Undo | null =>
-        undo?.before.expenses
-          ? { ...undo, before: { ...undo.before, expenses: fromBank({ ...data, ...undo.before }, event, knownShops).data.expenses } }
-          : undo
+      const updated = (undo: Undo | null): Undo | null => {
+        if (!undo?.before.expenses) return undo
+        const { expenses, installments } = fromBank({ ...data, ...undo.before }, event, knownShops).data
+        return { ...undo, before: { ...undo.before, expenses, ...(undo.before.installments ? { installments } : {}) } }
+      }
       const toCheck = result.arrivals.filter(({ expense }) => !expense.checked)
       const [first] = result.arrivals
       const one = result.arrivals.length === 1 && first ? first : null
@@ -246,6 +248,8 @@ function useStore(situation?: Situation) {
         setData((latest) => updateFixedCost(latest, cost.id, expense), messages.fixedCostUpdated(cost.name, amount))
       return { text, choices: [{ label: "Use it from now on", onChoose: update }, { label: "Just this month" }] }
     }
+    const plan = expense.kind === "installment" ? data.installments.find((i) => i.id === expense.linkedTo) : undefined
+    if (plan?.state === "done" && !plan.paidOff) return { text: finishedText(plan, data) }
     return expense.kind === "transfer" ? { text: messageAfter(data, expense, today()).text } : null
   }
 

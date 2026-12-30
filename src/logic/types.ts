@@ -28,6 +28,8 @@ export type Expense = {
   suggestion?: Suggestion
   checked: boolean
   inBudget: boolean
+  /** A refund that lowered the payments still to come, so it doesn't count as money back too. */
+  offPayments?: boolean
   note?: string
   splits?: Split[]
   /** Installment, fixed cost, income or refunded expense. */
@@ -48,6 +50,8 @@ export type Installment = {
   each?: Money
   /** Taken off the last payments first. */
   refunded?: Money
+  /** Paid off early: the expense that holds everything that was still open. */
+  paidOff?: { expenseId: string; date: string }
 }
 
 export type FixedCost = {

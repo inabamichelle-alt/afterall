@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, ListChecks, Pencil, Split, Store, StickyNote, Tag, Trash2, Undo2 } from "lucide-react"
+import { ArrowLeft, CalendarDays, CalendarPlus, ListChecks, Pencil, Split, Store, StickyNote, Tag, Trash2, Undo2 } from "lucide-react"
 import { useLocation, useNavigate, useParams } from "react-router"
 import { MainNumber, Say } from "../components/amounts"
 import { Button, ButtonLink, IconButton, Placeholder } from "../components/controls"
@@ -11,15 +11,17 @@ import { messageAfter } from "../logic/budget"
 import { questionFor, removeExpense } from "../logic/bank"
 import { canEdit, canLeaveOut, canRename, canSort, canSplit, nameOf, setInBudget } from "../logic/changes"
 import { fullDate } from "../logic/dates"
+import { canPayInInstallments } from "../logic/installments"
 import { centsIn, format } from "../logic/money"
 import { categoryText } from "../logic/spending"
 import type { Account, Expense } from "../logic/types"
 import { useApp } from "../state/store"
 import { categoryAction, CategorySheet, EditSheet, NameSheet, NoteSheet, SplitSheet } from "./ExpenseSheets"
+import { InstallmentSheet } from "./PaymentFields"
 import { ArrivalSheet } from "./Sorting"
 import { useTitle } from "./Shell"
 
-type SheetName = "check" | "name" | "category" | "note" | "split" | "edit"
+type SheetName = "installment" | "check" | "name" | "category" | "note" | "split" | "edit"
 
 export function ExpenseDetail() {
   const { id } = useParams()
@@ -30,11 +32,11 @@ export function ExpenseDetail() {
   return expense ? <Detail key={expense.id} expense={expense} /> : <Removed />
 }
 
-export function BackButton() {
+export function BackButton({ to = "/spending" }: { to?: string }) {
   const navigate = useNavigate()
   const { key } = useLocation()
   // The first page of a visit has nothing to go back to.
-  const back = () => (key === "default" ? navigate("/spending", { replace: true }) : navigate(-1))
+  const back = () => (key === "default" ? navigate(to, { replace: true }) : navigate(-1))
   return <IconButton icon={ArrowLeft} label="Back" onClick={() => void back()} />
 }
 
@@ -51,6 +53,7 @@ function Detail({ expense }: { expense: Expense }) {
 
   // Such as a possible duplicate: it comes before the category.
   const asked = questionFor(data, expense) !== null
+  const installment = data.installments.find((i) => i.id === expense.linkedTo)
   const { paid, rate } = expense
   const main = data.mainCurrency
   const other = paid.currency !== main
@@ -66,8 +69,8 @@ function Detail({ expense }: { expense: Expense }) {
     ...(expense.kind === "refund" ? [messages.refundShort] : []),
     ...(canSort(expense) ? [] : [categoryText(expense, data.categories)]),
     ...(expense.checked ? [] : [messages.toCheckShort]),
-    ...(expense.inBudget ? [] : [messages.notInBudget]),
-    ...(canEdit(expense) ? [messages.byHand] : []),
+    ...(expense.inBudget || expense.offPayments ? [] : [messages.notInBudget]),
+    ...(expense.source === "manual" ? [messages.byHand] : []),
   ]
 
   const count = (inBudget: boolean) =>
@@ -162,6 +165,18 @@ function Detail({ expense }: { expense: Expense }) {
               {expense.splits?.length ? "Edit split" : "Split into categories"}
             </Button>
           )}
+          {!asked && canPayInInstallments(expense, today()) && (
+            <Button onClick={() => open("installment")}>
+              <CalendarPlus className="icon" aria-hidden="true" />
+              Mark as installment
+            </Button>
+          )}
+          {installment && (
+            <ButtonLink to={`/coming-up/installment/${installment.id}`}>
+              <CalendarDays className="icon" aria-hidden="true" />
+              See installment
+            </ButtonLink>
+          )}
           {canRename(expense) && (
             <Button onClick={() => open("name")}>
               <Store className="icon" aria-hidden="true" />
@@ -179,7 +194,7 @@ function Detail({ expense }: { expense: Expense }) {
         {canLeaveOut(expense) ? (
           <Switch label="Count in my budget" hint={messages.countHelp} checked={expense.inBudget} onChange={count} />
         ) : (
-          expense.kind !== "transfer" && (
+          expense.kind !== "transfer" && !expense.offPayments && (
             <p className="quiet-line">
               <CalendarDays className="icon" aria-hidden="true" />
               {messages.planned}
@@ -187,7 +202,7 @@ function Detail({ expense }: { expense: Expense }) {
           )
         )}
 
-        {!canEdit(expense) && <p className="empty-line">{messages.fromBank}</p>}
+        {expense.source === "bank" && <p className="empty-line">{messages.fromBank}</p>}
 
         {(app.lastChange?.id === expense.id || canEdit(expense)) && (
           <div className="actions">
@@ -210,6 +225,7 @@ function Detail({ expense }: { expense: Expense }) {
       {sheet === "check" && <ArrivalSheet expense={expense} onClose={close} />}
       {sheet === "name" && canRename(expense) && <NameSheet expense={expense} onClose={close} />}
       {sheet === "category" && canSort(expense) && <CategorySheet expense={expense} onClose={close} />}
+      {sheet === "installment" && <InstallmentSheet expense={expense} onClose={close} />}
       {sheet === "note" && <NoteSheet expense={expense} onClose={close} />}
       {sheet === "split" && canSplit(expense) && <SplitSheet expense={expense} onClose={close} />}
       {sheet === "edit" && canEdit(expense) && <EditSheet expense={expense} onClose={close} />}
@@ -236,7 +252,7 @@ function Removed() {
   )
 }
 
-function LoadingDetail() {
+export function LoadingDetail() {
   useTitle(messages.loading)
   return (
     <main className="screen detail" aria-busy="true">

@@ -279,7 +279,7 @@ Appears when an expense arrives, or when the person taps Add expense.
 
 **Try a purchase**
 
-- Three inputs: price, currency, number of payments (1 to 24), and the first payment month.
+- Inputs: price, currency, number of payments (1 to 24), and the first payment month, from next month on. Optional: what it is, and the real monthly payment when the shop charges extra.
 - The result updates as they type: each month before and after.
 - One sentence in words, never a verdict (section 8).
 - "Save as planned" adds it to Coming up as planned, and it can be removed at any time.
@@ -372,7 +372,10 @@ left = income
 - A payment due on the 29th, 30th or 31st moves to the last day of shorter months.
 - "Payment 4 of 12" always shows both numbers.
 - When an expense becomes an installment, the first payment counts this month. Installments never count toward category limits.
-- A planned purchase counts in the coming months, but not in "left this month" until it becomes active.
+- A planned purchase counts in the coming months, but not in "left this month" until it becomes active. It becomes active when the month of its first payment starts.
+- An expense with a future date can be added to Coming up as a single payment. If it is due this month, it counts now, like a fixed cost. It keeps no category or note.
+- Paying off early is a record of something the person did with the shop. The whole amount counts this month. When the bank sends the same amount within 3 days, it is the same payment.
+- An expense can become an installment only in the month it belongs to. An older one would look late at once.
 - A payment or fixed cost that arrives late or early still belongs to the month it was due, so it is never counted twice.
 - A purchase of €100.00 or more is a large purchase, and the sheet offers "Paying in installments?". The offer is part of the sheet, not the message after saving.
 
@@ -1059,7 +1062,7 @@ Ask only before: disconnecting an account, deleting a category with expenses, de
 | Split, same category twice | "Choose a different category for each part." |
 | Edited expense | "Changes saved.", followed by the message about where they stand · Undo |
 | Date missing | "Choose a date." |
-| Date in the future, until Coming up can take it (Phase 5) | "Choose today or an earlier date." |
+| Date in the future, when editing an expense | "Choose today or an earlier date." (A new expense uses ER-11) |
 | Leaving a form with changes | "Leave without saving?" Buttons: "Keep editing" · "Leave without saving" |
 
 ### Added in Phase 4
@@ -1082,6 +1085,32 @@ Ask only before: disconnecting an account, deleting a category with expenses, de
 | Demo | "This is a demo. No real bank is involved." · "Next: purchase 3 of 8." · "That was the last purchase." · "Start again" |
 | Demo, in a scenario | "Nothing you do here is saved." Button: "Back to the demo" |
 | Reset | "Reset the demo?" Buttons: "Keep it" · "Reset demo" |
+
+### Added in Phase 5
+
+| Where | Wording |
+|---|---|
+| Try a purchase, fields | "What is it? (optional)" · "Price" · "Currency" · "Number of payments" · "First payment" · "Monthly payment (optional)", with "Only if the shop charges extra." |
+| Try a purchase, before typing | "Enter a price and the number of payments, and see each month before and after." |
+| The payments, in words | "6 payments of €100.00" · "3 payments of €33.33, the last one €33.34" · "One payment of €200.00" |
+| Extra cost | "€630.00 in total. €30.00 more than paying at once." |
+| Monthly payment too low | "This adds up to less than the price." |
+| Try a purchase, each month | "€1,613.00 before" or "No change" |
+| Saved as planned | "Bike is planned. You'll find it in Coming up." · Undo. Without a name: "Planned purchase" |
+| Coming up, planned purchases | "Planned", then "6 payments from April" or "One payment in April" |
+| A plan that is removed | Button: "Remove from Coming up", then "Bike is no longer planned." · Undo |
+| Installment detail | "still to pay" · "Total" · "Extra" · "Money back" · "Paid so far" · "Ends" or "Ended" · "Payments", each with "Paid" or "Late" |
+| Pay off early | "Pay the shop first, then mark it here. Afterall can never move your money." |
+| Pay off early, the effect | "To pay now" · "Left in March now" · "Left after paying it off" or "Over after paying it off" · "€100.00 a month is free from April." Button: "Mark as paid off" |
+| Paid off | "Sofa is paid off.", followed by the message about where they stand · Undo. In the list of payments: "Paid off" |
+| Large purchase, in the sheet | "Paying in installments?", with "The first payment counts this month." and the way back "Keep it as one payment" |
+| Expense detail | "Mark as installment", or "See installment" when it is one |
+| Now in installments | "Halden Cycles is in 3 payments.", followed by the message about where they stand · Undo |
+| Back to one expense, while only the first payment is made | "Back to one payment", then "Halden Cycles is one payment again.", followed by the message about where they stand · Undo |
+| Refund on an installment | "Take this off your Tarn & Tassel payments?", with "€68.00 is still to pay. The last payments go first." Buttons: "Take it off" · "Count as money back" |
+| Refund taken off | "€68.00 less to pay on Tarn & Tassel.", and "€34.00 counts as money back." when there is a rest · Undo. In a list: "Taken off your payments" |
+| ER-11, once added | "Added to Coming up.", followed by "€650.00 left this month." when it is due this month · Undo. In the list: "One payment on 25 March" |
+| The only payment of a plan arrives | "Concert tickets is paid." |
 
 ---
 

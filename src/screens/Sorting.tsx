@@ -1,4 +1,4 @@
-import { Pencil } from "lucide-react"
+import { CalendarDays, Pencil } from "lucide-react"
 import { useState } from "react"
 import { createPortal } from "react-dom"
 import { Say } from "../components/amounts"
@@ -7,16 +7,19 @@ import { Button, Placeholder } from "../components/controls"
 import { TextField } from "../components/fields"
 import { ErrorNotice } from "../components/notices"
 import { ConfirmDialog, Sheet } from "../components/sheets"
+import { today } from "../config/demo"
 import { messages } from "../content/messages"
 import { answerWithdrawal, joinExpenses, questionFor, removeExpense } from "../logic/bank"
 import { categoryOf } from "../logic/budget"
 import { canRename, nameOf, setNote } from "../logic/changes"
 import { dayAndMonth } from "../logic/dates"
+import { canPayInInstallments, isLargePurchase, leftToPay, takeOffPayments } from "../logic/installments"
 import { centsIn, format } from "../logic/money"
 import { isUnreadable } from "../logic/names"
 import { chooseCategory } from "../logic/suggestions"
 import type { AppData, Expense } from "../logic/types"
 import { NameSheet, SheetEnd, sortWords, submit, useForm, whereTheyStand } from "./ExpenseSheets"
+import { InstallmentForm, usePayments } from "./PaymentFields"
 
 /** A tap this soon after the last one was meant for the expense before (EC-47). */
 const TOO_SOON_MS = 400
@@ -58,7 +61,12 @@ export function SortForm({ expense, onDone, onPage = false }: { expense: Expense
   const [naming, setNaming] = useState(false)
   const [asking, setAsking] = useState(false)
   const [openedAt] = useState(() => performance.now())
-  const changed = chosen !== suggested || note.trim() !== (expense.note ?? "")
+  // Kept: once it is saved, the expense is only the first payment.
+  const [whole] = useState(expense)
+  const payments = usePayments(whole.paid)
+  // null until they first open it, so going back can give the focus to the button.
+  const [paying, setPaying] = useState<boolean | null>(null)
+  const changed = chosen !== suggested || note.trim() !== (expense.note ?? "") || (!!paying && payments.changed)
   const { app, save, leave, failed, question: leaving } = useForm({ id: expense.id, onClose: onDone, onPage }, changed)
   const { data } = app
   const [asked, setAsked] = useState(() => questionFor(data, expense))
@@ -78,8 +86,43 @@ export function SortForm({ expense, onDone, onPage = false }: { expense: Expense
   )
   const facts = <Facts expense={expense} data={data} />
 
+  if (paying) {
+    return (
+      <>
+        <div className="sorting">
+          <Facts expense={whole} data={data} />
+          <h3 className="sorting-question">{messages.payInInstallments}</h3>
+          <InstallmentForm
+            expense={whole}
+            payments={payments}
+            save={(label, apply, say) => {
+              if (!tooSoon()) save(label, (now) => apply(setNote(now, expense.id, note)), say)
+            }}
+            leave={() => setPaying(false)}
+            failed={failed}
+            autoFocus
+          >
+            <Button look="text" onClick={() => setPaying(false)}>
+              Keep it as one payment
+            </Button>
+          </InstallmentForm>
+        </div>
+        {leaving}
+      </>
+    )
+  }
+
   if (asked) {
     const answers = {
+      installmentRefund: () => {
+        if (asked.type !== "installmentRefund") return
+        const { installment } = asked
+        const value = centsIn(expense.paid, installment.total.currency, expense.rate)
+        const less = Math.min(value, leftToPay(installment).cents)
+        const words = messages.lessToPay(format(less, installment.total.currency), installment.name)
+        const rest = value > less ? ` ${messages.restIsMoneyBack(format(value - less, installment.total.currency))}` : ""
+        save(words, (now) => takeOffPayments(now, installment.id, expense.id), () => ({ text: words + rest }))
+      },
       duplicate: () => save(messages.removedDuplicate, (now) => removeExpense(now, expense.id), undefined, true),
       addedByHand: () => {
         if (asked.type !== "addedByHand") return
@@ -99,6 +142,7 @@ export function SortForm({ expense, onDone, onPage = false }: { expense: Expense
       duplicate: ["Remove this one", "Keep both"],
       addedByHand: ["Join them", "Keep both"],
       withdrawal: ["Still in my wallet", "Spent"],
+      installmentRefund: ["Take it off", "Count as money back"],
     }[asked.type]
     return (
       <div className="sorting">
@@ -106,6 +150,11 @@ export function SortForm({ expense, onDone, onPage = false }: { expense: Expense
         <p className="sorting-question">
           <Say>{asked.text}</Say>
         </p>
+        {asked.type === "installmentRefund" && (
+          <p className="sheet-line">
+            <Say>{messages.takeOffHow(format(leftToPay(asked.installment).cents, asked.installment.total.currency))}</Say>
+          </p>
+        )}
         <div className="sheet-end">
           <div role="alert">
             {failed && (
@@ -169,6 +218,12 @@ export function SortForm({ expense, onDone, onPage = false }: { expense: Expense
           onCreate={app.addCategory}
         />
         <TextField label="What was it? (optional)" value={note} onChange={(event) => setText(event.target.value)} />
+        {!spent && isLargePurchase(expense) && canPayInInstallments(expense, today()) && (
+          <Button look="text" className="sorting-name" autoFocus={paying === false} onClick={() => setPaying(true)}>
+            <CalendarDays className="icon" aria-hidden="true" />
+            {messages.payInInstallments}
+          </Button>
+        )}
         <SheetEnd failed={failed} problem={problem} label={confirming ? "Looks right" : "Save"}>
           {laterButton}
         </SheetEnd>

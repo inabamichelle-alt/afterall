@@ -10,13 +10,15 @@ import { today } from "../config/demo"
 import { messages } from "../content/messages"
 import { knownShops } from "../data/knownShops"
 import { amountText, readAmount } from "../logic/amountInput"
-import { categoryOf, messageAfter } from "../logic/budget"
+import { categoryOf, messageAfter, monthSummary } from "../logic/budget"
 import {
   addByHand, canSort, editExpense, joinSplit, MOST_PARTS, nameOf, newId, renameShop, setNote, splitExpense, splitRest, type Edit,
 } from "../logic/changes"
+import { hasStarted, newPlanId } from "../logic/installments"
 import { format, formatBoth, centsIn } from "../logic/money"
 import { isNamed } from "../logic/names"
 import { changeEarlier, chooseCategory, earlierElsewhere, suggest } from "../logic/suggestions"
+import { addPlan, plannedOnce } from "../logic/tryPurchase"
 import type { AppData, Currency, Expense } from "../logic/types"
 import { useApp, type AppStore, type Message } from "../state/store"
 
@@ -333,7 +335,7 @@ export function focusFirstProblem(form: HTMLElement | null) {
 
 type Typed = Record<"merchant" | "amount" | "currency" | "date" | "accountId" | "categoryId" | "note", string>
 
-const currencies = [
+export const currencies = [
   { value: "EUR", label: "Euro (€)" },
   { value: "USD", label: "US dollar ($)" },
 ]
@@ -369,7 +371,27 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
   const chosen = typed.categoryId || suggestion?.categoryId || null
   const amount = readAmount(typed.amount)
   const currency = typed.currency as Currency
-  const dateProblem = !typed.date ? messages.dateMissing : typed.date > today() ? messages.dateInFuture : null
+  const inFuture = typed.date > today()
+  const dateProblem = !typed.date ? messages.dateMissing : inFuture ? messages.dateForComingUp : null
+
+  /** ER-11. It becomes a plan: it has no category or note, so a note is only used when there is no shop. */
+  const addToComingUp = () => {
+    setChecked({ amount: true, date: true })
+    if (amount.cents === null) return requestAnimationFrame(() => focusFirstProblem(form.current))
+    const paid = { cents: amount.cents, currency }
+    const name = merchant || typed.note.trim() || messages.plannedPurchase
+    const plan = plannedOnce(newPlanId(data), name, paid, typed.date)
+    // This month's plans count from today, like Electricity does.
+    const say: Words = (now) => {
+      const { left, state } = monthSummary(now, today())
+      const counts = hasStarted(plan, today()) && state !== "noIncome"
+      if (!counts) return { text: messages.addedToComingUp }
+      return left < 0
+        ? { text: `${messages.addedToComingUp} ${messages.monthOver(format(-left, main))}`, seeWhatChanged: true }
+        : { text: `${messages.addedToComingUp} ${messages.leftThisMonth(format(left, main))}` }
+    }
+    save(messages.addedToComingUp, (now) => addPlan(now, plan), say, true)
+  }
 
   const done = () => {
     setChecked({ amount: true, date: true })
@@ -425,13 +447,13 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
           <TextField
             label="Date"
             type="date"
-            max={today()}
             {...field("date")}
             problem={checked.date ? dateProblem : null}
             onBlur={() => setChecked({ ...checked, date: true })}
           />
           <SelectField label="Account" {...field("accountId")} options={accounts.map((a) => ({ value: a.id, label: a.name }))} />
         </div>
+        {checked.date && inFuture && <Button onClick={addToComingUp}>Add to Coming up</Button>}
         <TextField label="What was it? (optional)" {...field("note")} />
         <SheetEnd failed={failed} label="Save" />
       </form>

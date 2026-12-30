@@ -6,7 +6,7 @@ import { centsIn, format } from "./money"
 import type { AppData, Installment, Money } from "./types"
 
 export type Try = { price: Money; payments: number; firstMonth: string; each?: Money }
-export type TryMonth = { month: string; before: number; after: number }
+export type TryMonth = { month: string; income: number; before: number; after: number }
 export type TryResult = {
   months: TryMonth[]
   tightest: TryMonth
@@ -28,8 +28,8 @@ export function tryPurchase(data: AppData, purchase: Try, today: string): TryRes
   const throughLastPayment = monthsBetween(first, purchase.firstMonth) + purchase.payments
   const months = Array.from({ length: Math.max(MONTHS_SHOWN, throughLastPayment) }, (_, i): TryMonth => {
     const month = addMonths(first, i)
-    const { before } = comingMonth(data, month, today)
-    return { month, before, after: before - (payments.get(month) ?? 0) }
+    const { income, before } = comingMonth(data, month, today)
+    return { month, income, before, after: before - (payments.get(month) ?? 0) }
   })
 
   // The first one wins when several are equal.
@@ -59,3 +59,10 @@ export function plannedInstallment(id: string, name: string, purchase: Try): Ins
     ...(purchase.each ? { each: purchase.each } : {}),
   }
 }
+
+/** ER-11: an expense with a future date. One payment, on its own day. */
+export const plannedOnce = (id: string, name: string, total: Money, date: string): Installment => ({
+  id, name, total, payments: 1, firstDate: date, paid: 0, state: "planned",
+})
+
+export const addPlan = (data: AppData, plan: Installment): AppData => ({ ...data, installments: [...data.installments, plan] })

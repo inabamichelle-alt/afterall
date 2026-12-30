@@ -4,7 +4,7 @@ import { test, type Page } from "@playwright/test"
 test.skip(!process.env.SHOTS, "only when asked")
 test.use({ deviceScaleFactor: 2 })
 
-const folder = process.env.SHOTS_DIR ?? "screenshots/phase-4"
+const folder = process.env.SHOTS_DIR ?? "screenshots/phase-5"
 
 async function shoot(page: Page, name: string, full = false) {
   await page.evaluate(() => document.fonts.ready)
@@ -42,6 +42,22 @@ const screens: [name: string, path: string, buttons?: string[], full?: boolean][
   ["expense-two-currencies", "/spending/2027-03-16?situation=today"],
   ["expense-long", "/spending/2027-03-21?situation=long", [], true],
   ["coming-up", "/coming-up?situation=today", [], true],
+  ["coming-up-planned", "/coming-up?situation=planned", [], true],
+  ["coming-up-late", "/coming-up?situation=payment-late"],
+  ["coming-up-empty", "/coming-up?situation=empty"],
+  ["coming-up-last-payment", "/coming-up?situation=last-payment"],
+  ["installment", "/coming-up/installment/sofa?situation=today", [], true],
+  ["installment-dollars", "/coming-up/installment/coat?situation=today"],
+  ["installment-planned", "/coming-up/installment/plan-1?situation=planned", [], true],
+  ["installment-extra-cost", "/coming-up/installment/installment-2027-03-18?situation=in-payments", [], true],
+  ["installment-long", "/coming-up/installment/sofa?situation=long"],
+  ["pay-off-early", "/coming-up/installment/sofa?situation=today", ["Pay off early"]],
+  ["pay-off-over", "/coming-up/installment/laptop?situation=today", ["Pay off early"]],
+  ["paid-off", "/coming-up/installment/sofa?situation=today", ["Pay off early", "Mark as paid off"], true],
+  ["installment-refund", "/coming-up?situation=installment-refund"],
+  ["mark-as-installment", "/spending/2027-03-18?situation=today", ["Mark as installment"]],
+  ["try-empty", "/coming-up/try?situation=today"],
+  ["try-problems", "/coming-up/try?situation=today", ["Save as planned"]],
   ["sheet-category", "/spending/2027-03-24?situation=today", ["Check category"]],
   ["sheet-split", "/spending/2027-03-18?situation=today", ["Split into categories"]],
   ["sheet-edit", "/spending/2027-03-21?situation=today", ["Edit expense"]],
@@ -88,6 +104,39 @@ test("purchase 4, moved to Gifts", async ({ page }) => {
   await click("Save")
   await page.waitForTimeout(600)
   await shoot(page, "gifts-question")
+})
+
+for (const [name, what, price, payments] of [
+  ["try-bike-fits", "Bike", "600", "6"],
+  ["try-phone-close", "Phone", "900", "3"],
+  ["try-course-short", "Course", "1800", "4"],
+] as const) {
+  test(name, async ({ page }) => {
+    await page.goto("/coming-up/try?situation=today")
+    await page.getByLabel("What is it?").fill(what)
+    await page.getByLabel("Price").fill(price)
+    await page.getByLabel("Number of payments").fill(payments)
+    await shoot(page, name, true)
+  })
+}
+
+test("paying in installments", async ({ page }) => {
+  await page.goto("/spending/review?situation=today")
+  await page.waitForTimeout(450)
+  await page.getByRole("button", { name: "Leave it for later" }).click()
+  await page.waitForTimeout(450)
+  await page.getByRole("button", { name: "Paying in installments?" }).click()
+  await page.getByLabel("Number of payments").fill("3")
+  await shoot(page, "paying-in-installments")
+})
+
+test("a date in the future", async ({ page }) => {
+  await page.goto("/?situation=today")
+  await page.getByRole("button", { name: "Add expense" }).click()
+  await page.getByLabel("Amount", { exact: true }).fill("50")
+  await page.getByLabel("Date").fill("2027-03-25")
+  await page.getByRole("button", { name: "Save", exact: true }).click()
+  await shoot(page, "date-in-the-future")
 })
 
 test("checking several, with a message", async ({ page }) => {

@@ -190,7 +190,7 @@ test.describe("Add expense", () => {
     await page.getByRole("textbox", { name: "Amount" }).fill("9")
     await page.getByLabel("Date").fill("2027-03-19")
     await click(page, "Save")
-    await expect(sheet(page)).toContainText("Choose today or an earlier date.")
+    await expect(sheet(page)).toContainText("This date is in the future. Add it to Coming up instead?")
     await page.keyboard.press("Escape")
     await click(page, "Keep editing")
     await page.getByLabel("Date").fill("2027-02-20")

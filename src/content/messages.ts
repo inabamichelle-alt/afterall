@@ -1,7 +1,8 @@
 // Exact wording from SDD sections 8, 9, 14 and 15. Amounts arrive already formatted.
 // Each phase adds the messages it needs.
 
-const lowerFirst = (name: string) => name.charAt(0).toLowerCase() + name.slice(1)
+/** "Winter coat" becomes "winter coat" inside a sentence. "Halden Cycles" is a name, and stays. */
+const lowerFirst = (name: string) => (/\s\p{Lu}/u.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1))
 
 export const messages = {
   // Home
@@ -74,6 +75,43 @@ export const messages = {
   // Installments
   installmentLate: (name: string) => `The ${lowerFirst(name)} payment hasn't gone through yet.`,
   extraCost: (amount: string) => `${amount} more than paying at once`,
+  installmentFinished: (name: string, amount: string) =>
+    `That was the last payment for your ${lowerFirst(name)}. ${amount} a month is free again.`,
+  oncePaid: (name: string) => `${name} is paid.`,
+  paymentsProblem: "Choose between 1 and 24 payments.",
+  lessThanPrice: "This adds up to less than the price.",
+  eachPayment: (count: number, amount: string) => (count === 1 ? `One payment of ${amount}` : `${count} payments of ${amount}`),
+  lastDiffers: (count: number, amount: string, last: string) => `${count} payments of ${amount}, the last one ${last}`,
+  inTotal: (amount: string) => `${amount} in total`,
+  payInInstallments: "Paying in installments?",
+  inPayments: (name: string, count: number) => `${name} is in ${count} payments.`,
+  firstCounts: "The first payment counts this month.",
+  eachHint: "Only if the shop charges extra.",
+  tryEmpty: "Enter a price and the number of payments, and see each month before and after.",
+  oneAgain: (name: string) => `${name} is one payment again.`,
+  stillToPayShort: "still to pay",
+  paidShort: "Paid",
+  lateShort: "Late",
+  paidOffLabel: "Paid off",
+  paidOff: (name: string) => `${name} is paid off.`,
+  payOffHow: "Pay the shop first, then mark it here. Afterall can never move your money.",
+  toPayNow: "To pay now",
+  leftNow: (month: string) => `Left in ${month} now`,
+  leftAfter: "Left after paying it off",
+  overAfter: "Over after paying it off",
+  freeFrom: (amount: string, month: string) => `${amount} a month is free from ${month}.`,
+  takeOffPayments: (name: string) => `Take this off your ${lowerFirst(name)} payments?`,
+  takeOffHow: (amount: string) => `${amount} is still to pay. The last payments go first.`,
+  lessToPay: (amount: string, name: string) => `${amount} less to pay on ${name}.`,
+  restIsMoneyBack: (amount: string) => `${amount} counts as money back.`,
+  offPayments: "Taken off your payments",
+  plannedShort: "Planned",
+  plannedPurchase: "Planned purchase",
+  plannedFrom: (payments: number, month: string) => (payments === 1 ? `One payment in ${month}` : `${payments} payments from ${month}`),
+  onePaymentOn: (date: string) => `One payment on ${date}`,
+  isPlanned: (name: string) => `${name} is planned. You'll find it in Coming up.`,
+  planRemoved: (name: string) => `${name} is no longer planned.`,
+  addedToComingUp: "Added to Coming up.",
 
   // Try a purchase
   tryFits: "Every month stays above what you usually spend.",
@@ -81,6 +119,9 @@ export const messages = {
     `${month} would leave ${after}. You usually spend about ${usual}.`,
   tryShort: (month: string, after: string, short: string) =>
     `${month} would leave ${after}, about ${short} less than you usually spend.`,
+
+  before: (amount: string) => `${amount} before`,
+  noChange: "No change",
 
   // Home, New expense and Coming up
   toCheck: (count: number) => `${count} ${count === 1 ? "expense" : "expenses"} to check`,
@@ -102,7 +143,8 @@ export const messages = {
   slow: "This is taking longer than usual",
   loading: "Loading",
   amountHidden: "amount hidden",
-  payment: (number: number, of: number) => `Payment\u00a0${number}\u00a0of\u00a0${of}`,
+  payment: (number: number, of: number) =>
+    of === 1 ? "One payment" : `Payment\u00a0${number}\u00a0of\u00a0${of}`,
   ends: (month: string) => `Ends ${month}`,
   stillToPay: "still to pay on installments",
   committed: (amount: string) => `${amount} committed`,
@@ -172,6 +214,7 @@ export const messages = {
   amountTooLarge: "Enter an amount under 1,000,000.",
   dateMissing: "Choose a date.",
   dateInFuture: "Choose today or an earlier date.",
+  dateForComingUp: "This date is in the future. Add it to Coming up instead?",
   toAssign: (amount: string) => `${amount} still to assign.`,
   tooMuch: (amount: string) => `${amount} too much.`,
   assigned: "It all adds up.",

@@ -53,7 +53,8 @@ const lists: Record<string, (item: unknown) => boolean> = {
   incomes: (i) => named(i) && isMoney((i as Loose).amount) && isWhole((i as Loose).day) && isText((i as Loose).from),
   fixedCosts: (c) => named(c) && isMoney((c as Loose).amount) && isWhole((c as Loose).day) && isText((c as Loose).from),
   installments: (i) =>
-    named(i) && isMoney((i as Loose).total) && isWhole((i as Loose).payments) && isDate((i as Loose).firstDate) && isWhole((i as Loose).paid),
+    named(i) && isMoney((i as Loose).total) && isWhole((i as Loose).payments) && isDate((i as Loose).firstDate) && isWhole((i as Loose).paid) &&
+    ((i as Loose).paidOff === undefined || (isObject((i as Loose).paidOff) && isDate(((i as Loose).paidOff as Loose).date))),
   goals: (g) => named(g) && isMoney((g as Loose).target) && isMoney((g as Loose).saved) && isMoney((g as Loose).monthly),
   goalDeposits: (d) => isObject(d) && isText(d.goalId) && isText(d.month) && isMoney(d.amount),
   caps: (c) => isObject(c) && isText(c.categoryId) && isMoney(c.amount) && isText(c.from),

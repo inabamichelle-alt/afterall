@@ -16,11 +16,12 @@ const change = (data: AppData, id: string, how: (expense: Expense) => Expense): 
 })
 
 /** Only everyday spending and refunds have a category. Fixed costs and installments are already planned. */
-export const canSort = (expense: Expense) => expense.kind === "everyday" || expense.kind === "refund"
+export const canSort = (expense: Expense) =>
+  expense.kind === "everyday" || (expense.kind === "refund" && !expense.offPayments)
 export const canSplit = (expense: Expense) => expense.kind === "everyday"
 export const canLeaveOut = (expense: Expense) => canSort(expense) || expense.kind === "withdrawal"
-/** Records from the bank stay as the bank sent them. */
-export const canEdit = (expense: Expense) => expense.source === "manual"
+/** Records from the bank stay as the bank sent them, and payments belong to their installment. */
+export const canEdit = (expense: Expense) => expense.source === "manual" && canSort(expense)
 
 export function setNote(data: AppData, id: string, note: string): AppData {
   return change(data, id, ({ note: _before, ...rest }) => (note.trim() ? { ...rest, note: note.trim() } : rest))

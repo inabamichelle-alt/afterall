@@ -15,7 +15,7 @@ describe("Level for the water line, circle and marigold bar", () => {
 })
 
 describe("Coming up", () => {
-  it("adds up what is still to pay", () => expect(stillToPay(sampleData())).toBe(1_080_00))
+  it("adds up what is still to pay", () => expect(stillToPay(sampleData(), TODAY)).toBe(1_080_00))
   it("lists the next payments in date order", () => {
     const next = nextPayments(sampleData(), TODAY)
     expect(next.slice(0, 3).map((p) => [p.name, p.date])).toEqual([

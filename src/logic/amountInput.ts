@@ -1,4 +1,5 @@
 import { messages } from "../content/messages"
+import { MOST_PAYMENTS } from "./installments"
 
 const LARGEST = 1_000_000_00
 
@@ -33,4 +34,11 @@ export function readAmount(text: string): AmountRead {
 export const amountText = (cents: number) => {
   const rest = cents % 100
   return `${(cents - rest) / 100}.${String(rest).padStart(2, "0")}`
+}
+
+/** ER-16: whole numbers from 1 to 24. */
+export function readPayments(text: string): { count: number; problem: null } | { count: null; problem: string } {
+  const plain = text.trim()
+  const count = /^\d{1,3}$/.test(plain) ? Number(plain) : 0
+  return count >= 1 && count <= MOST_PAYMENTS ? { count, problem: null } : { count: null, problem: messages.paymentsProblem }
 }

@@ -1,18 +1,19 @@
-import { useId, useState } from "react"
+import { Fragment, useId, useState } from "react"
+import { Link } from "react-router"
 import { MainNumber, Say } from "../components/amounts"
-import { Button, EmptyState, LoadingRows, Placeholder } from "../components/controls"
-import { AppNotices } from "../components/notices"
+import { Button, ButtonLink, EmptyState, LoadingRows, Placeholder } from "../components/controls"
+import { AppNotices, InfoNotice } from "../components/notices"
 import { MonthKey, MonthRow } from "../components/rows"
 import { today } from "../config/demo"
 import { messages } from "../content/messages"
 import { comingMonths, commitments, nextPayments, stillToPay } from "../logic/budget"
 import { dayAndMonth, monthName, monthNear } from "../logic/dates"
-import { endMonth, leftToPay, schedule } from "../logic/installments"
+import { hasStarted, latePayments, leftToPay } from "../logic/installments"
 import { divideDown, format, formatBoth } from "../logic/money"
+import type { Installment } from "../logic/types"
 import { useApp } from "../state/store"
+import { installmentLine } from "./InstallmentDetail"
 import { useTitle } from "./Shell"
-
-// For reading only. Try a purchase, installment details and their changes come in Phase 5.
 
 const PREVIEW = 5
 const MONTHS = 9
@@ -25,7 +26,11 @@ export function ComingUp() {
   const main = data.mainCurrency
   const money = (cents: number) => format(cents, main)
 
-  const open = data.installments.filter((i) => i.state === "active" && leftToPay(i).cents > 0)
+  const unpaid = data.installments.filter((i) => leftToPay(i).cents > 0)
+  const open = unpaid.filter((i) => hasStarted(i, today()))
+  const planned = unpaid.filter((i) => !hasStarted(i, today()))
+  const late = open.filter((i) => latePayments(i, today()).length > 0)
+  const isPlanned = (id: string) => planned.some((i) => i.id === id)
   const payments = nextPayments(data, today())
   const shown = all ? payments : payments.slice(0, PREVIEW)
   const months = comingMonths(data, today(), MONTHS).map((m) => ({
@@ -33,7 +38,7 @@ export function ComingUp() {
     name: monthNear(m.month, today()),
     share: m.before > 0 && m.income > 0 ? divideDown(m.before * 100, m.income) : 0,
     committed: m.fixed + m.installments + m.goals,
-    ending: commitments(data, m.month, { planned: true })
+    ending: commitments(data, m.month)
       .filter((c) => c.payment?.last)
       .map((c) => c.name),
   }))
@@ -54,38 +59,49 @@ export function ComingUp() {
         ) : open.length ? (
           <>
             <p className="hero-number">
-              <MainNumber cents={stillToPay(data)} currency={main} />
+              <MainNumber cents={stillToPay(data, today())} currency={main} />
             </p>
             <p className="hero-label">{messages.stillToPay}</p>
           </>
         ) : (
           <p className="empty-line">{messages.noInstallments}</p>
         )}
+        {!loading && (
+          <div className="hero-action">
+            <ButtonLink look="main" to="/coming-up/try">
+              Try a purchase
+            </ButtonLink>
+          </div>
+        )}
       </section>
 
       <div className="below">
         <AppNotices />
 
+        {!loading &&
+          late.map((installment) => (
+            <InfoNotice key={installment.id}>
+              <p>{messages.installmentLate(installment.name)}</p>
+            </InfoNotice>
+          ))}
+
         {open.length > 0 && !loading && (
           <ul aria-label="Installments, one by one">
-            {open.map((installment) => {
-              const next = schedule(installment).find((p) => !p.paid)
-              return (
-                <li className="row" key={installment.id}>
-                  <span className="row-words">
-                    <span className="row-name">{installment.name}</span>
-                    <span className="row-detail">
-                      {next && <span className="phrase">{messages.payment(next.number, next.of)} is next.</span>}{" "}
-                      <span className="phrase">{messages.ends(monthNear(endMonth(installment), today()))}</span>
-                    </span>
-                  </span>
-                  <span className="row-amount">
-                    <Say>{formatBoth(leftToPay(installment), main, data.rate)}</Say>
-                  </span>
-                </li>
-              )
-            })}
+            {open.map((installment) => (
+              <InstallmentRow key={installment.id} installment={installment} />
+            ))}
           </ul>
+        )}
+
+        {planned.length > 0 && !loading && (
+          <section className="group" aria-labelledby={`${id}-planned`}>
+            <h2 id={`${id}-planned`}>{messages.plannedShort}</h2>
+            <ul>
+              {planned.map((installment) => (
+                <InstallmentRow key={installment.id} installment={installment} />
+              ))}
+            </ul>
+          </section>
         )}
 
         <section className="group" aria-labelledby={`${id}-months`}>
@@ -101,7 +117,7 @@ export function ComingUp() {
                     key={m.month}
                     name={m.name}
                     left={money(m.before)}
-                    committed={money(m.committed)}
+                    note={messages.committed(money(m.committed))}
                     share={m.share}
                     ending={m.ending}
                   />
@@ -126,7 +142,9 @@ export function ComingUp() {
                       <span className="row-name">{payment.name}</span>
                       <span className="row-detail">
                         {dayAndMonth(payment.date)}
-                        {payment.payment && ` · ${messages.payment(payment.payment.number, payment.payment.of)}`}
+                        {isPlanned(payment.id)
+                          ? `\u00a0· ${messages.plannedShort}`
+                          : payment.payment && `\u00a0· ${messages.payment(payment.payment.number, payment.payment.of)}`}
                       </span>
                     </span>
                     <span className="row-amount">
@@ -147,5 +165,29 @@ export function ComingUp() {
         </section>
       </div>
     </main>
+  )
+}
+
+function InstallmentRow({ installment }: { installment: Installment }) {
+  const { data } = useApp()
+  return (
+    <li>
+      <Link className="row row-link" to={`/coming-up/installment/${installment.id}`}>
+        <span className="row-words">
+          <span className="row-name">{installment.name}</span>
+          <span className="row-detail">
+            {installmentLine(installment).map((words, i) => (
+              <Fragment key={words}>
+                {i > 0 && " "}
+                <span className="phrase">{words}</span>
+              </Fragment>
+            ))}
+          </span>
+        </span>
+        <span className="row-amount">
+          <Say>{formatBoth(leftToPay(installment), data.mainCurrency, data.rate)}</Say>
+        </span>
+      </Link>
+    </li>
   )
 }

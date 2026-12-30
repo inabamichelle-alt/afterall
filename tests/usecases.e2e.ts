@@ -559,7 +559,7 @@ test.describe("App and device", () => {
   test("no buttons for later phases", async ({ page }) => {
     for (const path of ["/", "/spending", KITCHEN, "/coming-up", "/?situation=empty", "/coming-up?situation=empty"]) {
       await open(page, path)
-      for (const name of ["Settings", "Budget", "First use", "Move from another category", "Paying in installments?", "Try a purchase", "Add income", "Add a fixed cost", "Mark as installment"]) {
+      for (const name of ["Settings", "Budget", "First use", "Move from another category", "Add income", "Add a fixed cost"]) {
         await expect(page.getByRole("button", { name })).toHaveCount(0)
         await expect(page.getByRole("link", { name })).toHaveCount(0)
       }

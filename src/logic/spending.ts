@@ -1,6 +1,6 @@
 import { messages } from "../content/messages"
 import { categoryOf, everydayParts, expenseCents } from "./budget"
-import { nameOf } from "./changes"
+import { canSort, nameOf } from "./changes"
 import { dayAndMonth, dayBefore, monthName, monthNear, monthOf, yearOf, weekday } from "./dates"
 import { format, sum } from "./money"
 import { normalize } from "./names"
@@ -59,6 +59,7 @@ export function categoryText(expense: Expense, categories: Category[]): string {
   if (expense.kind === "fixed") return messages.fixedCost
   if (expense.kind === "installment") return messages.installment
   if (expense.kind === "transfer") return messages.ownTransfer
+  if (expense.offPayments) return messages.offPayments
   if (expense.kind === "withdrawal") return messages.withdrawal
   if (expense.splits?.length) {
     return messages.splitInto(expense.splits.map((s) => nameOfCategory(categories, s.categoryId)).join(", "))
@@ -72,12 +73,12 @@ export function rowDetail(expense: Expense, categories: Category[]): string {
   return [
     ...(expense.kind === "refund" ? [messages.refundShort] : []),
     expense.note ?? categoryText(expense, categories),
-    ...(expense.inBudget ? [] : [messages.notInBudget]),
+    ...(expense.inBudget || expense.offPayments ? [] : [messages.notInBudget]),
   ].join(" · ")
 }
 
 const categoriesIn = (expense: Expense): (string | null)[] => {
-  if (expense.kind !== "everyday" && expense.kind !== "refund") return []
+  if (!canSort(expense)) return []
   return expense.splits?.length ? expense.splits.map((s) => s.categoryId) : [categoryOf(expense)]
 }
 

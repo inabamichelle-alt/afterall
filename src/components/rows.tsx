@@ -34,22 +34,23 @@ export function ExpenseRow({ expense, data, category = "" }: { expense: Expense;
 export function MonthRow({
   name,
   left,
-  committed,
+  note,
   share,
-  ending,
+  ending = [],
 }: {
   name: string
   left: string
-  committed: string
+  /** Beside the name: what's committed, or what was left before a purchase. */
+  note: string
   /** How much of the income is left, 0 to 100. */
   share: number
-  ending: string[]
+  ending?: string[]
 }) {
   return (
     <li className="month">
       <span className="month-name">{name}</span>
       <span className="month-committed">
-        <Say>{messages.committed(committed)}</Say>
+        <Say>{note}</Say>
       </span>
       <span className="month-amount">
         <TwoPartBar left={share} />

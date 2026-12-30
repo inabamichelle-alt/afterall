@@ -170,3 +170,28 @@ She added: "The bars communicate the idea way faster because you can see how muc
 **Numbers (from tests or the time report only):** 165 calculation and storage tests, and 177 screen tests pass. The 8 purchases give every figure and message of section 10 on screen, and €562.20 without number 7. The live code is 139 KB compressed (the limit is 200 KB). Not tested yet: VoiceOver, a real phone, Safari and greyscale.
 
 **Screenshots:** `screenshots/phase-4/`. `new-expense.png`, `gifts-question.png`, `review.png`, `demo.png` and `computer.png` are the main ones.
+
+## Phase 5: Coming up (30 December 2026)
+
+**What was built:** Coming up with tappable installments and planned purchases, the installment detail with "Pay off early", Try a purchase with "Save as planned", "Paying in installments?" while sorting, "Mark as installment" on an expense, bank payments matched to their installment, refunds on installments, and future expenses added to Coming up. All of it has Undo.
+
+**Decision and why:**
+- Michelle approved four additions to the SDD with the plan: an optional name in Try a purchase, a planned purchase becomes active when the month of its first payment starts, a future expense becomes a single payment in Coming up, and "Pay off early" only records what was paid to the shop.
+- "Back to one payment" was added, although the SDD doesn't name it. Without it, a purchase marked as an installment by mistake could only be corrected with Undo.
+- Try a purchase doesn't ask "Leave without saving?". Trying is the point, and nothing is lost.
+- "Add to Coming up" is offered for a new expense only. Editing keeps "Choose today or an earlier date."
+- Only an expense from this month can become an installment. An older one would look late at once.
+- A bank payment with the same name, currency and amount is matched without asking. A refund on an installment is asked about, and counts as money back until it is answered.
+
+**What the AI got wrong, and how it was fixed:**
+- Removing a planned purchase could briefly show "We can't find that page." before Coming up opened. The page now stays until the next one is there.
+- Try a purchase still said "Enter a price and the number of payments" when both were typed and only the monthly payment was wrong.
+- A paid off installment said "€0.00 still to pay" and "Nothing left to pay." under it, and a planned one said "Paid so far €0.00". Both repeated lines are gone. Found by looking.
+- In "Mark as installment", the first field touched the line above it. Found by looking.
+- One screen test failed once, for sideways scrolling at 320px with double text size, and did not fail again in 176 repeated runs. The likely cause is the main number, which gets smaller just after the text grows. The test now looks again after 0.3 seconds and fails only if the problem is still there.
+
+**Feedback from Michelle:** Approved the same day, without changes.
+
+**Numbers (from tests or the time report only):** 197 calculation and storage tests, and 245 screen tests pass. The three checks of section 10 match on screen: €1,513.00 fits, €1,313.00 is close, €1,163.00 is €217.00 short. The live code is 145 KB compressed (the limit is 200 KB). Not tested yet: VoiceOver, a real phone, Safari and greyscale.
+
+**Screenshots:** `screenshots/phase-5/`. `coming-up-planned.png`, `installment.png`, `pay-off-early.png`, `try-bike-fits.png` and `try-course-short.png` are the main ones.

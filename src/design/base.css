@@ -513,6 +513,34 @@ h3 {
   font-weight: var(--weight-normal);
 }
 
+/* A form on its own page, and what it works out. */
+.page-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.result-sentence {
+  font-size: var(--text-m);
+  font-weight: var(--weight-strong);
+  line-height: var(--line-m);
+  text-wrap: balance;
+}
+
+.page-form .sheet-end {
+  align-items: flex-start;
+}
+
+.hero-action {
+  margin-top: var(--space-24);
+}
+
 /* ---------- Bars ---------- */
 
 /* Two parts, read from left to right: yellow is what's used, then dark blue is what's left. */
@@ -1292,6 +1320,10 @@ h3 {
 .sheet-line,
 .categories {
   text-align: center;
+}
+
+.sheet-line + form {
+  margin-top: var(--space-24);
 }
 
 .sheet-facts .placeholder {

@@ -1,4 +1,6 @@
 import type { BankEvent } from "../logic/bank"
+import { startInstallments } from "../logic/installments"
+import { addPlan, plannedInstallment, plannedOnce } from "../logic/tryPurchase"
 import type { AppData, Expense } from "../logic/types"
 import type { Situation } from "../state/store"
 import { purchases } from "./purchases"
@@ -35,6 +37,7 @@ const long = (): AppData => {
     ...data,
     categories: data.categories.map((c) => (c.id === "eating-out" ? { ...c, name: LONG_CATEGORY } : c)),
     fixedCosts: data.fixedCosts.map((c) => (c.id === "electricity" ? { ...c, name: LONG_COST } : c)),
+    installments: data.installments.map((i) => (i.id === "sofa" ? { ...i, name: LONG_COST, total: { ...i.total, cents: 999_999_00 } } : i)),
     expenses: data.expenses.map((e) => {
       if (e.id === "2027-03-21") return { ...e, merchant: LONG_SHOP, note: LONG_NOTE, paid: { cents: 999_999_99, currency: "USD" }, inBudget: false }
       return e.id === "2027-03-24" ? { ...e, merchant: LONG_SHOP } : e
@@ -48,6 +51,25 @@ const HOLD = spent("hold", "Fig & Ferry", 38_40, { status: "pending", categoryId
 const arrives = (...expenses: Expense[]): BankEvent => ({ type: "arrives", expenses })
 const incoming = (merchant: string, cents: number, more: Partial<Expense> = {}) =>
   spent("incoming", merchant, cents, { categoryId: null, checked: false, ...more })
+
+// ---------- Installments (EC-40 to 42) ----------
+
+const LATE_SOFA = (): AppData => {
+  const data = sampleData()
+  return {
+    ...data,
+    installments: data.installments.map((i) => (i.id === "sofa" ? { ...i, paid: 2 } : i)),
+    expenses: data.expenses.filter((e) => e.id !== "2027-03-sofa"),
+  }
+}
+/** Tarn & Tassel, €102.00 in 3, and Brindlewick Homeware, €74.00 in 4 with an extra cost. */
+const inPayments = (): AppData =>
+  startInstallments(startInstallments(sampleData(), "2027-03-23", 3), "2027-03-18", 4, { cents: 20_00, currency: "EUR" })
+const planned = (): AppData => {
+  const bike = plannedInstallment("plan-1", "Bike", { price: { cents: 600_00, currency: "EUR" }, payments: 6, firstMonth: "2027-04" })
+  return addPlan(addPlan(sampleData(), bike), plannedOnce("plan-2", "Concert tickets", { cents: 50_00, currency: "EUR" }, "2027-03-25"))
+}
+
 const byHand = spent("by-hand", "Dinner", 38_40, {
   source: "manual", categoryId: "fun", date: "2027-03-16", note: "With Sam",
 })
@@ -80,6 +102,12 @@ export const situations = {
   eight: { label: "8 expenses at once (EC-28)", make: () => ({ data: sampleData(), event: arrives(...purchases) }) },
   "last-month": { label: "From last month (EC-29)", make: () => ({ data: sampleData(), event: arrives(incoming("Marlow Market", 12_00, { date: "2027-02-27" })) }) },
   "cost-changed": { label: "A fixed cost changes (EC-30)", make: () => ({ data: sampleData(), event: arrives(incoming("Electricity", 71_00)) }) },
+  "payment-late": { label: "An installment payment is late (EC-41)", make: () => ({ data: LATE_SOFA() }) },
+  "late-arrives": { label: "The late payment arrives", make: () => ({ data: LATE_SOFA(), event: arrives(incoming("Sofa", 100_00)) }) },
+  "last-payment": { label: "The last installment payment", make: () => ({ data: sampleData(), event: arrives(incoming("Winter coat", 66_00, { paid: { cents: 66_00, currency: "USD" }, accountId: "quillmere" })) }) },
+  "in-payments": { label: "Purchases in installments (EC-42)", make: () => ({ data: inPayments() }) },
+  "installment-refund": { label: "A refund on an installment (EC-40)", make: () => ({ data: inPayments(), event: arrives(incoming("Tarn & Tassel", 102_00, { kind: "refund", linkedTo: "2027-03-23" })) }) },
+  planned: { label: "Planned purchases", make: () => ({ data: planned() }) },
   "arrival-fails": { label: "One more to check, and saving fails", make: () => ({ data: withSpending(incoming("Fig & Ferry", 38_40, { categoryId: "eating-out" })), failNextSave: true }) },
 } satisfies Record<string, { label: string; make: () => Situation }>
 

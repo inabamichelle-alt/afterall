@@ -118,9 +118,9 @@ export function Components() {
         <Part title="Month row">
           <MonthKey />
           <ol>
-            <MonthRow name="April" left="€1,613.00" committed="€1,587.00" share={50} ending={[]} />
-            <MonthRow name="June" left="€1,613.00" committed="€1,587.00" share={50} ending={["Sofa"]} />
-            <MonthRow name="July" left="−€120.00" committed="€3,320.00" share={0} ending={[]} />
+            <MonthRow name="April" left="€1,613.00" note="€1,587.00 committed" share={50} />
+            <MonthRow name="June" left="€1,613.00" note="€1,587.00 committed" share={50} ending={["Sofa"]} />
+            <MonthRow name="July" left="−€120.00" note="€3,320.00 committed" share={0} />
           </ol>
         </Part>
 

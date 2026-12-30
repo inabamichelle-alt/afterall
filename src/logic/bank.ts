@@ -1,14 +1,17 @@
 import { messages } from "../content/messages"
 import { categoryOf } from "./budget"
 import { addMonths, dateIn, dayAndMonth, daysBetween, isActiveIn, monthOf } from "./dates"
+import { leftToPay, recordPayment, schedule } from "./installments"
 import { format, sum } from "./money"
 import { sameName } from "./names"
 import { suggest, type KnownShop } from "./suggestions"
-import type { AppData, Expense, FixedCost } from "./types"
+import type { AppData, Expense, FixedCost, Installment } from "./types"
 
 const JOIN_WITHIN_DAYS = 3
 /** A fixed cost can arrive this many days before or after its day. */
 const FIXED_COST_WITHIN_DAYS = 10
+/** An installment payment can arrive this many days early. Late, it is still the same payment. */
+const PAYMENT_EARLY_DAYS = 10
 
 const samePaid = (a: Expense, b: Expense) =>
   a.paid.cents === b.paid.cents && a.paid.currency === b.paid.currency
@@ -100,13 +103,31 @@ export function settle(expense: Expense, cents: number): { expense: Expense; mes
   }
 }
 
+/** The same for a purchase in installments: the bank settles the whole price, and the payments follow it. */
+function settlePlan(data: AppData, plan: Installment, pending: Expense, cents: number): AppData {
+  const updated: Installment = { ...plan, total: { ...plan.total, cents } }
+  const first = schedule(updated)[0]?.amount ?? pending.paid
+  return {
+    ...data,
+    installments: data.installments.map((i) => (i === plan ? updated : i)),
+    expenses: data.expenses.map((e) => (e === pending ? { ...e, status: "settled", paid: first } : e)),
+  }
+}
+
 /** A pending payment disappears. */
 export function release(data: AppData, id: string): { data: AppData; message: string | null } {
   const hold = data.expenses.find((e) => e.id === id && e.status === "pending")
   if (!hold) return { data, message: null }
+  const plan = data.installments.find((i) => i.id === `installment-${id}`)
+  const { cents, currency } = plan?.total ?? hold.paid
   return {
-    data: { ...data, expenses: data.expenses.filter((e) => e !== hold) },
-    message: messages.holdReleased(format(hold.paid.cents, hold.paid.currency), hold.merchantAlias ?? hold.merchant),
+    data: {
+      ...data,
+      expenses: data.expenses.filter((e) => e !== hold),
+      // Without the purchase there is nothing to pay in installments.
+      installments: data.installments.filter((i) => i !== plan),
+    },
+    message: messages.holdReleased(format(cents, currency), hold.merchantAlias ?? hold.merchant),
   }
 }
 
@@ -150,6 +171,54 @@ export function updateFixedCost(data: AppData, id: string, expense: Expense): Ap
     }),
   }
 }
+
+// ---------- Installments ----------
+
+/** The plan whose next payment this is: the same name, currency and amount. */
+export function matchInstallment(data: AppData, incoming: Expense): Installment | null {
+  if (!isSpending(incoming)) return null
+  const match = data.installments.find((installment) => {
+    const next = schedule(installment).find((payment) => !payment.paid)
+    return (
+      next &&
+      sameName(installment.name, incoming.merchantAlias ?? incoming.merchant) &&
+      next.amount.cents === incoming.paid.cents &&
+      next.amount.currency === incoming.paid.currency &&
+      daysBetween(incoming.date, next.date) <= PAYMENT_EARLY_DAYS
+    )
+  })
+  return match ?? null
+}
+
+/** A payment recorded by hand, such as "Mark as paid off", that now arrives from the bank. It must not count twice. */
+function findRecordedByHand(data: AppData, incoming: Expense): Expense | null {
+  if (!isSpending(incoming)) return null
+  const match = data.expenses.find((e) => {
+    if (e.kind !== "installment" || e.source !== "manual") return false
+    const plan = data.installments.find((i) => i.id === e.linkedTo)
+    // The bank sends the whole price of a purchase that was split into payments here.
+    const whole = plan?.id === `installment-${e.id}` && plan.total.cents === incoming.paid.cents
+    return (
+      e.paid.currency === incoming.paid.currency &&
+      (e.paid.cents === incoming.paid.cents || whole) &&
+      sameName(e.merchant, incoming.merchant) &&
+      Math.abs(daysBetween(e.date, incoming.date)) <= JOIN_WITHIN_DAYS
+    )
+  })
+  return match ?? null
+}
+
+/** The installment a refund could belong to: one that was bought, with something still to pay. */
+export function installmentRefunded(data: AppData, refund: Expense): Installment | null {
+  if (refund.kind !== "refund" || refund.offPayments) return null
+  const purchase = data.expenses.find((e) => e.id === refund.linkedTo)
+  const match = data.installments.find(
+    (i) => i.paid > 0 && leftToPay(i).cents > 0 && (i.id === purchase?.linkedTo || sameName(i.name, nameShown(refund))),
+  )
+  return match ?? null
+}
+
+const nameShown = (expense: Expense) => expense.merchantAlias ?? expense.merchant
 
 // ---------- Arriving ----------
 
@@ -203,6 +272,18 @@ export function arrive(data: AppData, arriving: Expense, knownShops: KnownShop[]
     return add(expense, changed ? { type: "fixedCostChanged", cost, text } : null)
   }
 
+  const recorded = findRecordedByHand(data, incoming)
+  if (recorded) {
+    const expense: Expense = { ...recorded, source: "bank", accountId: incoming.accountId, status: incoming.status }
+    return { data: { ...data, expenses: data.expenses.map((e) => (e === recorded ? expense : e)) }, expense, question: null }
+  }
+  const plan = matchInstallment(data, incoming)
+  if (plan) {
+    const { installment, expense } = recordPayment(plan, incoming)
+    const paid = add(expense)
+    return { ...paid, data: { ...paid.data, installments: data.installments.map((i) => (i === plan ? installment : i)) } }
+  }
+
   const refunded = incoming.kind === "refund" ? data.expenses.find((e) => e.id === incoming.linkedTo) : undefined
   const suggestion = suggest(incoming.merchant, {
     learned: data.learned,
@@ -230,11 +311,14 @@ export type Question =
   | { type: "duplicate"; text: string }
   | { type: "addedByHand"; match: Expense; text: string }
   | { type: "withdrawal"; text: string }
+  | { type: "installmentRefund"; installment: Installment; text: string }
 
 /** What is still to answer about an expense, also when it was left for later. */
 export function questionFor(data: AppData, expense: Expense): Question | null {
   if (expense.checked || expense.source !== "bank") return null
   if (expense.kind === "withdrawal") return { type: "withdrawal", text: messages.cashWithdrawal }
+  const installment = installmentRefunded(data, expense)
+  if (installment) return { type: "installmentRefund", installment, text: messages.takeOffPayments(installment.name) }
   const place = data.expenses.findIndex((e) => e.id === expense.id)
   // Only the later one of the two asks.
   const earlier = findDuplicate(data.expenses.slice(0, Math.max(0, place)), expense)
@@ -260,6 +344,8 @@ export function receive(data: AppData, event: BankEvent, knownShops: KnownShop[]
   if (event.type === "settles") {
     const pending = data.expenses.find((e) => e.id === event.id && e.status === "pending")
     if (!pending) return { data, arrivals: [], message: null }
+    const plan = data.installments.find((i) => i.id === `installment-${pending.id}`)
+    if (plan) return { data: settlePlan(data, plan, pending, event.cents), arrivals: [], message: settle({ ...pending, paid: plan.total }, event.cents).message }
     const { expense, message } = settle(pending, event.cents)
     return { data: { ...data, expenses: data.expenses.map((e) => (e === pending ? expense : e)) }, arrivals: [], message }
   }

@@ -1,7 +1,7 @@
 import { messages } from "../content/messages"
 import { addMonths, dateIn, dayAndMonth, daysBetween, daysRemaining, isActiveIn, monthName, monthOf } from "./dates"
 import { goalAmountIn } from "./goals"
-import { leftToPay, schedule } from "./installments"
+import { hasStarted, leftToPay, schedule } from "./installments"
 import { centsIn, convert, divideDown, divideRounded, format, sum } from "./money"
 import type { AppData, Cap, Currency, Expense, Money } from "./types"
 
@@ -81,9 +81,9 @@ export type Commitment = {
 }
 
 /** Everything already committed in a month. A planned cost and its bank record never count twice. */
-export function commitments(data: AppData, month: string, options: { planned?: boolean } = {}): Commitment[] {
-  const arrived = (id: string, kind: Expense["kind"]) =>
-    data.expenses.filter((e) => e.linkedTo === id && e.kind === kind && expenseMonth(e) === month)
+export function commitments(data: AppData, month: string): Commitment[] {
+  const arrived = (id: string, kind: Expense["kind"], except?: string) =>
+    data.expenses.filter((e) => e.linkedTo === id && e.kind === kind && e.id !== except && expenseMonth(e) === month)
   const amount = (records: Expense[], planned: Money) =>
     records.length
       ? sum(records.map((e) => expenseCents(e, data.mainCurrency)))
@@ -104,10 +104,15 @@ export function commitments(data: AppData, month: string, options: { planned?: b
       }
     })
 
+  // A planned purchase has no payments before its first month, so it never counts too early.
   const installments = data.installments
-    .filter((installment) => options.planned || installment.state !== "planned")
     .flatMap((installment) => {
       const payments = schedule(installment)
+      const { id, name, paidOff } = installment
+      const final = data.expenses.find((e) => e.id === paidOff?.expenseId && expenseMonth(e) === month)
+      const early: Commitment[] = final
+        ? [{ id, name, kind: "installment", date: final.date, planned: final.paid, cents: expenseCents(final, data.mainCurrency), paid: true }]
+        : []
       return payments
         .filter((payment) => monthOf(payment.date) === month)
         .map((payment): Commitment => ({
@@ -116,10 +121,11 @@ export function commitments(data: AppData, month: string, options: { planned?: b
           kind: "installment",
           date: payment.date,
           planned: payment.amount,
-          cents: amount(arrived(installment.id, "installment"), payment.amount),
+          cents: amount(arrived(installment.id, "installment", paidOff?.expenseId), payment.amount),
           paid: payment.paid,
-          payment: { number: payment.number, of: payment.of, last: payment === payments.at(-1) },
+          payment: { number: payment.number, of: payment.of, last: payment.of > 1 && !paidOff && payment === payments.at(-1) },
         }))
+        .concat(early)
     })
 
   return [...fixed, ...installments].sort((a, b) => a.date.localeCompare(b.date))
@@ -263,7 +269,7 @@ export function usualSpending(data: AppData, today: string): number | null {
 /** Income minus everything committed, before everyday spending, for one coming month. */
 export function comingMonth(data: AppData, month: string, today: string) {
   const main = data.mainCurrency
-  const committed = commitments(data, month, { planned: true })
+  const committed = commitments(data, month)
   const income = usualIncome(data, month)
   const fixed = commitmentTotal(committed, "fixed")
   const installments = commitmentTotal(committed, "installment")
@@ -287,10 +293,10 @@ export function levelLeft(summary: MonthSummary): number | null {
 }
 
 /** What is left to pay on every active installment, in the main currency. */
-export const stillToPay = (data: AppData) =>
+export const stillToPay = (data: AppData, today: string) =>
   sum(
     data.installments
-      .filter((installment) => installment.state === "active")
+      .filter((installment) => hasStarted(installment, today))
       .map((installment) => {
         const open = leftToPay(installment)
         return centsIn(open, data.mainCurrency, data.rate)

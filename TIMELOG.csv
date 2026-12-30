@@ -32,3 +32,4 @@ date,start,stop,minutes,phase,kind,estimated,note
 2026-12-30,11:19:16,11:20:40,1,4,build,,"Phase 4: read the SDD and the code, wrote the plan"
 2026-12-30,11:24:58,11:39:13,14,4,build,,"Phase 4: new expense, adding by hand, checking several, new categories, Demo controls"
 2026-12-30,11:50:24,11:50:24,0,6,spec,,"Edit categories: link while sorting, and choosing an icon"
+2026-12-30,,,33,4,review,yes,"Testing, decisions, commit and Git setup. From message times: 11:19 to 12:07 is 48 min, minus 15 min already timed"

@@ -31,6 +31,6 @@ node scripts/time.mjs stop --breaks 15 --note "What came out of it"
 node scripts/time.mjs report
 ```
 
-Stop the clock whenever the work waits for Michelle, and start it again when it continues.
+Stop the clock whenever the work waits for Michelle, and start it again when it continues. Don't ask her for her testing time or breaks: when she asks if she can turn off the computer, the session is over, and her time is added from the times of the messages (SDD section 19, rule 8).
 
 If an entry was left open, ask Michelle when it ended, then use `stop --at "YYYY-MM-DD HH:MM"`. It is marked estimated.

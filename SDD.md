@@ -1284,13 +1284,16 @@ node scripts/time.mjs report
 ### Rules for Claude Code
 
 1. Run `start` before the first task of a session, and `stop` before the last message.
-2. At `stop`, ask: "Any breaks to take off?" Subtract them.
+2. Don't ask Michelle for her time or her breaks. They come from the times of the messages (rule 8).
 3. When the work changes from building to Michelle's testing or to fixing, stop one entry and start the next. This shows how the time was split.
 4. If a session wasn't timed, ask Michelle and mark the entry `estimated`. Commit times can help her remember, but don't use them as working time.
 5. If `start` runs while another entry is open, ask when the earlier one ended.
 6. Never invent, round up or delete an entry. Corrections are new lines with a note.
 7. Commit the file with each phase.
-8. Stop the clock whenever the work waits for Michelle, and start it again when it continues. Michelle adds her own testing time.
+8. Stop the clock whenever the work waits for Michelle, and start it again when it continues. The time between, when she tests, reads and decides, comes from the times of the messages:
+   - A session starts with her first message. It ends when she asks if she can turn off the computer.
+   - Then add what isn't logged yet with `add`, marked `estimated`, as `review` or the kind that fits. Never count the same minutes twice.
+   - A pause of more than 10 minutes between an answer and her next message is left out, because she may be working on another project. If she says she was testing, it counts.
 
 ### The report
 
@@ -1578,4 +1581,5 @@ The goal is to bring people to the project page. Claude Code prepares notes, and
 | The 8 purchases run only in the main demo | Their figures start from €700.00 on 18 March |
 | The question about earlier expenses stays until it is answered or closed | 10 seconds is short for a decision |
 | An expense added by hand without a category waits under "To check" | Only the amount is required, and it can still be sorted later |
+| Michelle's own time in a session comes from the times of the messages, marked estimated | She moves between projects and doesn't time herself. Her decision after Phase 4 |
 | Three tabs until Phase 6 | Budget has no screen yet, and a tab that leads nowhere breaks rule 6 |

@@ -12,6 +12,7 @@ const screens = [
   { name: "spending", path: "/spending" },
   { name: "expense", path: "/spending/2027-03-21" },
   { name: "coming up", path: "/coming-up" },
+  { name: "to check", path: "/spending/review" },
 ]
 
 async function checkEverySize(page: Page, about: string) {
@@ -58,6 +59,25 @@ const others: [name: string, path: string, buttons: string[]][] = [
   ["components", "/dev/components", []],
   ["new expense", "/dev/components", ["Open New expense"]],
   ["confirm dialog", "/dev/components", ["Open a confirm dialog"]],
+  ["new expense while loading", "/dev/components", ["While loading"]],
+  ["duplicate", "/?situation=duplicate", []],
+  ["added by hand before", "/?situation=added-by-hand", []],
+  ["withdrawal", "/?situation=withdrawal", []],
+  ["unreadable name", "/?situation=unreadable", []],
+  ["change name over a sheet", "/?situation=unreadable", ["Change name"]],
+  ["long name arrives", "/?situation=long-arrives", ["All categories"]],
+  ["nothing chosen", "/?situation=unreadable", ["Save"]],
+  ["8 at once", "/?situation=eight", []],
+  ["a fixed cost changes", "/?situation=cost-changed", []],
+  ["add an expense", "/?situation=long", ["Add expense"]],
+  ["add an expense with problems", "/?situation=long", ["Add expense", "Save"]],
+  ["create a category", "/spending/2027-03-24?situation=long", ["Check category", "Create new category"]],
+  ["create a category without a name", "/spending/2027-03-24?situation=long", ["Check category", "Create new category", "Save new category"]],
+  ["demo sheet", "/", ["Demo"]],
+  ["demo sheet in a scenario", "/?scenario=over-budget", ["Demo"]],
+  ["reset the demo", "/", ["Demo", "Reset the demo"]],
+  ["start of month", "/?scenario=month-start", []],
+  ["in a frame", "/?embed=1", []],
 ]
 for (const [name, path, buttons] of others) {
   test(`also: ${name}`, async ({ page }) => {

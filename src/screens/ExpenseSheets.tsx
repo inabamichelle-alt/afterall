@@ -1,41 +1,48 @@
 import { Plus, Trash2 } from "lucide-react"
 import { useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Say } from "../components/amounts"
-import { CategoryPicker } from "../components/categories"
+import { CategoryPicker, CreateCategory } from "../components/categories"
 import { Button } from "../components/controls"
 import { AmountField, SelectField, TextField } from "../components/fields"
 import { ErrorNotice } from "../components/notices"
-import { Sheet, useLeaveCheck } from "../components/sheets"
+import { ConfirmDialog, Sheet, useLeaveCheck } from "../components/sheets"
 import { today } from "../config/demo"
 import { messages } from "../content/messages"
+import { knownShops } from "../data/knownShops"
 import { amountText, readAmount } from "../logic/amountInput"
 import { categoryOf, messageAfter } from "../logic/budget"
 import {
-  canSort, editExpense, joinSplit, MOST_PARTS, nameOf, setNote, splitExpense, splitRest, type Edit,
+  addByHand, canSort, editExpense, joinSplit, MOST_PARTS, nameOf, newId, renameShop, setNote, splitExpense, splitRest, type Edit,
 } from "../logic/changes"
-import { format } from "../logic/money"
-import { chooseCategory } from "../logic/suggestions"
+import { format, formatBoth, centsIn } from "../logic/money"
+import { isNamed } from "../logic/names"
+import { changeEarlier, chooseCategory, earlierElsewhere, suggest } from "../logic/suggestions"
 import type { AppData, Currency, Expense } from "../logic/types"
-import { useApp, type Message } from "../state/store"
+import { useApp, type AppStore, type Message } from "../state/store"
 
 type Props = { expense: Expense; onClose: () => void }
-type Words = (data: AppData) => Omit<Message, "undo">
+export type Words = (data: AppData) => Omit<Message, "undo">
 
 /** Saving, ER-05, and the question before leaving, the same for every sheet. */
-function useForm({ expense, onClose }: Props, changed: boolean) {
+export function useForm({ id, onClose, onPage = false }: { id: string; onClose: () => void; onPage?: boolean }, changed: boolean) {
   const app = useApp()
   const [failed, setFailed] = useState(false)
-  const { leave, question, isDone } = useLeaveCheck(changed, onClose)
-  const save = (label: string, apply: (data: AppData) => AppData, say: Words = () => ({ text: label })) => {
+  const { leave, question, isDone } = useLeaveCheck(changed, onClose, onPage)
+  const save = (
+    label: string,
+    apply: (data: AppData) => AppData,
+    say: Words = () => ({ text: label }),
+    onlyFromMessage = false,
+  ) => {
     if (isDone()) return
-    const saved = app.change({ id: expense.id, label, apply, say })
+    const saved = app.change({ id, label, apply, say, onlyFromMessage })
     setFailed(!saved)
     if (saved) leave()
   }
   return { app, save, leave, failed, question }
 }
 
-function SheetEnd({ failed, problem, label, children }: { failed: boolean; problem?: string | null; label: string; children?: ReactNode }) {
+export function SheetEnd({ failed, problem, label, children }: { failed: boolean; problem?: string | null; label: string; children?: ReactNode }) {
   return (
     <div className="sheet-end">
       <div role="alert">
@@ -53,7 +60,7 @@ function SheetEnd({ failed, problem, label, children }: { failed: boolean; probl
   )
 }
 
-const submit = (then: () => void) => (event: FormEvent) => {
+export const submit = (then: () => void) => (event: FormEvent) => {
   event.preventDefault()
   then()
 }
@@ -66,6 +73,34 @@ export function whereTheyStand(data: AppData, id: string): Omit<Message, "undo">
   return { text, ...(action === "seeWhatChanged" ? { seeWhatChanged: true } : {}) }
 }
 
+/**
+ * The message after someone sorts an expense. A confirmed suggestion says where they stand.
+ * A correction says what is remembered, and asks once about earlier expenses from the same shop.
+ */
+export function sortWords(app: AppStore, expense: Expense, categoryId: string, confirming: boolean): { label: string; say: Words } {
+  const category = app.data.categories.find((c) => c.id === categoryId)?.name ?? ""
+  const name = nameOf(expense)
+  const label = isNamed(expense) ? messages.moved(category, name) : messages.movedOnly(category)
+  const say: Words = (data) => {
+    if (confirming) return whereTheyStand(data, expense.id)
+    const earlier = earlierElsewhere(data, expense, categoryId).length
+    if (!earlier) return { text: label }
+    const changed = messages.changedEarlier(earlier, category)
+    const changeThem = () =>
+      app.changeOrSay({
+        id: expense.id,
+        label: changed,
+        apply: (latest) => changeEarlier(latest, expense, categoryId),
+        say: () => ({ text: changed }),
+      })
+    return {
+      text: `${label} ${messages.changeEarlier(earlier, name)}`,
+      choices: [{ label: "Change them", onChoose: changeThem }, { label: "Just this one" }],
+    }
+  }
+  return { label, say }
+}
+
 /** What there is to do about the category: check a suggestion, choose one, or change it. */
 export const categoryAction = (expense: Expense) =>
   !categoryOf(expense) ? "Choose a category" : expense.checked ? "Change category" : "Check category"
@@ -75,18 +110,15 @@ export function CategorySheet(props: Props) {
   const now = categoryOf(expense)
   const [chosen, setChosen] = useState(now)
   const [problem, setProblem] = useState<string | null>(null)
-  const { app, save, leave, failed, question } = useForm(props, chosen !== now)
-  const name = app.data.categories.find((c) => c.id === chosen)?.name ?? ""
+  const { app, save, leave, failed, question } = useForm({ id: expense.id, onClose }, chosen !== now)
   const confirming = !expense.checked && chosen !== null && chosen === now
 
   const done = () => {
     if (!chosen) return setProblem(messages.chooseCategory)
     // Nothing to change.
     if (expense.checked && chosen === now) return leave()
-    const label = messages.moved(name, nameOf(expense))
-    save(label, (data) => chooseCategory(data, expense.id, chosen), (data) =>
-      confirming ? whereTheyStand(data, expense.id) : { text: label },
-    )
+    const { label, say } = sortWords(app, expense, chosen, confirming)
+    save(label, (data) => chooseCategory(data, expense.id, chosen), say)
   }
 
   return (
@@ -102,6 +134,7 @@ export function CategorySheet(props: Props) {
             setChosen(id)
             setProblem(null)
           }}
+          onCreate={app.addCategory}
         />
         <SheetEnd failed={failed} problem={problem} label={confirming ? "Looks right" : "Save"} />
       </form>
@@ -115,7 +148,7 @@ export function NoteSheet(props: Props) {
   const before = expense.note ?? ""
   const [note, setText] = useState(before)
   const changed = note.trim() !== before
-  const { save, leave, failed, question } = useForm(props, changed)
+  const { save, leave, failed, question } = useForm({ id: expense.id, onClose }, changed)
   const done = () => {
     if (!changed) return leave()
     save(note.trim() ? messages.noteSaved : messages.noteRemoved, (data) => setNote(data, expense.id, note))
@@ -127,6 +160,44 @@ export function NoteSheet(props: Props) {
         <SheetEnd failed={failed} label="Save" />
       </form>
       {question}
+    </Sheet>
+  )
+}
+
+/** The new name is for good: every expense from this shop, and the next ones (EC-26). */
+export function NameSheet({ expense, onClose, nested = false }: Props & { nested?: boolean }) {
+  const [asking, setAsking] = useState(false)
+  const before = nameOf(expense)
+  const [name, setName] = useState(before)
+  const changed = name.trim() !== before
+  const { save, leave, failed, question } = useForm({ id: expense.id, onClose }, changed)
+  const done = () => {
+    if (!changed) return leave()
+    const label = name.trim() && name.trim() !== expense.merchant ? messages.renamed(name.trim()) : messages.renamedBack(expense.merchant)
+    save(label, (data) => renameShop(data, expense.id, name))
+  }
+  return (
+    // Over another sheet, closing isn't a step back in the history, so it asks here.
+    <Sheet title="Change name" onClose={() => (nested && changed ? setAsking(true) : onClose())}>
+      <form onSubmit={submit(done)} noValidate>
+        <TextField
+          label="Name"
+          hint={messages.bankName(expense.merchant)}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <SheetEnd failed={failed} label="Save" />
+      </form>
+      {question}
+      {asking && (
+        <ConfirmDialog
+          title={messages.leaveForm}
+          action="Leave without saving"
+          keep="Keep editing"
+          onKeep={() => setAsking(false)}
+          onAction={onClose}
+        />
+      )}
     </Sheet>
   )
 }
@@ -149,7 +220,7 @@ export function SplitSheet(props: Props) {
   const [tried, setTried] = useState(false)
   const changed = JSON.stringify(parts) !== JSON.stringify(start)
   const form = useRef<HTMLFormElement>(null)
-  const { app, save, leave, failed, question } = useForm(props, changed)
+  const { app, save, leave, failed, question } = useForm({ id: expense.id, onClose }, changed)
   const { categories } = app.data
 
   const read = parts.map((part) => readAmount(part.amount))
@@ -216,6 +287,12 @@ export function SplitSheet(props: Props) {
                   onChange={(event) => change(part.key, { amount: event.target.value })}
                 />
               </div>
+              <CreateCategory
+                data={app.data}
+                about={`for part ${i + 1}`}
+                onCreate={app.addCategory}
+                onChoose={(categoryId) => change(part.key, { categoryId })}
+              />
             </li>
           ))}
         </ol>
@@ -250,11 +327,118 @@ export function SplitSheet(props: Props) {
 }
 
 /** On save, the focus moves to the first field with a problem. */
-function focusFirstProblem(form: HTMLElement | null) {
+export function focusFirstProblem(form: HTMLElement | null) {
   form?.querySelector<HTMLElement>("[aria-invalid=true], [data-wrong]")?.focus()
 }
 
 type Typed = Record<"merchant" | "amount" | "currency" | "date" | "accountId" | "categoryId" | "note", string>
+
+const currencies = [
+  { value: "EUR", label: "Euro (€)" },
+  { value: "USD", label: "US dollar ($)" },
+]
+
+/** Only the amount is required (UC-09). In the other currency, both amounts and the rate are shown (UC-10). */
+export function AddSheet({ onClose }: { onClose: () => void }) {
+  const app = useApp()
+  const { data } = app
+  const { accounts, mainCurrency: main, rate } = data
+  const [id] = useState(() => newId(data))
+  const [start] = useState<Typed>(() => ({
+    merchant: "",
+    amount: "",
+    currency: main,
+    date: today(),
+    accountId: accounts.find((a) => a.type === "cash")?.id ?? accounts[0]?.id ?? "",
+    categoryId: "",
+    note: "",
+  }))
+  const [typed, setTyped] = useState(start)
+  const [checked, setChecked] = useState({ amount: false, date: false })
+  const form = useRef<HTMLFormElement>(null)
+  const changed = JSON.stringify(typed) !== JSON.stringify(start)
+  const { save, failed, question } = useForm({ id, onClose }, changed)
+  const field = (name: keyof Typed) => ({
+    value: typed[name],
+    onChange: (event: { target: { value: string } }) => setTyped({ ...typed, [name]: event.target.value }),
+  })
+
+  const merchant = typed.merchant.trim()
+  const suggestion = merchant ? suggest(merchant, { learned: data.learned, categories: data.categories, knownShops }) : null
+  // Their own choice stays, whatever they type after it.
+  const chosen = typed.categoryId || suggestion?.categoryId || null
+  const amount = readAmount(typed.amount)
+  const currency = typed.currency as Currency
+  const dateProblem = !typed.date ? messages.dateMissing : typed.date > today() ? messages.dateInFuture : null
+
+  const done = () => {
+    setChecked({ amount: true, date: true })
+    if (amount.cents === null || dateProblem) {
+      return requestAnimationFrame(() => focusFirstProblem(form.current))
+    }
+    const { date, accountId, note } = typed
+    const edit: Edit = { merchant, paid: { cents: amount.cents, currency }, date, accountId, categoryId: chosen, note }
+    save(
+      messages.added,
+      (now) => addByHand(now, id, edit),
+      (now) => {
+        const after = whereTheyStand(now, id)
+        // "Added to February" already says it.
+        return date < `${today().slice(0, 7)}-01` ? after : { ...after, text: `${messages.added} ${after.text}` }
+      },
+      true,
+    )
+  }
+
+  return (
+    <Sheet title="New expense" onClose={onClose}>
+      <form ref={form} onSubmit={submit(done)} noValidate>
+        <div className="filter-row">
+          <AmountField
+            label="Amount"
+            {...field("amount")}
+            problem={checked.amount ? amount.problem : null}
+            onBlur={() => setChecked({ ...checked, amount: true })}
+          />
+          <SelectField label="Currency" {...field("currency")} options={currencies} />
+        </div>
+        <div role="status" className={currency !== main && amount.cents !== null ? "converted" : "spoken"}>
+          {currency !== main && amount.cents !== null && (
+            <>
+              <p className="converted-amount">
+                <Say>{formatBoth({ cents: amount.cents, currency }, main, rate)}</Say>
+              </p>
+              <p>{messages.demoRate(format(centsIn({ cents: 100, currency: "EUR" }, "USD", rate), "USD"))}</p>
+            </>
+          )}
+        </div>
+        <TextField label="Shop (optional)" {...field("merchant")} />
+        <CategoryPicker
+          data={data}
+          first={suggestion?.categoryId ?? null}
+          chosen={chosen}
+          reason={!merchant || (typed.categoryId && typed.categoryId !== suggestion?.categoryId) ? null : (suggestion?.reason ?? messages.noSuggestion)}
+          onChoose={(categoryId) => setTyped((now) => ({ ...now, categoryId }))}
+          onCreate={app.addCategory}
+        />
+        <div className="filter-row">
+          <TextField
+            label="Date"
+            type="date"
+            max={today()}
+            {...field("date")}
+            problem={checked.date ? dateProblem : null}
+            onBlur={() => setChecked({ ...checked, date: true })}
+          />
+          <SelectField label="Account" {...field("accountId")} options={accounts.map((a) => ({ value: a.id, label: a.name }))} />
+        </div>
+        <TextField label="What was it? (optional)" {...field("note")} />
+        <SheetEnd failed={failed} label="Save" />
+      </form>
+      {question}
+    </Sheet>
+  )
+}
 
 /** Everything about an expense added by hand can be changed (UC-16). */
 export function EditSheet(props: Props) {
@@ -273,7 +457,7 @@ export function EditSheet(props: Props) {
   const [checked, setChecked] = useState({ amount: false, date: false })
   const form = useRef<HTMLFormElement>(null)
   const changed = JSON.stringify(typed) !== JSON.stringify(start)
-  const { app, save, leave, failed, question } = useForm(props, changed)
+  const { app, save, leave, failed, question } = useForm({ id: expense.id, onClose }, changed)
   const { accounts, categories } = app.data
   const field = (name: keyof Typed) => ({
     value: typed[name],
@@ -317,10 +501,7 @@ export function EditSheet(props: Props) {
           <SelectField
             label="Currency"
             {...field("currency")}
-            options={[
-              { value: "EUR", label: "Euro (€)" },
-              { value: "USD", label: "US dollar ($)" },
-            ]}
+            options={currencies}
           />
         </div>
         <TextField label="Shop (optional)" {...field("merchant")} />

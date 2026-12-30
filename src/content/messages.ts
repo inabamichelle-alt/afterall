@@ -40,6 +40,12 @@ export const messages = {
   possibleDuplicate: (amount: string) => `Is this the same as your earlier ${amount}?`,
   ownTransfer: "Between your accounts",
   cashWithdrawal: "Spent or still in your wallet?",
+  removedDuplicate: "Removed. We kept the earlier one.",
+  sameAsByHand: (amount: string, date: string) => `You added ${amount} by hand on ${date}. Is it the same expense?`,
+  joined: (kept: string) => (kept ? `Joined. Your ${kept} still here.` : "Joined."),
+  newToCheck: (count: number) => `${count} new expenses to check`,
+  fixedCostUpdated: (name: string, amount: string) => `${name} is ${amount} a month from now on.`,
+  moneyBackTitle: "Money back",
   addedToMonth: (month: string) => `Added to ${month}`,
   fixedCostChanged: (name: string, now: string, planned: string) =>
     `${name} was ${now} instead of ${planned}. Use this from now on?`,
@@ -54,7 +60,11 @@ export const messages = {
   changeEarlier: (count: number, shop: string) =>
     `Also change the ${count === 1 ? "earlier expense" : `${count} earlier expenses`} from ${shop}?`,
 
+  changedEarlier: (count: number, category: string) =>
+    count === 1 ? `Changed. The earlier expense is in ${category} too.` : `Changed. The ${count} earlier expenses are in ${category} too.`,
+
   // Categories, caps and goals
+  categoryNameMissing: "Give this category a name.",
   categoryExists: (name: string) => `You already have ${name}.`,
   capBelowSpent: (spent: string) => `You've already spent ${spent} here this month.`,
   goalDateTooEarly: "Choose a date after this month.",
@@ -112,6 +122,10 @@ export const messages = {
   noMatch: "No expenses match these filters.",
   allSorted: "All sorted. Nothing to check.",
 
+  // Checking several
+  position: (number: number, of: number) => `${number} of ${of}`,
+  checkedForNow: (toCheck: string) => `That's all for now. ${toCheck}.`,
+
   // Spending
   found: (count: number, when: string, total: string) =>
     `${count} ${count === 1 ? "expense" : "expenses"} in ${when} · ${total} in total`,
@@ -137,6 +151,10 @@ export const messages = {
 
   // After a change
   moved: (category: string, shop: string) => `Moved to ${category}. We'll remember ${shop}.`,
+  movedOnly: (category: string) => `Moved to ${category}.`,
+  bankName: (name: string) => `Your bank calls it ${name}.`,
+  renamed: (name: string) => `We'll call it ${name} from now on.`,
+  renamedBack: (name: string) => `Back to ${name}.`,
   deleted: "Deleted.",
   noteSaved: "Note saved.",
   noteRemoved: "Note removed.",
@@ -159,6 +177,13 @@ export const messages = {
   assigned: "It all adds up.",
   sameCategory: "Choose a different category for each part.",
   leaveForm: "Leave without saving?",
+
+  // Demo controls
+  demoOnly: "This is a demo. No real bank is involved.",
+  nextPurchase: (number: number, of: number) => `Next: purchase ${number} of ${of}.`,
+  allPurchases: "That was the last purchase.",
+  separate: "Nothing you do here is saved.",
+  resetDemo: "Reset the demo?",
 
   // App and device
   reconnect: (account: string) => `${account} needs you to reconnect. Nothing has been lost.`,

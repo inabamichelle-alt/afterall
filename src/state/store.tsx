@@ -1,6 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from "react"
-import { now } from "../config/demo"
+import { now, today, type Scenario } from "../config/demo"
 import { messages } from "../content/messages"
+import { knownShops } from "../data/knownShops"
+import { receive as fromBank, updateFixedCost, type Arrival, type BankEvent } from "../logic/bank"
+import { messageAfter } from "../logic/budget"
+import { createCategory } from "../logic/categories"
+import { format } from "../logic/money"
 import type { AppData } from "../logic/types"
 import { load, readAgain, save, startingPoint, type Saved, type Undo } from "./storage"
 
@@ -15,13 +20,26 @@ export type Message = {
   seeWhatChanged?: boolean
   /** Runs the change again after ER-05. */
   retry?: () => void
+  /** A question. It stays until it is answered or closed. Without an action, the answer only closes it. */
+  choices?: { label: string; onChoose?: () => void; to?: string }[]
 }
 
 /** A start of its own, for the test pages. It saves nothing and never touches what is saved. */
-export type Situation = { data: AppData; loading?: boolean; failNextSave?: boolean; offline?: boolean; blocked?: boolean }
+export type Situation = {
+  data: AppData
+  scenario?: Scenario
+  loading?: boolean
+  failNextSave?: boolean
+  offline?: boolean
+  blocked?: boolean
+  /** What the bank sends once the app is open. */
+  event?: BankEvent
+}
 
 type State = {
   saved: Saved
+  /** What Home still shows while the sheet of a new expense is open. */
+  shown: AppData | null
   message: Message | null
   messageHeld: boolean
   loading: boolean
@@ -33,7 +51,8 @@ type State = {
 }
 
 type Action =
-  | { type: "saved"; saved: Saved; message?: Message | null }
+  | { type: "saved"; saved: Saved; message?: Message | null; shown?: AppData }
+  | { type: "sheetClosed" }
   | { type: "message"; message: Message | null }
   | { type: "hold"; held: boolean }
   | { type: "refreshing"; refreshing: boolean }
@@ -45,9 +64,11 @@ type Action =
 function reduce(state: State, action: Action): State {
   switch (action.type) {
     case "saved": {
-      const { saved, message } = action
-      return message === undefined ? { ...state, saved } : { ...state, saved, message, messageHeld: false }
+      const { saved, message, shown = state.shown } = action
+      return { ...state, saved, shown, ...(message === undefined ? {} : { message, messageHeld: false }) }
     }
+    case "sheetClosed":
+      return { ...state, shown: null }
     case "message":
       return { ...state, message: action.message, messageHeld: false }
     case "hold":
@@ -84,6 +105,7 @@ function useStore(situation?: Situation) {
       : load()
     return {
       saved,
+      shown: null,
       message: null,
       messageHeld: false,
       loading: situation?.loading ?? false,
@@ -101,14 +123,14 @@ function useStore(situation?: Situation) {
   const undoing = useRef<Undo | null>(null)
 
   /** False when the browser refused: nothing has changed, and what was typed is still there. */
-  const keep = useCallback((next: Saved, message?: Message | null): boolean => {
+  const keep = useCallback((next: Saved, message?: Message | null, shown?: AppData): boolean => {
     if (failNext.current) {
       failNext.current = false
       return false
     }
     if (canSave.current && !save(next)) return false
     current.current = next
-    dispatch({ type: "saved", saved: next, ...(message === undefined ? {} : { message }) })
+    dispatch({ type: "saved", saved: next, ...(message === undefined ? {} : { message }), ...(shown ? { shown } : {}) })
     return true
   }, [])
 
@@ -162,7 +184,78 @@ function useStore(situation?: Situation) {
       if (!keep({ ...current.current, data: apply(before) }, { text, undo: true })) {
         return say({ text: messages.notSaved, retry: () => attempt(apply, text) })
       }
-      undoing.current = { id: "", label: text, before: { incomes: before.incomes } }
+      undoing.current = { id: "", label: text, before: { incomes: before.incomes, fixedCosts: before.fixedCosts } }
+    },
+    [keep, say],
+  )
+
+  /** Saved straight away, so it can be selected. Null when the browser refused. */
+  const addCategory = useCallback(
+    (name: string): string | null => {
+      const { data, id } = createCategory(current.current.data, name)
+      return keep({ ...current.current, data }) ? id : null
+    },
+    [keep],
+  )
+
+  // ---------- The bank ----------
+
+  /** Takes in what the bank sends. Returns the expense to open in a sheet, if there is one. */
+  const receive = useCallback(
+    (event: BankEvent): string | null => {
+      const { data, lastChange, simulated } = current.current
+      const result = fromBank(data, event, knownShops)
+      // An Undo from before this must not take the new expense away.
+      const updated = (undo: Undo | null): Undo | null =>
+        undo?.before.expenses
+          ? { ...undo, before: { ...undo.before, expenses: fromBank({ ...data, ...undo.before }, event, knownShops).data.expenses } }
+          : undo
+      const toCheck = result.arrivals.filter(({ expense }) => !expense.checked)
+      const [first] = result.arrivals
+      const one = result.arrivals.length === 1 && first ? first : null
+      const sheet = one && toCheck.length === 1 ? one.expense.id : null
+      const saved: Saved = {
+        ...current.current,
+        data: result.data,
+        lastChange: updated(lastChange),
+        simulated: event.type === "arrives" && event.simulated ? simulated + 1 : simulated,
+      }
+      const message = result.message
+        ? { text: result.message }
+        : toCheck.length > 1
+          ? { text: messages.newToCheck(toCheck.length), choices: [{ label: "Check them", to: "/spending/review" }] }
+          : one && !sheet
+            ? messageFor(one, result.data)
+            : null
+      if (!keep(saved, message, sheet ? data : undefined)) {
+        say({ text: messages.notSaved })
+        return null
+      }
+      undoing.current = updated(undoing.current)
+      return sheet
+    },
+    [keep, say],
+  )
+
+  /** What to say about an expense that needs no checking: a transfer or a planned cost. */
+  const messageFor = ({ expense, question }: Arrival, data: AppData): Message | null => {
+    if (question?.type === "fixedCostChanged") {
+      const { cost, text } = question
+      const amount = format(expense.paid.cents, expense.paid.currency)
+      const update = () =>
+        setData((latest) => updateFixedCost(latest, cost.id, expense), messages.fixedCostUpdated(cost.name, amount))
+      return { text, choices: [{ label: "Use it from now on", onChoose: update }, { label: "Just this month" }] }
+    }
+    return expense.kind === "transfer" ? { text: messageAfter(data, expense, today()).text } : null
+  }
+
+  const sheetClosed = useCallback(() => dispatch({ type: "sheetClosed" }), [])
+
+  /** Back to the starting data (UC-40). Hidden amounts stay hidden. */
+  const reset = useCallback(
+    function attempt() {
+      if (keep({ ...startingPoint(), hidden: current.current.hidden }, null)) undoing.current = null
+      else say({ text: messages.notSaved, retry: attempt })
     },
     [keep, say],
   )
@@ -231,7 +324,7 @@ function useStore(situation?: Situation) {
 
   const { message, messageHeld } = state
   useEffect(() => {
-    if (!message || messageHeld) return
+    if (!message || messageHeld || message.choices) return
     const timer = setTimeout(() => dispatch({ type: "message", message: null }), MESSAGE_MS)
     return () => clearTimeout(timer)
   }, [message, messageHeld])
@@ -239,6 +332,11 @@ function useStore(situation?: Situation) {
   return useMemo(
     () => ({
       data: state.saved.data,
+      shown: state.shown ?? state.saved.data,
+      simulated: state.saved.simulated,
+      scenario: situation?.scenario ?? null,
+      separate,
+      firstEvent: situation?.event,
       hidden: state.saved.hidden,
       lastChange: state.saved.lastChange,
       message: state.message,
@@ -251,6 +349,10 @@ function useStore(situation?: Situation) {
       changeOrSay,
       undo,
       setData,
+      addCategory,
+      receive,
+      reset,
+      sheetClosed,
       toggleHidden,
       refresh,
       closeMessage: () => dispatch({ type: "message", message: null }),
@@ -259,7 +361,7 @@ function useStore(situation?: Situation) {
       useSavedData: () => dispatch({ type: "loaded" }),
       storageRead: () => dispatch({ type: "storageRead" }),
     }),
-    [state, change, changeOrSay, undo, setData, toggleHidden, refresh],
+    [state, situation, separate, change, changeOrSay, undo, setData, addCategory, receive, reset, toggleHidden, refresh],
   )
 }
 

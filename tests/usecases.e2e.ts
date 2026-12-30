@@ -66,9 +66,8 @@ test.describe("Home", () => {
     await expect(message(page)).toContainText("You're offline.")
   })
 
-  test("the three to check open in Spending", async ({ page }) => {
-    await open(page, "/")
-    await page.getByRole("link", { name: "3 expenses to check" }).click()
+  test("the filter To check still lists all three", async ({ page }) => {
+    await open(page, "/spending?year=all&month=all&check=1")
     await expect(page.locator(".spending .row")).toHaveCount(3)
     await expect(page.getByText("3 expenses in all years · €160.00 in total")).toBeVisible()
     await expect(page.getByLabel("Month")).toHaveValue("")
@@ -560,7 +559,7 @@ test.describe("App and device", () => {
   test("no buttons for later phases", async ({ page }) => {
     for (const path of ["/", "/spending", KITCHEN, "/coming-up", "/?situation=empty", "/coming-up?situation=empty"]) {
       await open(page, path)
-      for (const name of ["Settings", "Budget", "Add expense", "Try a purchase", "Add income", "Add a fixed cost", "Mark as installment"]) {
+      for (const name of ["Settings", "Budget", "First use", "Move from another category", "Paying in installments?", "Try a purchase", "Add income", "Add a fixed cost", "Mark as installment"]) {
         await expect(page.getByRole("button", { name })).toHaveCount(0)
         await expect(page.getByRole("link", { name })).toHaveCount(0)
       }

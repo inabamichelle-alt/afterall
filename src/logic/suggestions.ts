@@ -1,6 +1,6 @@
 import { messages } from "../content/messages"
 import { categoryOf } from "./budget"
-import { normalize, sameName } from "./names"
+import { isNamed, normalize, sameName } from "./names"
 import type { AppData, Category, Expense, LearnedRule, Suggestion } from "./types"
 
 // Simulated AI (SDD section 9): simple rules in the browser. No AI calls.
@@ -68,13 +68,15 @@ export function chooseCategory(data: AppData, expenseId: string, categoryId: str
   if (!expense) return data
   return {
     ...data,
-    learned: learn(data.learned, expense.merchant, categoryId),
+    // Without a shop there is nothing to remember.
+    learned: isNamed(expense) ? learn(data.learned, expense.merchant, categoryId) : data.learned,
     expenses: data.expenses.map((e) => (e.id === expenseId ? { ...e, categoryId, checked: true } : e)),
   }
 }
 
 /** Earlier expenses from the same shop that sit in another category. Split ones are left alone. */
 export function earlierElsewhere(data: AppData, expense: Expense, categoryId: string): Expense[] {
+  if (!isNamed(expense)) return []
   return data.expenses.filter(
     (e) =>
       e.id !== expense.id &&

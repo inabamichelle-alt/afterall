@@ -211,6 +211,12 @@ h3 {
   background: var(--surface);
 }
 
+/* Beside a title, so both fit on one line. */
+.button-beside {
+  padding-inline: var(--space-16);
+  font-size: var(--text-s);
+}
+
 .button-text {
   padding-inline: var(--space-8);
   color: var(--primary);
@@ -276,14 +282,124 @@ h3 {
   }
 }
 
+/* ---------- The app, with the Demo controls above or beside it ---------- */
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.demo-bar {
+  flex: none;
+  padding-top: env(safe-area-inset-top);
+  background: var(--demo);
+  color: var(--on-demo);
+}
+
+.demo-bar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 var(--space-16);
+  border: 0;
+  background: transparent;
+  font-weight: var(--weight-strong);
+}
+
+.demo-bar button:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--space-4);
+}
+
+.demo-bar button:focus-visible {
+  outline-color: var(--on-demo);
+  outline-offset: calc(-1 * var(--space-4));
+}
+
+.demo-arrow {
+  rotate: 180deg;
+}
+
+.demo-panel {
+  align-self: center;
+  max-width: var(--panel-width);
+  max-height: 100%;
+  overflow: auto;
+  margin-inline: var(--space-32) var(--space-24);
+  padding: var(--space-24);
+  border: var(--thin) solid var(--border);
+  border-radius: var(--corner);
+  background: var(--surface);
+  --quiet: var(--bg);
+}
+
+.demo-panel > h2 {
+  margin-bottom: var(--space-8);
+}
+
+.demo-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-24);
+}
+
+.demo-part {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+.demo-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-16);
+}
+
+/* The words line up with the edge, the tap area sticks out. */
+.demo-jumps .button {
+  max-width: none;
+}
+
+.demo-jumps .button,
+.demo-controls > .button-text {
+  margin-inline-start: calc(-1 * var(--space-8));
+}
+
+/* The app stays in the middle, and the panel sits to its right. */
+@media (min-width: 72rem) {
+  .stage:not([data-embedded]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--app-width) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .stage:not([data-embedded]) > .app {
+    grid-column: 2;
+    height: 100%;
+  }
+}
+
+/* In a frame, the app and its sheets fill it. */
+.stage[data-embedded] > .app,
+.stage[data-embedded] .sheet {
+  max-width: none;
+}
+
 /* ---------- The app and its screens ---------- */
 
 .app {
   display: flex;
+  flex: 1;
   flex-direction: column;
   width: 100%;
   max-width: var(--app-width);
-  height: 100dvh;
+  min-height: 0;
   margin-inline: auto;
   background: var(--bg);
   container: app / inline-size;
@@ -310,7 +426,16 @@ h3 {
   align-items: center;
   gap: var(--space-8);
   min-height: var(--row);
-  padding: max(var(--space-8), env(safe-area-inset-top)) var(--space-12) var(--space-8) var(--space-24);
+  padding: var(--space-8) var(--space-12) var(--space-8) var(--space-24);
+}
+
+.top-wraps {
+  flex-wrap: wrap;
+  padding-inline-end: var(--space-24);
+}
+
+.top-wraps h1 {
+  flex-basis: var(--words-min);
 }
 
 .top h1 {
@@ -370,8 +495,22 @@ h3 {
   gap: var(--space-12);
 }
 
-.group > h2 {
+.group > h2,
+.group-top {
   margin-bottom: var(--space-8);
+}
+
+.group-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-16);
+}
+
+.count {
+  color: var(--muted);
+  font-weight: var(--weight-normal);
 }
 
 /* ---------- Bars ---------- */
@@ -722,6 +861,12 @@ h3 {
   border-radius: var(--corner);
   background: var(--surface);
   --quiet: var(--bg);
+}
+
+/* While checking several, the next one is already there: the message never covers its buttons. */
+.app:has(.review) .message-bar {
+  position: static;
+  margin: var(--space-8);
 }
 
 .message-actions {
@@ -1099,6 +1244,44 @@ h3 {
   text-align: center;
 }
 
+/* ---------- Sorting an expense, in a sheet or on its own page ---------- */
+
+.sorting-question {
+  font-size: var(--text-m);
+  font-weight: var(--weight-strong);
+  line-height: var(--line-m);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.sorting-answers {
+  justify-content: center;
+}
+
+.sorting-name {
+  align-self: center;
+  margin-block: calc(-1 * var(--space-16));
+}
+
+.picker-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-16);
+  margin-top: var(--space-8);
+}
+
+.converted {
+  text-align: center;
+}
+
+.converted-amount {
+  font-size: var(--text-m);
+  font-weight: var(--weight-strong);
+  line-height: var(--line-m);
+}
+
+.sorting,
 .sheet form {
   display: flex;
   flex-direction: column;
@@ -1141,6 +1324,14 @@ h3 {
   border-top: var(--thin) solid var(--bg);
 }
 
+.review .below {
+  padding-top: var(--space-8);
+}
+
+.review .sheet-facts + .categories {
+  border-color: var(--border);
+}
+
 .categories legend:not(.spoken) {
   float: inline-start;
   width: 100%;
@@ -1150,16 +1341,17 @@ h3 {
   clear: both;
 }
 
+.reason,
+.sheet-shop {
+  text-wrap: balance;
+}
+
 .reason {
   margin-bottom: var(--space-12);
 }
 
 .categories legend + .chips {
   padding-top: var(--space-12);
-}
-
-.categories > .button {
-  margin-top: var(--space-8);
 }
 
 .sheet-end {

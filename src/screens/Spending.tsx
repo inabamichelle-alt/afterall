@@ -5,6 +5,7 @@ import { Button, EmptyState, LoadingRows } from "../components/controls"
 import { SearchField, SelectField } from "../components/fields"
 import { AppNotices } from "../components/notices"
 import { ExpenseRow } from "../components/rows"
+import { useSheet } from "../components/sheets"
 import { today } from "../config/demo"
 import { messages } from "../content/messages"
 import { spentText } from "../logic/budget"
@@ -14,6 +15,8 @@ import {
   allSpending, countedCents, emptyText, findSpending, foundOutside, groupByDay, noFilters, periodName, yearsIn, type Filters,
 } from "../logic/spending"
 import { useApp } from "../state/store"
+import { AddSheet } from "./ExpenseSheets"
+import { AddButton } from "./Home"
 import { useTitle } from "./Shell"
 
 const thisYear = () => today().slice(0, 4)
@@ -74,6 +77,8 @@ function useFilters() {
 export function Spending() {
   const { data, loading } = useApp()
   useTitle("Spending")
+  const { sheet, open, close } = useSheet<"add">()
+  const add = () => open("add")
   const { filters: asked, set } = useFilters()
   const years = yearsIn(data, today())
   // An old address can name a year without expenses.
@@ -89,15 +94,18 @@ export function Spending() {
 
   return (
     <main className="screen spending" aria-busy={loading}>
-      <header className="top">
+      <header className="top top-wraps">
         <h1 tabIndex={-1}>Spending</h1>
+        {!loading && !nothing && <AddButton onClick={add} />}
       </header>
 
       <div className="below">
         <AppNotices />
 
         {!loading && nothing ? (
-          <EmptyState text={messages.noSpending} />
+          <EmptyState text={messages.noSpending}>
+            <AddButton onClick={add} />
+          </EmptyState>
         ) : (
           <div className="filters">
             <SearchField
@@ -218,6 +226,8 @@ export function Spending() {
             </section>
           ))}
       </div>
+
+      {sheet === "add" && <AddSheet onClose={close} />}
     </main>
   )
 }

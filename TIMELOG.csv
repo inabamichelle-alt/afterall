@@ -29,3 +29,6 @@ date,start,stop,minutes,phase,kind,estimated,note
 2026-12-29,19:42:25,19:46:30,4,3,fix,,Demo data: expenses for every month from 2018 to 2026
 2026-12-29,19:54:53,19:54:53,0,6,idea,,Budget screen: summary at the top
 2026-12-29,19:56:43,19:57:48,1,3,fix,,Home: Goals and Spent so far
+2026-12-30,11:19:16,11:20:40,1,4,build,,"Phase 4: read the SDD and the code, wrote the plan"
+2026-12-30,11:24:58,11:39:13,14,4,build,,"Phase 4: new expense, adding by hand, checking several, new categories, Demo controls"
+2026-12-30,11:50:24,11:50:24,0,6,spec,,"Edit categories: link while sorting, and choosing an icon"

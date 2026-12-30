@@ -1,10 +1,10 @@
 import { test, type Page } from "@playwright/test"
 
-// The screens of Phase 3, at the size of a phone and twice as sharp. Run with SHOTS=1.
+// The screens at the size of a phone and twice as sharp. Run with SHOTS=1.
 test.skip(!process.env.SHOTS, "only when asked")
 test.use({ deviceScaleFactor: 2 })
 
-const folder = process.env.SHOTS_DIR ?? "screenshots/phase-3"
+const folder = process.env.SHOTS_DIR ?? "screenshots/phase-4"
 
 async function shoot(page: Page, name: string, full = false) {
   await page.evaluate(() => document.fonts.ready)
@@ -46,7 +46,23 @@ const screens: [name: string, path: string, buttons?: string[], full?: boolean][
   ["sheet-split", "/spending/2027-03-18?situation=today", ["Split into categories"]],
   ["sheet-edit", "/spending/2027-03-21?situation=today", ["Edit expense"]],
   ["message-deleted", "/spending/2027-03-21?situation=today", ["Delete expense"]],
-  ["new-expense", "/dev/components", ["Open New expense"]],
+  ["new-expense", "/", ["Demo", "Simulate a purchase"]],
+  ["new-expense-two-currencies", "/dev/components", ["Open New expense"]],
+  ["new-expense-duplicate", "/?situation=duplicate"],
+  ["new-expense-by-hand-before", "/?situation=added-by-hand"],
+  ["new-expense-withdrawal", "/?situation=withdrawal"],
+  ["new-expense-unreadable", "/?situation=unreadable"],
+  ["new-expense-long", "/?situation=long-arrives"],
+  ["create-category", "/spending/2027-03-24?situation=today", ["Check category", "Create new category"]],
+  ["change-name", "/?situation=unreadable", ["Change name"]],
+  ["add-expense", "/?situation=today", ["Add expense"]],
+  ["review", "/spending/review?situation=today"],
+  ["eight-at-once", "/?situation=eight"],
+  ["fixed-cost-changed", "/?situation=cost-changed"],
+  ["demo", "/", ["Demo"]],
+  ["demo-scenario", "/?scenario=over-budget", ["Demo"]],
+  ["demo-reset", "/", ["Demo", "Reset the demo"]],
+  ["month-start", "/?scenario=month-start"],
 ]
 
 for (const [name, path, buttons = [], full] of screens) {
@@ -56,3 +72,35 @@ for (const [name, path, buttons = [], full] of screens) {
     await shoot(page, name, full)
   })
 }
+
+test("purchase 4, moved to Gifts", async ({ page }) => {
+  await page.goto("/")
+  const click = (name: string) => page.getByRole("button", { name, exact: true }).click()
+  for (let i = 0; i < 4; i++) {
+    await click("Demo")
+    await click("Simulate a purchase")
+    if (i < 3) await click("Looks right")
+  }
+  await click("Create new category")
+  await page.getByLabel("Name", { exact: true }).fill("Gifts")
+  await click("Save new category")
+  await shoot(page, "gifts-chosen")
+  await click("Save")
+  await page.waitForTimeout(600)
+  await shoot(page, "gifts-question")
+})
+
+test("checking several, with a message", async ({ page }) => {
+  await page.goto("/spending/review?situation=today")
+  await page.waitForTimeout(450)
+  await page.getByRole("button", { name: "Looks right" }).click()
+  await shoot(page, "review-message")
+})
+
+test("on a computer", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto("/")
+  await shoot(page, "computer")
+  await page.getByRole("button", { name: "Simulate a purchase" }).click()
+  await shoot(page, "computer-new-expense")
+})

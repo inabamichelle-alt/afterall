@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Eye, EyeOff, RefreshCw } from "lucide-react"
+import { ChevronDown, ChevronRight, Eye, EyeOff, Plus, RefreshCw } from "lucide-react"
 import { useId, useState } from "react"
 import { Link, useLocation } from "react-router"
 import { MainNumber, Say } from "../components/amounts"
@@ -6,6 +6,7 @@ import { Button, ButtonLink, EmptyState, IconButton, LoadingRows, Placeholder } 
 import { Swatch, TwoPartBar } from "../components/levels"
 import { AppNotices } from "../components/notices"
 import { ExpenseRow } from "../components/rows"
+import { useSheet } from "../components/sheets"
 import { now, today } from "../config/demo"
 import { messages } from "../content/messages"
 import { headline, lastMonthText, levelLeft, monthSummary, perDayText, unpaidCommitments, type MonthSummary } from "../logic/budget"
@@ -14,6 +15,7 @@ import { format } from "../logic/money"
 import { latestSpending } from "../logic/spending"
 import type { AppData } from "../logic/types"
 import { useApp } from "../state/store"
+import { AddSheet } from "./ExpenseSheets"
 import { useTitle } from "./Shell"
 
 const LATEST = 5
@@ -21,7 +23,9 @@ const LAST_MONTH_UNTIL_DAY = 3
 
 export function Home() {
   const app = useApp()
-  const { data, loading } = app
+  // While the sheet of a new expense is open, the old numbers stay. They move when it closes.
+  const { shown: data, loading } = app
+  const { sheet, open: openSheet, close } = useSheet<"add">()
   const id = useId()
   const location = useLocation()
   const [open, setOpen] = useState((location.state as { calculation?: boolean } | null)?.calculation ?? false)
@@ -118,13 +122,13 @@ export function Home() {
         )}
 
         {!loading && toCheck > 0 && (
-          <Link className="check" to="/spending?year=all&month=all&check=1">
+          <Link className="check" to="/spending/review">
             <span>{messages.toCheck(toCheck)}</span>
             <ChevronRight className="icon" aria-hidden="true" />
           </Link>
         )}
 
-        <Latest data={data} loading={loading} latest={latest} spentNothing={spentNothing} />
+        <Latest data={data} loading={loading} latest={latest} spentNothing={spentNothing} onAdd={() => openSheet("add")} />
 
         {!loading && next && (
           <p className="next">
@@ -135,6 +139,8 @@ export function Home() {
 
         {!loading && <Updated />}
       </div>
+
+      {sheet === "add" && <AddSheet onClose={close} />}
     </main>
   )
 }
@@ -222,16 +228,21 @@ function Latest({
   loading,
   latest,
   spentNothing,
+  onAdd,
 }: {
   data: AppData
   loading: boolean
   latest: ReturnType<typeof latestSpending>
   spentNothing: boolean
+  onAdd: () => void
 }) {
   const id = useId()
   return (
     <section className="group" aria-labelledby={id}>
-      <h2 id={id}>Latest spending</h2>
+      <div className="group-top">
+        <h2 id={id}>Latest spending</h2>
+        {!loading && <AddButton onClick={onAdd} />}
+      </div>
       {loading ? (
         <LoadingRows count={LATEST} />
       ) : (
@@ -254,6 +265,13 @@ function Latest({
     </section>
   )
 }
+
+export const AddButton = ({ onClick }: { onClick: () => void }) => (
+  <Button look="main" className="button-beside" onClick={onClick}>
+    <Plus className="icon" aria-hidden="true" />
+    Add expense
+  </Button>
+)
 
 function Updated() {
   const { data, refreshing, refresh } = useApp()

@@ -20,7 +20,7 @@ export const problems = (page: Page) =>
     const found: string[] = []
     const app = document.querySelector(".app")!.getBoundingClientRect()
     const open = document.querySelector("dialog[open]")
-    const root = open ?? document.querySelector(".app")!
+    const root = open ?? document.querySelector(".stage")!
     for (const area of [document.documentElement, ...document.querySelectorAll<HTMLElement>(".scroller, dialog[open], .bottom-bar")]) {
       if (area.scrollWidth > area.clientWidth + 1) found.push(`${area.className || area.tagName} scrolls sideways`)
     }

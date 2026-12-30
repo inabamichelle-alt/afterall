@@ -1,4 +1,6 @@
+import { messages } from "../content/messages"
 import { sum } from "./money"
+import { sameName } from "./names"
 import { chooseCategory } from "./suggestions"
 import type { AppData, Expense, Money, Split } from "./types"
 
@@ -22,6 +24,27 @@ export const canEdit = (expense: Expense) => expense.source === "manual"
 
 export function setNote(data: AppData, id: string, note: string): AppData {
   return change(data, id, ({ note: _before, ...rest }) => (note.trim() ? { ...rest, note: note.trim() } : rest))
+}
+
+/** Only names from the bank. An expense added by hand has its own Edit. */
+export const canRename = (expense: Expense) => expense.source === "bank" && canSort(expense)
+
+/** For good: every expense from this shop, and the next ones (EC-26). An empty name brings the bank's name back. */
+export function renameShop(data: AppData, id: string, name: string): AppData {
+  const shop = data.expenses.find((e) => e.id === id)
+  if (!shop) return data
+  const alias = name.trim()
+  return {
+    ...data,
+    expenses: data.expenses.map((e) => {
+      if (e.source !== "bank" || !sameName(e.merchant, shop.merchant)) return e
+      const { merchantAlias: _before, ...rest } = e
+      const renamed: Expense = alias && alias !== e.merchant ? { ...rest, merchantAlias: alias } : rest
+      if (!e.suggestion) return renamed
+      const reason = e.suggestion.reason.replace(nameOf(e), () => nameOf(renamed))
+      return { ...renamed, suggestion: { ...e.suggestion, reason } }
+    }),
+  }
 }
 
 export const setInBudget = (data: AppData, id: string, inBudget: boolean): AppData =>
@@ -74,4 +97,34 @@ export function editExpense(data: AppData, id: string, edit: Edit): AppData {
   })
   next = setNote(next, id, edit.note)
   return categoryId && categoryId !== before.categoryId ? chooseCategory(next, id, categoryId) : next
+}
+
+/** An expense added by hand (UC-09). Without a category it waits under "To check". */
+export function addByHand(data: AppData, id: string, edit: Edit): AppData {
+  const { merchant, paid, date, accountId, categoryId, note } = edit
+  const added: Expense = {
+    id,
+    merchant: merchant || messages.byHand,
+    paid,
+    rate: data.rate,
+    date,
+    accountId,
+    source: "manual",
+    status: "settled",
+    kind: "everyday",
+    categoryId: null,
+    checked: false,
+    inBudget: true,
+    ...(note.trim() ? { note: note.trim() } : {}),
+  }
+  const next = { ...data, expenses: [...data.expenses, added] }
+  return categoryId ? chooseCategory(next, id, categoryId) : next
+}
+
+/** The first number that is free. */
+export function newId(data: AppData): string {
+  const used = new Set(data.expenses.map((e) => e.id))
+  let number = 1
+  while (used.has(`hand-${number}`)) number++
+  return `hand-${number}`
 }

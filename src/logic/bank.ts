@@ -1,6 +1,6 @@
 import { messages } from "../content/messages"
 import { categoryOf } from "./budget"
-import { addMonths, dateIn, daysBetween, isActiveIn, monthOf } from "./dates"
+import { addMonths, dateIn, dayAndMonth, daysBetween, isActiveIn, monthOf } from "./dates"
 import { format, sum } from "./money"
 import { sameName } from "./names"
 import { suggest, type KnownShop } from "./suggestions"
@@ -164,8 +164,15 @@ export type Arrival = {
     | null
 }
 
+/** A shop that was renamed keeps its new name for good. */
+const withName = (data: AppData, incoming: Expense): Expense => {
+  const alias = data.expenses.find((e) => e.merchantAlias && sameName(e.merchant, incoming.merchant))?.merchantAlias
+  return alias ? { ...incoming, merchantAlias: alias } : incoming
+}
+
 /** Adds an expense from the bank. It counts at once, under the suggested category. */
-export function arrive(data: AppData, incoming: Expense, knownShops: KnownShop[] = []): Arrival {
+export function arrive(data: AppData, arriving: Expense, knownShops: KnownShop[] = []): Arrival {
+  const incoming = withName(data, arriving)
   const add = (expense: Expense, question: Arrival["question"] = null): Arrival => ({
     data: { ...data, expenses: [...data.expenses, expense] },
     expense,
@@ -217,6 +224,53 @@ export function arrive(data: AppData, incoming: Expense, knownShops: KnownShop[]
   }
   const match = findAddedByHand(data, incoming)
   return add(expense, match ? { type: "addedByHand", match } : null)
+}
+
+export type Question =
+  | { type: "duplicate"; text: string }
+  | { type: "addedByHand"; match: Expense; text: string }
+  | { type: "withdrawal"; text: string }
+
+/** What is still to answer about an expense, also when it was left for later. */
+export function questionFor(data: AppData, expense: Expense): Question | null {
+  if (expense.checked || expense.source !== "bank") return null
+  if (expense.kind === "withdrawal") return { type: "withdrawal", text: messages.cashWithdrawal }
+  const place = data.expenses.findIndex((e) => e.id === expense.id)
+  // Only the later one of the two asks.
+  const earlier = findDuplicate(data.expenses.slice(0, Math.max(0, place)), expense)
+  if (earlier) {
+    return { type: "duplicate", text: messages.possibleDuplicate(format(earlier.paid.cents, earlier.paid.currency)) }
+  }
+  const match = findAddedByHand(data, expense)
+  if (!match) return null
+  const text = messages.sameAsByHand(format(match.paid.cents, match.paid.currency), dayAndMonth(match.date))
+  return { type: "addedByHand", match, text }
+}
+
+/** Everything a bank can send. */
+export type BankEvent =
+  | { type: "arrives"; expenses: Expense[]; simulated?: boolean }
+  | { type: "settles"; id: string; cents: number }
+  | { type: "released"; id: string }
+
+export type Received = { data: AppData; arrivals: Arrival[]; message: string | null }
+
+export function receive(data: AppData, event: BankEvent, knownShops: KnownShop[] = []): Received {
+  if (event.type === "released") return { ...release(data, event.id), arrivals: [] }
+  if (event.type === "settles") {
+    const pending = data.expenses.find((e) => e.id === event.id && e.status === "pending")
+    if (!pending) return { data, arrivals: [], message: null }
+    const { expense, message } = settle(pending, event.cents)
+    return { data: { ...data, expenses: data.expenses.map((e) => (e === pending ? expense : e)) }, arrivals: [], message }
+  }
+  const arrivals: Arrival[] = []
+  let next = data
+  for (const expense of event.expenses) {
+    const arrival = arrive(next, expense, knownShops)
+    arrivals.push(arrival)
+    next = arrival.data
+  }
+  return { data: next, arrivals, message: null }
 }
 
 export const removeExpense = (data: AppData, id: string): AppData => ({

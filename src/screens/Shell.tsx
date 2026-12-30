@@ -3,8 +3,12 @@ import { Outlet, useLocation, useNavigationType } from "react-router"
 import { AmountsHidden } from "../components/amounts"
 import { BottomBar } from "../components/BottomBar"
 import { AppMessage } from "../components/notices"
+import { embedded } from "../config/address"
 import { brand } from "../config/brand"
+import { useSheet } from "../components/sheets"
 import { useApp } from "../state/store"
+import { DemoBar, DemoPanel, DemoSheet, useFirstEvent, useWide } from "./Demo"
+import { ArrivalSheet } from "./Sorting"
 
 /** Where each page in the history was scrolled to. */
 const places = new Map<string, number>()
@@ -16,6 +20,19 @@ export function Shell() {
   const wentBack = useNavigationType() === "POP"
   const scroller = useRef<HTMLDivElement>(null)
   const before = useRef({ pathname, key })
+  const wide = useWide()
+  const { sheet, about, close } = useSheet<"arrival" | "demo">()
+  const arriving = sheet === "arrival" ? app.data.expenses.find((e) => e.id === about) : undefined
+  useFirstEvent(app.firstEvent)
+
+  // The number on Home moves once the sheet of a new expense has closed.
+  const { sheetClosed } = app
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    const isOpen = sheet === "arrival"
+    if (wasOpen.current && !isOpen) sheetClosed()
+    wasOpen.current = isOpen
+  }, [sheet, sheetClosed])
 
   useLayoutEffect(() => {
     const box = scroller.current
@@ -36,18 +53,24 @@ export function Shell() {
 
   return (
     <AmountsHidden value={app.hidden}>
-      <div className="app">
-        <div
-          className="scroller"
-          ref={scroller}
-          onScroll={(event) => places.set(before.current.key, event.currentTarget.scrollTop)}
-        >
-          <Outlet />
+      <div className="stage" data-embedded={embedded || undefined}>
+        {!wide && <DemoBar />}
+        <div className="app">
+          <div
+            className="scroller"
+            ref={scroller}
+            onScroll={(event) => places.set(before.current.key, event.currentTarget.scrollTop)}
+          >
+            <Outlet />
+          </div>
+          <div className="dock">
+            <AppMessage />
+            <BottomBar />
+          </div>
         </div>
-        <div className="dock">
-          <AppMessage />
-          <BottomBar />
-        </div>
+        {wide && <DemoPanel />}
+        {sheet === "demo" && <DemoSheet onClose={close} />}
+        {arriving && <ArrivalSheet key={arriving.id} expense={arriving} onClose={close} loading={app.loading} />}
       </div>
     </AmountsHidden>
   )

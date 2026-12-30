@@ -41,6 +41,10 @@
   --error: #b3261e;
   --error-bg: #fdecea;
 
+  /* The Demo controls, clearly separate from the app. */
+  --demo: var(--ink);
+  --on-demo: #ffffff;
+
   /* The two parts of every bar. */
   --bar-left: var(--primary);
   --bar-used: var(--accent);
@@ -69,6 +73,7 @@
   --behind-sheet: rgb(18 24 32 / 0.32);
 
   --app-width: 430px;
+  --panel-width: 19rem;
   --bar-height: 24px;
   --line-height: 12px;
   --swatch: 16px;

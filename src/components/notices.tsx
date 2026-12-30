@@ -85,14 +85,16 @@ export function MessageBar({
   onClose,
   onUndo,
   onSeeWhatChanged,
+  onChoose,
 }: {
   message: Message | null
   onHold: (held: boolean) => void
   onClose: () => void
   onUndo: () => void
   onSeeWhatChanged: () => void
+  onChoose: (choice: NonNullable<Message["choices"]>[number]) => void
 }) {
-  const actions = message && (message.undo || message.seeWhatChanged || message.retry)
+  const actions = message && (message.undo || message.seeWhatChanged || message.retry || message.choices)
   return (
     <div
       className={message ? "message-bar" : "spoken"}
@@ -112,6 +114,11 @@ export function MessageBar({
       {message && <IconButton icon={X} label="Close message" onClick={onClose} />}
       {actions && (
         <div className="message-actions">
+          {message.choices?.map((choice) => (
+            <Button look="text" key={choice.label} onClick={() => onChoose(choice)}>
+              {choice.label}
+            </Button>
+          ))}
           {message.undo && (
             <Button look="text" onClick={onUndo}>
               Undo
@@ -146,6 +153,11 @@ export function AppMessage() {
       onSeeWhatChanged={() => {
         app.closeMessage()
         void navigate("/", { state: { calculation: true } })
+      }}
+      onChoose={({ onChoose, to }) => {
+        app.closeMessage()
+        onChoose?.()
+        if (to) void navigate(to)
       }}
     />
   )

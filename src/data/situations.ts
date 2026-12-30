@@ -1,7 +1,9 @@
-import { DEMO_RATE } from "../config/demo"
+import type { BankEvent } from "../logic/bank"
 import type { AppData, Expense } from "../logic/types"
 import type { Situation } from "../state/store"
+import { purchases } from "./purchases"
 import { sampleData } from "./sample"
+import { bank, nothing, overBudget, spent, withSpending } from "./scenarios"
 
 // SAMPLE DATA for /dev/situations, which is left out of the live build.
 
@@ -12,53 +14,12 @@ const LONG_COST = "Electricity, heating and hot water for the whole building"
 const LONG_NOTE = "A long note about what this was, who was there, why it cost more than usual and what to do differently next time"
 const VERY_LARGE = 1_234_567_89
 
-const spent = (id: string, merchant: string, cents: number, more: Partial<Expense> = {}): Expense => ({
-  id,
-  merchant,
-  paid: { cents, currency: "EUR" },
-  rate: DEMO_RATE,
-  date: "2027-03-18",
-  accountId: "ostrel",
-  source: "bank",
-  status: "settled",
-  kind: "everyday",
-  categoryId: "home",
-  checked: true,
-  inBudget: true,
-  ...more,
-})
-
-const withSpending = (...expenses: Expense[]): AppData => {
-  const data = sampleData()
-  return { ...data, expenses: [...data.expenses, ...expenses] }
-}
-
-const nothing = (): AppData => ({
-  ...sampleData(),
-  incomes: [],
-  fixedCosts: [],
-  installments: [],
-  goals: [],
-  goalDeposits: [],
-  caps: [],
-  expenses: [],
-  learned: [],
-})
-
 const withoutFreelance = (late: boolean): AppData => {
   const data = sampleData()
   return {
     ...data,
     expenses: data.expenses.filter((e) => e.id !== "2027-03-freelance"),
     incomes: data.incomes.map((i) => (i.id === "freelance" && !late ? { ...i, day: 25 } : i)),
-  }
-}
-
-const bank = (status: "offline" | "expired"): AppData => {
-  const data = sampleData()
-  return {
-    ...data,
-    accounts: data.accounts.map((a) => (a.id === "ostrel" ? { ...a, status, updatedAt: "2027-03-17T18:05" } : a)),
   }
 }
 
@@ -81,6 +42,16 @@ const long = (): AppData => {
   }
 }
 
+// ---------- What a bank can send (EC-20 to 30) ----------
+
+const HOLD = spent("hold", "Fig & Ferry", 38_40, { status: "pending", categoryId: "eating-out" })
+const arrives = (...expenses: Expense[]): BankEvent => ({ type: "arrives", expenses })
+const incoming = (merchant: string, cents: number, more: Partial<Expense> = {}) =>
+  spent("incoming", merchant, cents, { categoryId: null, checked: false, ...more })
+const byHand = spent("by-hand", "Dinner", 38_40, {
+  source: "manual", categoryId: "fun", date: "2027-03-16", note: "With Sam",
+})
+
 export const situations = {
   today: { label: "As today", make: () => ({ data: sampleData() }) },
   loading: { label: "Loading", make: () => ({ data: sampleData(), loading: true }) },
@@ -91,13 +62,25 @@ export const situations = {
   offline: { label: "No internet", make: () => ({ data: sampleData(), offline: true }) },
   "storage-blocked": { label: "Storage blocked", make: () => ({ data: sampleData(), blocked: true }) },
   "saving-fails": { label: "The next save fails", make: () => ({ data: sampleData(), failNextSave: true }) },
-  over: { label: "Over budget", make: () => ({ data: withSpending(spent("over", "Brindlewick Homeware", 740_00)) }) },
+  over: { label: "Over budget", make: () => ({ data: overBudget() }) },
   zero: { label: "Exactly nothing left", make: () => ({ data: withSpending(spent("zero", "Brindlewick Homeware", 700_00)) }) },
   "income-expected": { label: "Income still expected", make: () => ({ data: withoutFreelance(false) }) },
   "income-late": { label: "Income is late", make: () => ({ data: withoutFreelance(true) }) },
   "plans-too-high": { label: "Plans higher than income", make: () => ({ data: salary(sampleData(), -2_300_00) }) },
   refund: { label: "A refund", make: () => ({ data: withSpending(spent("refund", "Tarn & Tassel", 102_00, { kind: "refund", categoryId: "shopping" })) }) },
   long: { label: "Long names and large amounts", make: () => ({ data: long() }) },
+  "hold-settles": { label: "A pending payment changes (EC-20)", make: () => ({ data: withSpending(HOLD), event: { type: "settles", id: HOLD.id, cents: 42_00 } }) },
+  "hold-released": { label: "A pending payment is released (EC-21)", make: () => ({ data: withSpending(HOLD), event: { type: "released", id: HOLD.id } }) },
+  duplicate: { label: "A possible duplicate (EC-22)", make: () => ({ data: withSpending(HOLD), event: arrives(incoming("Fig & Ferry", 38_40)) }) },
+  "added-by-hand": { label: "Added by hand before (EC-23)", make: () => ({ data: withSpending(byHand), event: arrives(incoming("Fig & Ferry", 38_40)) }) },
+  transfer: { label: "Between own accounts (EC-24)", make: () => ({ data: sampleData(), event: arrives(incoming("Quillmere", 200_00)) }) },
+  withdrawal: { label: "A cash withdrawal (EC-25)", make: () => ({ data: sampleData(), event: arrives(incoming("Cash machine", 60_00, { kind: "withdrawal" })) }) },
+  unreadable: { label: "A name nobody knows (EC-26)", make: () => ({ data: sampleData(), event: arrives(incoming("TRX 90182", 11_00)) }) },
+  "long-arrives": { label: "A long name arrives (EC-27)", make: () => ({ data: long(), event: arrives(incoming(LONG_SHOP, VERY_LARGE - 300_000_00, { paid: { cents: 999_999_99, currency: "USD" } })) }) },
+  eight: { label: "8 expenses at once (EC-28)", make: () => ({ data: sampleData(), event: arrives(...purchases) }) },
+  "last-month": { label: "From last month (EC-29)", make: () => ({ data: sampleData(), event: arrives(incoming("Marlow Market", 12_00, { date: "2027-02-27" })) }) },
+  "cost-changed": { label: "A fixed cost changes (EC-30)", make: () => ({ data: sampleData(), event: arrives(incoming("Electricity", 71_00)) }) },
+  "arrival-fails": { label: "One more to check, and saving fails", make: () => ({ data: withSpending(incoming("Fig & Ferry", 38_40, { categoryId: "eating-out" })), failNextSave: true }) },
 } satisfies Record<string, { label: string; make: () => Situation }>
 
 export type SituationName = keyof typeof situations

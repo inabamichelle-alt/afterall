@@ -1,0 +1,211 @@
+import { Pencil } from "lucide-react"
+import { useState } from "react"
+import { createPortal } from "react-dom"
+import { Say } from "../components/amounts"
+import { CategoryPicker } from "../components/categories"
+import { Button, Placeholder } from "../components/controls"
+import { TextField } from "../components/fields"
+import { ErrorNotice } from "../components/notices"
+import { ConfirmDialog, Sheet } from "../components/sheets"
+import { messages } from "../content/messages"
+import { answerWithdrawal, joinExpenses, questionFor, removeExpense } from "../logic/bank"
+import { categoryOf } from "../logic/budget"
+import { canRename, nameOf, setNote } from "../logic/changes"
+import { dayAndMonth } from "../logic/dates"
+import { centsIn, format } from "../logic/money"
+import { isUnreadable } from "../logic/names"
+import { chooseCategory } from "../logic/suggestions"
+import type { AppData, Expense } from "../logic/types"
+import { NameSheet, SheetEnd, sortWords, submit, useForm, whereTheyStand } from "./ExpenseSheets"
+
+/** A tap this soon after the last one was meant for the expense before (EC-47). */
+const TOO_SOON_MS = 400
+
+function Facts({ expense, data }: { expense: Expense; data: AppData }) {
+  const account = data.accounts.find((a) => a.id === expense.accountId)
+  const main = data.mainCurrency
+  const { paid, rate } = expense
+  return (
+    <div className="sheet-facts">
+      <p className="sheet-shop">{nameOf(expense)}</p>
+      <p className="sheet-amount">
+        <Say>{`${expense.kind === "refund" ? "+" : ""}${format(paid.cents, paid.currency)}`}</Say>
+      </p>
+      {paid.currency !== main && (
+        <p className="sheet-converted">
+          <Say>{format(centsIn(paid, main, rate), main)}</Say>
+        </p>
+      )}
+      <p className="sheet-when">{dayAndMonth(expense.date)}</p>
+      <p className="sheet-when">
+        {account?.name}
+        {account?.ending && `, ending ${account.ending}`}
+      </p>
+    </div>
+  )
+}
+
+/**
+ * Sorts one expense that is waiting to be checked: first its question, if it has one, then its category.
+ * In a sheet when it arrives, and on a page when several are checked in a row.
+ */
+export function SortForm({ expense, onDone, onPage = false }: { expense: Expense; onDone: () => void; onPage?: boolean }) {
+  // As it was when it opened: saving changes the expense while the sheet is still closing.
+  const [suggested] = useState(() => categoryOf(expense))
+  const [chosen, setChosen] = useState(suggested)
+  const [note, setText] = useState(expense.note ?? "")
+  const [problem, setProblem] = useState<string | null>(null)
+  const [naming, setNaming] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const [openedAt] = useState(() => performance.now())
+  const changed = chosen !== suggested || note.trim() !== (expense.note ?? "")
+  const { app, save, leave, failed, question: leaving } = useForm({ id: expense.id, onClose: onDone, onPage }, changed)
+  const { data } = app
+  const [asked, setAsked] = useState(() => questionFor(data, expense))
+  const [spent, setSpent] = useState(false)
+
+  const tooSoon = () => onPage && performance.now() - openedAt < TOO_SOON_MS
+  const later = () => {
+    if (tooSoon()) return
+    // In a sheet, closing asks by itself.
+    if (onPage && changed) setAsking(true)
+    else onDone()
+  }
+  const laterButton = (
+    <Button look="text" onClick={later}>
+      Leave it for later
+    </Button>
+  )
+  const facts = <Facts expense={expense} data={data} />
+
+  if (asked) {
+    const answers = {
+      duplicate: () => save(messages.removedDuplicate, (now) => removeExpense(now, expense.id), undefined, true),
+      addedByHand: () => {
+        if (asked.type !== "addedByHand") return
+        const { match } = asked
+        const kept = match.note && match.categoryId ? "note and category are" : match.note ? "note is" : match.categoryId ? "category is" : ""
+        save(messages.joined(kept), (now) => joinExpenses(now, match.id, expense.id))
+      },
+      withdrawal: () => {
+        const answer = (now: AppData): AppData => ({
+          ...now,
+          expenses: now.expenses.map((e) => (e.id === expense.id ? answerWithdrawal(e, "wallet") : e)),
+        })
+        save(messages.ownTransfer, answer, (now) => whereTheyStand(now, expense.id))
+      },
+    }
+    const words = {
+      duplicate: ["Remove this one", "Keep both"],
+      addedByHand: ["Join them", "Keep both"],
+      withdrawal: ["Still in my wallet", "Spent"],
+    }[asked.type]
+    return (
+      <div className="sorting">
+        {facts}
+        <p className="sorting-question">
+          <Say>{asked.text}</Say>
+        </p>
+        <div className="sheet-end">
+          <div role="alert">
+            {failed && (
+              <ErrorNotice>
+                <p>{messages.notSaved}</p>
+              </ErrorNotice>
+            )}
+          </div>
+          <div className="actions sorting-answers">
+            <Button onClick={() => !tooSoon() && answers[asked.type]()}>{words[0]}</Button>
+            <Button
+              onClick={() => {
+                if (tooSoon()) return
+                setSpent(asked.type === "withdrawal")
+                setAsked(null)
+              }}
+            >
+              {words[1]}
+            </Button>
+          </div>
+          {laterButton}
+        </div>
+      </div>
+    )
+  }
+
+  const confirming = chosen !== null && chosen === suggested
+  const done = () => {
+    if (tooSoon()) return
+    if (!chosen) return setProblem(messages.chooseCategory)
+    const { label, say } = sortWords(app, expense, chosen, confirming)
+    const sort = (now: AppData) => {
+      const answered = spent
+        ? { ...now, expenses: now.expenses.map((e) => (e.id === expense.id ? answerWithdrawal(e, "spent") : e)) }
+        : now
+      return setNote(chooseCategory(answered, expense.id, chosen), expense.id, note)
+    }
+    save(label, sort, say)
+  }
+  const reason = suggested && expense.suggestion?.categoryId === suggested ? expense.suggestion.reason : null
+
+  return (
+    <>
+      <form className="sorting" onSubmit={submit(done)} noValidate>
+        {facts}
+        {canRename(expense) && isUnreadable(nameOf(expense)) && (
+          <Button look="text" className="sorting-name" onClick={() => setNaming(true)}>
+            <Pencil className="icon" aria-hidden="true" />
+            Change name
+          </Button>
+        )}
+        <CategoryPicker
+          data={data}
+          first={suggested}
+          chosen={chosen}
+          reason={suggested ? reason : messages.noSuggestion}
+          onChoose={(id) => {
+            setChosen(id)
+            setProblem(null)
+          }}
+          onCreate={app.addCategory}
+        />
+        <TextField label="What was it? (optional)" value={note} onChange={(event) => setText(event.target.value)} />
+        <SheetEnd failed={failed} problem={problem} label={confirming ? "Looks right" : "Save"}>
+          {laterButton}
+        </SheetEnd>
+      </form>
+      {naming && createPortal(<NameSheet nested expense={expense} onClose={() => setNaming(false)} />, document.body)}
+      {leaving}
+      {asking && (
+        <ConfirmDialog
+          title={messages.leaveForm}
+          action="Leave without saving"
+          keep="Keep editing"
+          onKeep={() => setAsking(false)}
+          onAction={leave}
+        />
+      )}
+    </>
+  )
+}
+
+/** The sheet for an expense that arrives: the layout of version B in the chosen look. */
+export function ArrivalSheet({ expense, onClose, loading = false }: { expense: Expense; onClose: () => void; loading?: boolean }) {
+  // Kept: an answered withdrawal is no longer one while the sheet is closing.
+  const [title] = useState(
+    expense.kind === "refund" ? messages.moneyBackTitle : expense.kind === "withdrawal" ? messages.withdrawal : "New expense",
+  )
+  return (
+    <Sheet title={title} onClose={onClose}>
+      {loading ? (
+        <div className="sheet-facts" aria-busy="true">
+          <span className="spoken">{messages.loading}</span>
+          <Placeholder size="number" />
+          <Placeholder size="line" />
+          <Placeholder size="line" />
+        </div>
+      ) : (
+        <SortForm expense={expense} onDone={onClose} />
+      )}
+    </Sheet>
+  )
+}

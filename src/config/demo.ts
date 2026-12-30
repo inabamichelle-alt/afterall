@@ -4,8 +4,15 @@ const MONTH_START_NOW = "2027-03-01T14:20"
 
 export type Scenario = "month-start" | "over-budget" | "bank-offline" | "first-use" | "empty"
 
+let running: Scenario | undefined
+
+/** Called once, before the first screen, when the address names a scenario. */
+export const runScenario = (scenario: Scenario | undefined) => {
+  running = scenario
+}
+
 /** The only place the date comes from. `month-start` is the only scenario with its own. */
-export function now(scenario?: Scenario): string {
+export function now(scenario = running): string {
   return scenario === "month-start" ? MONTH_START_NOW : DEMO_NOW
 }
 

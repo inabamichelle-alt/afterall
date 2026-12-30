@@ -141,3 +141,32 @@ She added: "The bars communicate the idea way faster because you can see how muc
   - An opened expense showed no year, such as "Saturday 9 June". Older ones now say "Saturday 9 June 2018".
   - Measured in Chrome slowed down 4 times: about 0.2 seconds to show all 1,116 rows, and under 0.1 seconds for each letter typed in Search. The saved data is about 290 KB. Not measured on a real phone.
   - Data saved in the browser before this gets the new expenses, and keeps its changes and its Undo.
+
+
+## Phase 4: New expense (30 December 2026)
+
+**What was built:** Expenses that arrive, adding by hand, checking several one at a time, corrections that are remembered, "Create new category", and the Demo controls with the 8 purchases, four scenarios, reset and `?embed=1`.
+
+**Decision and why:**
+- Michelle approved the plan with "Paying in installments?" left for Phase 5, together with "Mark as installment".
+- "Move from another category" and the "First use" jump stay hidden until Phase 6, when their screens exist.
+- The number on Home keeps its old value while the sheet of a new expense is open, and moves when it closes (SDD section 8).
+- An expense that arrives is also added to the older Undo. Otherwise, undoing an earlier change would have taken the new expense away.
+- The app chooses the icon of a new category from words in its name, with a tag when nothing matches. No AI calls.
+- A new category stays when the expense it was made for is undone.
+- "Create new category" and "Change name" open as a small sheet over the one that is open. What was typed underneath stays.
+- An expense by hand without a shop is never remembered. Before this, "Added by hand" would have been learned as if it were a shop.
+- In a frame, the app keeps its own history, so the Back button belongs to the page around it.
+- From 1,152px wide, the Demo panel sits beside the app. Below that, it is a slim dark bar above the app.
+
+**What the AI got wrong, and how it was fixed:**
+- While checking several, the message about the last expense covered "Leave it for later" of the next one. On that page the message now has its own space. Found by a test.
+- The "Jump to" buttons wrapped inside themselves, "Add expense" fell below its heading, and "Simulate a purchase" broke over two lines on a computer. Found by looking, not by the tests.
+
+**Feedback from Michelle's testing (30 December 2026):**
+- Categories, in her words: "where does the user go if they want to delete or edit a category?" The SDD had it only in Settings. Decided for Phase 6: an "Edit categories" link next to "Create new category" opens the same screen, and the icon can be changed there. Not built yet.
+- Approved the same day.
+
+**Numbers (from tests or the time report only):** 165 calculation and storage tests, and 177 screen tests pass. The 8 purchases give every figure and message of section 10 on screen, and €562.20 without number 7. The live code is 139 KB compressed (the limit is 200 KB). Not tested yet: VoiceOver, a real phone, Safari and greyscale.
+
+**Screenshots:** `screenshots/phase-4/`. `new-expense.png`, `gifts-question.png`, `review.png`, `demo.png` and `computer.png` are the main ones.

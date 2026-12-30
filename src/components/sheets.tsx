@@ -1,6 +1,7 @@
 import { X } from "lucide-react"
-import { useCallback, useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react"
-import { useBlocker, useLocation, useNavigate } from "react-router"
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react"
+import { useBlocker, useLocation, useNavigate, type BlockerFunction } from "react-router"
+import { embedded } from "../config/address"
 import { messages } from "../content/messages"
 import { Button, IconButton } from "./controls"
 
@@ -115,32 +116,50 @@ export function ConfirmDialog({
   )
 }
 
+const FRAME_MS = 300
+
 /** An open sheet is a step in the history, so the Back button closes the sheet and not the screen (EC-48). */
 export function useSheet<Name extends string>() {
   const location = useLocation()
   const navigate = useNavigate()
-  const state = location.state as { sheet?: Name } | null
+  const state = location.state as { sheet?: Name; about?: string } | null
   const { pathname, search } = location
   const open = useCallback(
-    (sheet: Name) => void navigate({ pathname, search }, { state: { sheet } }),
+    /** `about` is the expense it shows. `instead` takes the place of the sheet that is open now. */
+    (sheet: Name, { about, instead = false }: { about?: string; instead?: boolean } = {}) =>
+      void navigate({ pathname, search }, { state: { sheet, ...(about ? { about } : {}) }, replace: instead }),
     [navigate, pathname, search],
   )
   const going = useRef(false)
+  const now = useRef(state)
+  useEffect(() => {
+    now.current = state
+  }, [state])
   const close = useCallback(() => {
     // Going back takes a moment. A second tap must not go back twice.
-    const entry = window.history.state as { usr?: { sheet?: string } } | null
-    if (going.current || !entry?.usr?.sheet) return
+    const entry = embedded ? now.current : (window.history.state as { usr?: { sheet?: string } } | null)?.usr
+    if (going.current || !entry?.sheet) return
     going.current = true
-    window.addEventListener("popstate", () => (going.current = false), { once: true })
+    const arrived = () => (going.current = false)
+    // In a frame the history is the app's own, and says nothing when it has moved.
+    if (embedded) setTimeout(arrived, FRAME_MS)
+    else window.addEventListener("popstate", arrived, { once: true })
     void navigate(-1)
   }, [navigate])
-  return { sheet: state?.sheet ?? null, open, close }
+  return { sheet: state?.sheet ?? null, about: state?.about ?? null, open, close }
 }
 
 /** Asks before leaving a form where something was typed (EC-49). `leave` goes without asking. */
-export function useLeaveCheck(changed: boolean, onLeave: () => void) {
+export function useLeaveCheck(changed: boolean, onLeave: () => void, onPage = false) {
   const saved = useRef(false)
-  const blocker = useBlocker(useCallback(() => changed && !saved.current, [changed]))
+  const blocker = useBlocker(
+    useCallback<BlockerFunction>(
+      // A form on a page stays there when a sheet opens over it.
+      ({ currentLocation, nextLocation }) =>
+        changed && !saved.current && !(onPage && currentLocation.pathname === nextLocation.pathname),
+      [changed, onPage],
+    ),
+  )
   const leave = useCallback(() => {
     if (saved.current) return
     saved.current = true

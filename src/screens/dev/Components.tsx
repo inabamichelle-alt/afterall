@@ -15,7 +15,7 @@ import { purchases } from "../../data/purchases"
 import { sampleData } from "../../data/sample"
 import { arrive } from "../../logic/bank"
 import type { Expense } from "../../logic/types"
-import { NewExpense } from "../NewExpense"
+import { ArrivalSheet } from "../Sorting"
 import { useTitle } from "../Shell"
 
 const data = sampleData()
@@ -35,7 +35,7 @@ const Part = ({ title, children }: { title: string; children: ReactNode }) => (
 /** Every component in every state it can have (SDD section 11). Left out of the live build. */
 export function Components() {
   useTitle("Components")
-  const { sheet, open, close } = useSheet<"sheet" | "confirm" | "new" | "new-loading" | "new-fails">()
+  const { sheet, open, close } = useSheet<"sheet" | "confirm" | "new" | "new-loading">()
   const [on, setOn] = useState(true)
   const [search, setSearch] = useState("Loaf Theory")
   const [chosen, setChosen] = useState("groceries")
@@ -187,6 +187,7 @@ export function Components() {
               onClose={none}
               onUndo={none}
               onSeeWhatChanged={none}
+              onChoose={none}
             />
           </div>
           <div className="dev-message">
@@ -196,6 +197,24 @@ export function Components() {
               onClose={none}
               onUndo={none}
               onSeeWhatChanged={none}
+              onChoose={none}
+            />
+          </div>
+        </Part>
+
+        <Part title="Message bar with a question">
+          <div className="dev-message">
+            <MessageBar
+              message={{
+                text: `${messages.moved("Gifts", "Paper Lantern Books")} ${messages.changeEarlier(2, "Paper Lantern Books")}`,
+                undo: true,
+                choices: [{ label: "Change them" }, { label: "Just this one" }],
+              }}
+              onHold={none}
+              onClose={none}
+              onUndo={none}
+              onSeeWhatChanged={none}
+              onChoose={none}
             />
           </div>
         </Part>
@@ -218,13 +237,12 @@ export function Components() {
           </div>
         </Part>
 
-        <Part title="New expense, for Phase 4">
+        <Part title="New expense">
           <div className="actions">
             <Button look="main" onClick={() => open("new")}>
               Open New expense
             </Button>
             <Button onClick={() => open("new-loading")}>While loading</Button>
-            <Button onClick={() => open("new-fails")}>When saving fails</Button>
           </div>
         </Part>
 
@@ -249,18 +267,8 @@ export function Components() {
           onKeep={close}
         />
       )}
-      {(sheet === "new" || sheet === "new-loading" || sheet === "new-fails") && (
-        <NewExpense
-          expense={arriving}
-          data={data}
-          loading={sheet === "new-loading"}
-          onClose={close}
-          onSave={() => {
-            if (sheet === "new-fails") return false
-            close()
-            return true
-          }}
-        />
+      {(sheet === "new" || sheet === "new-loading") && (
+        <ArrivalSheet expense={arriving} loading={sheet === "new-loading"} onClose={close} />
       )}
     </main>
   )

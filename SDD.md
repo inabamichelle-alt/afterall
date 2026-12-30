@@ -8,8 +8,8 @@
 | Type | Fintech concept, fully functional front-end prototype, all data invented |
 | Owner | Michelle Inaba, AI Product Designer |
 | Built with | Claude (this SDD), Claude Code (build), Vercel (hosting), Framer (portfolio page) |
-| SDD version | 1.4, 29 December 2026 (the chosen look in section 12, Phase 3 wording in section 15) |
-| Status | Phase 3 approved, ready for Phase 4 |
+| SDD version | 1.5, 30 December 2026 (Phase 4 wording in section 15) |
+| Status | Phase 4 approved, ready for Phase 5 |
 
 This file is the single source of truth. If the code and this file disagree, this file wins, until Michelle changes it.
 
@@ -296,6 +296,7 @@ From top to bottom:
 **Settings**
 
 - Main currency, accounts, categories, income, fixed costs, what Afterall has learned, hide amounts, text about the demo, reset the demo.
+- Categories: rename, choose another icon, or delete. The same screen opens from "Edit categories", next to "Create new category" in Check category, New expense and Split. In Split the link appears once, not under every part. Coming back, the expense is as it was left, with nothing typed lost.
 
 ### First use
 
@@ -392,7 +393,7 @@ Compare `after` with the person's usual everyday spending (demo: €1,380.00 a m
 | Close | after ≥ 90% of usual | "April would leave €1,313.00. You usually spend about €1,380.00." |
 | Short | after < 90% of usual | "April would leave €1,163.00, about €217.00 less than you usually spend." |
 
-**Usual everyday spending** is the average of up to 3 past full months with expenses (the demo has 2). With no history, show the months without a comparison sentence.
+**Usual everyday spending** is the average of up to 3 past full months with expenses (the demo has all 3). With no history, show the months without a comparison sentence.
 
 Name the tightest month. If several are equal, name the first one. Never write "you can afford it" or "you can't afford it".
 
@@ -817,7 +818,7 @@ Each one is done when it works from start to finish, by touch, keyboard and scre
 | UC-34 | Skip setup | The app works with expenses added by hand |
 | UC-35 | Connect or disconnect an account | Disconnecting asks whether to keep past expenses |
 | UC-36 | Edit, add or remove a fixed cost | Choose "from this month" or "from next month" |
-| UC-37 | Manage categories | Rename keeps history. Delete asks where its expenses should go |
+| UC-37 | Manage categories | Rename keeps history. Another icon can be chosen. Delete asks where its expenses should go. Opens from Settings, and from "Edit categories" while sorting an expense |
 | UC-38 | Change the main currency | Every total changes. Original amounts don't |
 | UC-39 | See and remove what the app has learned | Each rule can be removed |
 | UC-40 | Reset the demo | Back to the starting data, after one confirmation |
@@ -1060,6 +1061,27 @@ Ask only before: disconnecting an account, deleting a category with expenses, de
 | Date missing | "Choose a date." |
 | Date in the future, until Coming up can take it (Phase 5) | "Choose today or an earlier date." |
 | Leaving a form with changes | "Leave without saving?" Buttons: "Keep editing" · "Leave without saving" |
+
+### Added in Phase 4
+
+| Where | Wording |
+|---|---|
+| New expense and To check, without sorting | "Leave it for later" |
+| Refund, sheet title | "Money back" |
+| Cash withdrawal, sheet title and buttons | "Cash withdrawal" · "Still in my wallet" · "Spent" |
+| Possible duplicate | "Remove this one" · "Keep both", then "Removed. We kept the earlier one." · Undo |
+| Added by hand before | "You added €38.40 by hand on 16 March. Is it the same expense?" Buttons: "Join them" · "Keep both", then "Joined. Your note and category are still here." · Undo. It names only what there is |
+| Expense detail, when one of these questions is open | "Check expense" |
+| Earlier expenses changed | "Changed. The 2 earlier expenses are in Gifts too." · Undo |
+| Sorted without a shop name | "Moved to Gifts." There is nothing to remember |
+| 8 at once | "8 new expenses to check" Button: "Check them" |
+| Fixed cost with a new amount | "Use it from now on" · "Just this month", then "Electricity is €71.00 a month from now on." · Undo |
+| Change a shop's name | "Change name", with "Your bank calls it TRX 90182.", then "We'll call it Klar Studio from now on." or "Back to TRX 90182." · Undo |
+| Create new category | "Create new category", "Name", "Save new category" · "Cancel" |
+| Checking several | "To check 2 of 3". At the end: "All sorted. Nothing to check." or "That's all for now. 1 expense to check." Button: "Go to Home" |
+| Demo | "This is a demo. No real bank is involved." · "Next: purchase 3 of 8." · "That was the last purchase." · "Start again" |
+| Demo, in a scenario | "Nothing you do here is saved." Button: "Back to the demo" |
+| Reset | "Reset the demo?" Buttons: "Keep it" · "Reset demo" |
 
 ---
 
@@ -1549,4 +1571,11 @@ The goal is to bring people to the project page. Claude Code prepares notes, and
 | Month and year never change each other | Any combination can be chosen, such as March of every year. Michelle's decision |
 | Month and year are two lists in one line | One long list of months means scrolling through years. Michelle's decision |
 | Spending opens on this month, with a total | It matches the month on Home, and answers "how much on Shopping this month?" Michelle's change after testing Phase 3 |
+| "Paying in installments?" joins the sheet in Phase 5 | With "Mark as installment" and the installment screens. Michelle's decision before Phase 4 |
+| "Edit categories" sits next to "Create new category", and opens the Categories screen of Settings | Someone sorting an expense won't look in Settings. Michelle's question after testing Phase 4. For Phase 6 |
+| The icon the app chose for a category can be changed | The simple rules can choose a wrong one. For Phase 6 |
+| "Start again" asks first, like every reset | It takes away everything someone tried |
+| The 8 purchases run only in the main demo | Their figures start from €700.00 on 18 March |
+| The question about earlier expenses stays until it is answered or closed | 10 seconds is short for a decision |
+| An expense added by hand without a category waits under "To check" | Only the amount is required, and it can still be sorted later |
 | Three tabs until Phase 6 | Budget has no screen yet, and a tab that leads nowhere breaks rule 6 |

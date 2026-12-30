@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarDays, Pencil, Split, StickyNote, Tag, Trash2, Undo2 } from "lucide-react"
+import { ArrowLeft, CalendarDays, ListChecks, Pencil, Split, Store, StickyNote, Tag, Trash2, Undo2 } from "lucide-react"
 import { useLocation, useNavigate, useParams } from "react-router"
 import { MainNumber, Say } from "../components/amounts"
 import { Button, ButtonLink, IconButton, Placeholder } from "../components/controls"
@@ -8,17 +8,18 @@ import { useSheet } from "../components/sheets"
 import { today } from "../config/demo"
 import { messages } from "../content/messages"
 import { messageAfter } from "../logic/budget"
-import { removeExpense } from "../logic/bank"
-import { canEdit, canLeaveOut, canSort, canSplit, nameOf, setInBudget } from "../logic/changes"
+import { questionFor, removeExpense } from "../logic/bank"
+import { canEdit, canLeaveOut, canRename, canSort, canSplit, nameOf, setInBudget } from "../logic/changes"
 import { fullDate } from "../logic/dates"
 import { centsIn, format } from "../logic/money"
 import { categoryText } from "../logic/spending"
 import type { Account, Expense } from "../logic/types"
 import { useApp } from "../state/store"
-import { categoryAction, CategorySheet, EditSheet, NoteSheet, SplitSheet } from "./ExpenseSheets"
+import { categoryAction, CategorySheet, EditSheet, NameSheet, NoteSheet, SplitSheet } from "./ExpenseSheets"
+import { ArrivalSheet } from "./Sorting"
 import { useTitle } from "./Shell"
 
-type SheetName = "category" | "note" | "split" | "edit"
+type SheetName = "check" | "name" | "category" | "note" | "split" | "edit"
 
 export function ExpenseDetail() {
   const { id } = useParams()
@@ -29,7 +30,7 @@ export function ExpenseDetail() {
   return expense ? <Detail key={expense.id} expense={expense} /> : <Removed />
 }
 
-function BackButton() {
+export function BackButton() {
   const navigate = useNavigate()
   const { key } = useLocation()
   // The first page of a visit has nothing to go back to.
@@ -48,6 +49,8 @@ function Detail({ expense }: { expense: Expense }) {
   const name = nameOf(expense)
   useTitle(name)
 
+  // Such as a possible duplicate: it comes before the category.
+  const asked = questionFor(data, expense) !== null
   const { paid, rate } = expense
   const main = data.mainCurrency
   const other = paid.currency !== main
@@ -137,7 +140,13 @@ function Detail({ expense }: { expense: Expense }) {
         </dl>
 
         <div className="choices">
-          {canSort(expense) && !expense.splits?.length && (
+          {asked && (
+            <Button look="main" onClick={() => open("check")}>
+              <ListChecks className="icon" aria-hidden="true" />
+              Check expense
+            </Button>
+          )}
+          {!asked && canSort(expense) && !expense.splits?.length && (
             <Button look={expense.checked ? "secondary" : "main"} onClick={() => open("category")}>
               <Tag className="icon" aria-hidden="true" />
               {categoryAction(expense)}
@@ -151,6 +160,12 @@ function Detail({ expense }: { expense: Expense }) {
             <Button onClick={() => open("split")}>
               <Split className="icon" aria-hidden="true" />
               {expense.splits?.length ? "Edit split" : "Split into categories"}
+            </Button>
+          )}
+          {canRename(expense) && (
+            <Button onClick={() => open("name")}>
+              <Store className="icon" aria-hidden="true" />
+              Change name
             </Button>
           )}
           {canEdit(expense) && (
@@ -192,6 +207,8 @@ function Detail({ expense }: { expense: Expense }) {
         )}
       </div>
 
+      {sheet === "check" && <ArrivalSheet expense={expense} onClose={close} />}
+      {sheet === "name" && canRename(expense) && <NameSheet expense={expense} onClose={close} />}
       {sheet === "category" && canSort(expense) && <CategorySheet expense={expense} onClose={close} />}
       {sheet === "note" && <NoteSheet expense={expense} onClose={close} />}
       {sheet === "split" && canSplit(expense) && <SplitSheet expense={expense} onClose={close} />}

@@ -8,9 +8,16 @@ const VERSION = 3
 export type Undo = { id: string; label: string; before: Partial<AppData> }
 
 /** Everything that stays after the page closes. */
-export type Saved = { version: typeof VERSION; data: AppData; hidden: boolean; lastChange: Undo | null }
+export type Saved = {
+  version: typeof VERSION
+  data: AppData
+  hidden: boolean
+  lastChange: Undo | null
+  /** How many of the 8 simulated purchases have arrived. */
+  simulated: number
+}
 
-export const startingPoint = (data = sampleData()): Saved => ({ version: VERSION, data, hidden: false, lastChange: null })
+export const startingPoint = (data = sampleData()): Saved => ({ version: VERSION, data, hidden: false, lastChange: null, simulated: 0 })
 
 // ---------- Checking what was saved ----------
 
@@ -98,6 +105,7 @@ export function readSaved(text: string | null): Saved | null {
       data: data as unknown as AppData,
       hidden: saved.hidden === true,
       lastChange: undo ? (lastChange as unknown as Undo) : null,
+      simulated: isWhole(saved.simulated) && saved.simulated > 0 ? saved.simulated : 0,
     }
   } catch {
     return null

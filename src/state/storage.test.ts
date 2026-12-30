@@ -20,7 +20,7 @@ describe("Saved data", () => {
   it("comes back as it was", () => {
     const store = memory()
     expect(save(changed(), store)).toBe(true)
-    expect(load(store)).toEqual({ saved: changed(), blocked: false })
+    expect(load(store)).toEqual({ saved: changed(), blocked: false, newMonth: false })
   })
 
   it("EC-45: works without storage, and says so", () => {
@@ -49,13 +49,20 @@ describe("Saved data", () => {
       saved.data.categories.push(null)
       return JSON.stringify(saved)
     })(),
+    "a rate from no real day": JSON.stringify({ ...good(), data: { ...good().data, rateFrom: 17 } }),
     "a rate of zero": JSON.stringify({ ...good(), data: { ...good().data, rate: 0 } }),
   }
   it.each(Object.keys(broken))("EC-46: starts again after %s", (name) => {
     const store = memory(broken[name])
     expect(readSaved(broken[name] ?? null)).toBeNull()
-    expect(load(store)).toEqual({ saved: startingPoint(), blocked: false })
+    expect(load(store)).toEqual({ saved: startingPoint(), blocked: false, newMonth: false })
     expect(readSaved(store.read())).toEqual(startingPoint())
+  })
+
+  it("EC-17: remembers the day of an older exchange rate", () => {
+    const saved = good()
+    saved.data.rateFrom = "2027-03-17"
+    expect(readSaved(JSON.stringify(saved))?.data.rateFrom).toBe("2027-03-17")
   })
 
   const isOld = (e: { id: string }) => /^20(1\d|2[0-6])-\d\d-h/.test(e.id)

@@ -11,7 +11,7 @@ import { useSheet } from "../components/sheets"
 import { now, today } from "../config/demo"
 import { messages } from "../content/messages"
 import { connectedBanks } from "../logic/accounts"
-import { headline, lastMonthText, levelLeft, monthSummary, nextPayments, perDayText, soonText, type MonthSummary } from "../logic/budget"
+import { availableIn, headline, lastMonthText, levelLeft, monthSummary, nextPayments, perDayText, soonText, type MonthSummary } from "../logic/budget"
 import { dayAndMonth, dayOf, minutesBetween, monthName, monthOf } from "../logic/dates"
 import { format } from "../logic/money"
 import { latestSpending } from "../logic/spending"
@@ -42,7 +42,7 @@ export function Home() {
   const top = headline(summary, main)
   const perDay = perDayText(summary, main)
   const level = levelLeft(summary)
-  const available = summary.income - summary.fixed - summary.installments - summary.goals
+  const available = availableIn(summary)
   const hasIncome = summary.state !== "noIncome"
   const toCheck = data.expenses.filter((e) => !e.checked).length
   const next = nextPayments(data, today())[0]

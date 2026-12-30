@@ -1,9 +1,30 @@
 import { X } from "lucide-react"
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react"
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react"
 import { useBlocker, useLocation, useNavigate } from "react-router"
 import { embedded } from "../config/address"
 import { messages } from "../content/messages"
 import { Button, IconButton } from "./controls"
+
+const SAME_TAP_MS = 400
+const SAME_TAP_PX = 24
+let lastTap = { x: 0, y: 0 }
+let sheetsMoved = -Infinity
+
+/**
+ * The second tap of a double tap must not land on what a sheet covered, or on the sheet that just opened (EC-47).
+ * Only a tap in the same place counts. The keyboard's clicks have no place, and always pass.
+ */
+window.addEventListener(
+  "click",
+  (event) => {
+    const samePlace = Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < SAME_TAP_PX
+    if (event.detail > 0 && samePlace && performance.now() - sheetsMoved < SAME_TAP_MS) {
+      event.preventDefault()
+      event.stopPropagation()
+    } else if (event.detail > 0) lastTap = { x: event.clientX, y: event.clientY }
+  },
+  true,
+)
 
 /** The browser's own dialog: it holds the focus, and gives it back when it closes. */
 function Dialog({
@@ -26,12 +47,15 @@ function Dialog({
     // Escape is ours, so that a form with changes can ask first.
     dialog.setAttribute("closedby", "none")
     dialog.showModal()
+    sheetsMoved = performance.now()
     dialog.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true })
     return () => {
       dialog.close()
+      sheetsMoved = performance.now()
       // The button that opened it may be gone.
       requestAnimationFrame(() => {
-        if (document.activeElement === document.body) {
+        // Safari leaves the focus on the sheet behind this one, not on anything in it.
+        if (document.activeElement === document.body || document.activeElement instanceof HTMLDialogElement) {
           // A sheet behind this one comes first, or Escape would no longer reach it.
           const behind = [...document.querySelectorAll<HTMLElement>("dialog[open] h2")].at(-1)
           const title = behind ?? document.querySelector<HTMLElement>("h1")
@@ -41,12 +65,23 @@ function Dialog({
     }
   }, [])
 
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== "Escape") return
-    event.preventDefault()
-    event.stopPropagation()
-    onClose()
-  }
+  // On the whole page: in Safari, Tab can leave the sheet for the browser's own bar, and Escape still has to work.
+  const close = useRef(onClose)
+  // Before the sheet is drawn, so that an Escape right after it opens counts too.
+  useLayoutEffect(() => {
+    close.current = onClose
+  }, [onClose])
+  useLayoutEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return
+      // Only the one in front.
+      if ([...document.querySelectorAll("dialog[open]")].at(-1) !== box.current) return
+      event.preventDefault()
+      close.current()
+    }
+    document.addEventListener("keydown", onKeyDown)
+    return () => document.removeEventListener("keydown", onKeyDown)
+  }, [])
 
   return (
     <dialog
@@ -54,7 +89,6 @@ function Dialog({
       className={className}
       role={role}
       aria-labelledby={id}
-      onKeyDown={onKeyDown}
       onCancel={(event) => {
         event.preventDefault()
         event.stopPropagation()

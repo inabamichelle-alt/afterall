@@ -16,9 +16,10 @@ import { categoryOf, messageAfter, monthSummary } from "../logic/budget"
 import {
   addByHand, canSort, editExpense, joinSplit, MOST_PARTS, nameOf, newId, renameShop, setNote, splitExpense, splitRest, type Edit,
 } from "../logic/changes"
+import { dayAndMonth } from "../logic/dates"
 import { hasStarted, newPlanId } from "../logic/installments"
 import { format, formatBoth, centsIn } from "../logic/money"
-import { isNamed } from "../logic/names"
+import { isNamed, sameName } from "../logic/names"
 import { changeEarlier, chooseCategory, earlierElsewhere, suggest } from "../logic/suggestions"
 import { addPlan, plannedOnce } from "../logic/tryPurchase"
 import type { AppData, Currency, Expense, PayMethod } from "../logic/types"
@@ -65,9 +66,12 @@ export function whereTheyStand(data: AppData, id: string): Omit<Message, "undo">
 export function sortWords(app: AppStore, expense: Expense, categoryId: string, confirming: boolean): { label: string; say: Words } {
   const category = app.data.categories.find((c) => c.id === categoryId)?.name ?? ""
   const name = nameOf(expense)
-  const label = isNamed(expense) ? messages.moved(category, name) : messages.movedOnly(category)
+  // A shop that was corrected in Settings keeps its category there, so only this expense moves.
+  const fixed = app.data.learned.some((r) => r.byHand && r.categoryId !== categoryId && sameName(r.merchant, expense.merchant))
+  const label = isNamed(expense) && !fixed ? messages.moved(category, name) : messages.movedOnly(category)
   const say: Words = (data) => {
     if (confirming) return whereTheyStand(data, expense.id)
+    if (fixed) return { text: label }
     const earlier = earlierElsewhere(data, expense, categoryId).length
     if (!earlier) return { text: label }
     const changed = messages.changedEarlier(earlier, category)
@@ -445,6 +449,7 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
                 <Say>{formatBoth({ cents: amount.cents, currency }, main, rate)}</Say>
               </p>
               <p>{messages.demoRate(format(centsIn({ cents: 100, currency: "EUR" }, "USD", rate), "USD"))}</p>
+              {data.rateFrom && <p>{messages.oldRate(dayAndMonth(data.rateFrom))}</p>}
             </>
           )}
         </div>

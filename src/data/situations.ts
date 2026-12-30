@@ -31,6 +31,19 @@ const salary = (data: AppData, more: number): AppData => ({
   expenses: data.expenses.map((e) => (e.id === "2027-03-salary" ? { ...e, paid: { ...e.paid, cents: e.paid.cents + more } } : e)),
 })
 
+const withoutHealth = (): AppData => {
+  const data = sampleData()
+  return { ...data, expenses: data.expenses.filter((e) => e.categoryId !== "health" || !e.date.startsWith("2027-03")) }
+}
+/** €50.00 more than planned from Harrow & Pine. */
+const higherIncome = (): AppData => {
+  const data = sampleData()
+  return {
+    ...data,
+    expenses: data.expenses.map((e) => (e.id === "2027-03-freelance" ? { ...e, paid: { ...e.paid, cents: e.paid.cents + 55_00 } } : e)),
+  }
+}
+
 const long = (): AppData => {
   const data = salary(sampleData(), VERY_LARGE - 700_00)
   return {
@@ -106,6 +119,7 @@ export const situations = {
   "no-income": { label: "Spending, but no income", make: () => ({ data: { ...withSpending(), incomes: [], expenses: withSpending().expenses.filter((e) => e.kind !== "income") } }) },
   "bank-offline": { label: "Bank offline", make: () => ({ data: bank("offline") }) },
   "bank-expired": { label: "Bank connection expired", make: () => ({ data: bank("expired") }) },
+  "rate-old": { label: "Today's exchange rate isn't available (EC-17)", make: () => ({ data: { ...sampleData(), rateFrom: "2027-03-17" } }) },
   offline: { label: "No internet", make: () => ({ data: sampleData(), offline: true }) },
   "storage-blocked": { label: "Storage blocked", make: () => ({ data: sampleData(), blocked: true }) },
   "saving-fails": { label: "The next save fails", make: () => ({ data: sampleData(), failNextSave: true }) },
@@ -115,6 +129,12 @@ export const situations = {
   "income-late": { label: "Income is late", make: () => ({ data: withoutFreelance(true) }) },
   "plans-too-high": { label: "Plans higher than income", make: () => ({ data: salary(sampleData(), -2_300_00) }) },
   refund: { label: "A refund", make: () => ({ data: withSpending(spent("refund", "Tarn & Tassel", 102_00, { kind: "refund", categoryId: "shopping" })) }) },
+  "last-day": { label: "The last day of the month (EC-03)", make: () => ({ data: sampleData(), now: "2027-03-31T14:20" }) },
+  "income-higher": { label: "More income than planned (EC-07)", make: () => ({ data: higherIncome() }) },
+  "refund-old": { label: "A refund for last month's purchase (EC-10)", make: () => ({ data: sampleData(), event: arrives(incoming("Brindlewick Homeware", 98_00, { kind: "refund", categoryId: "home" })) }) },
+  "refund-larger": { label: "A refund larger than what was spent (EC-11)", make: () => ({ data: withSpending(spent("refund", "Tarn & Tassel", 160_00, { kind: "refund", categoryId: "shopping" })) }) },
+  "empty-health": { label: "Nothing in Health this month (EM-05)", make: () => ({ data: withoutHealth() }) },
+  tiny: { label: "One cent (EC-14)", make: () => ({ data: withSpending(spent("tiny", "Loaf Theory", 1, { categoryId: "eating-out" })) }) },
   long: { label: "Long names and large amounts", make: () => ({ data: long() }) },
   "hold-settles": { label: "A pending payment changes (EC-20)", make: () => ({ data: withSpending(HOLD), event: { type: "settles", id: HOLD.id, cents: 42_00 } }) },
   "hold-released": { label: "A pending payment is released (EC-21)", make: () => ({ data: withSpending(HOLD), event: { type: "released", id: HOLD.id } }) },

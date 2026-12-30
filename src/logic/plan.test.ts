@@ -92,9 +92,14 @@ describe("Goals", () => {
     expect(suggestedMonthly(600_00, APRIL, "")).toBeNull()
   })
 
-  it("EC-33: deleting gives this month's amount back, and keeps the past", () => {
+  it("UC-32: deleting gives back everything saved, and keeps the past", () => {
     const without = deleteGoal(data, "japan", TODAY)
-    expect(left(without)).toBe(900_00)
+    const summary = monthSummary(without, TODAY)
+    expect(summary.left).toBe(2_100_00)
+    expect(summary.freed).toBe(1_200_00)
+    expect(summary.income + summary.freed - summary.fixed - summary.installments - summary.goals - summary.everyday).toBe(summary.left)
+    // It isn't there again next month.
+    expect(monthSummary(without, "2027-04-01").freed).toBe(0)
     expect(monthSummary(without, TODAY, "2027-02").goals).toBe(monthSummary(data, TODAY, "2027-02").goals)
     expect(without.goals.map((g) => g.id)).toEqual(["rainy-day"])
   })

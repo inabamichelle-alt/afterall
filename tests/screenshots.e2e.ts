@@ -1,12 +1,12 @@
-import { test, type Page } from "@playwright/test"
+import { type Page } from "@playwright/test"
 
-import { press } from "./helpers"
+import { press, test } from "./helpers"
 
 // The screens at the size of a phone and twice as sharp. Run with SHOTS=1.
 test.skip(!process.env.SHOTS, "only when asked")
 test.use({ deviceScaleFactor: 2 })
 
-const folder = process.env.SHOTS_DIR ?? "screenshots/phase-6"
+const folder = process.env.SHOTS_DIR ?? "screenshots/phase-7"
 
 async function shoot(page: Page, name: string, full = false) {
   await page.evaluate(() => document.fonts.ready)
@@ -117,6 +117,12 @@ const screens: [name: string, path: string, buttons?: string[], full?: boolean][
   ["demo-scenario", "/?scenario=over-budget", ["Demo"]],
   ["demo-reset", "/", ["Demo", "Reset the demo"]],
   ["month-start", "/?scenario=month-start"],
+  ["rate-old", "/?situation=rate-old"],
+  ["limit-money-back", "/budget/limit/shopping?situation=refund-larger"],
+  ["last-day", "/?situation=last-day"],
+  ["income-higher", "/?situation=income-higher"],
+  ["not-found", "/nowhere"],
+  ["unexpected", "/dev/crash"],
 ]
 
 for (const [name, path, buttons = [], full] of screens) {
@@ -182,6 +188,31 @@ test("checking several, with a message", async ({ page }) => {
   await page.waitForTimeout(450)
   await page.getByRole("button", { name: "Looks right" }).click()
   await shoot(page, "review-message")
+})
+
+test("a goal is deleted", async ({ page }) => {
+  await page.goto("/budget/goal/japan?situation=today")
+  await page.getByRole("button", { name: "Delete goal" }).click()
+  await page.waitForTimeout(450)
+  await page.locator("dialog").getByRole("button", { name: "Delete goal" }).click()
+  await page.waitForTimeout(600)
+  await shoot(page, "goal-deleted")
+})
+
+test("a learned shop is edited", async ({ page }) => {
+  await page.goto("/settings/learned?situation=today")
+  await page.getByRole("button", { name: "Edit Loaf Theory" }).click()
+  await shoot(page, "learned-edit")
+  await page.waitForTimeout(450)
+  await page.locator("dialog .chip", { hasText: "Groceries" }).click()
+  await page.getByRole("button", { name: "Save", exact: true }).click()
+  await page.waitForTimeout(600)
+  await shoot(page, "learned-edited")
+})
+
+test("another day", async ({ page }) => {
+  await page.goto("/?today=2026-12-30")
+  await shoot(page, "home-another-day")
 })
 
 test("on a computer", async ({ page }) => {

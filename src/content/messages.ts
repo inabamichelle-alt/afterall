@@ -95,9 +95,11 @@ export const messages = {
   goalStays: (amount: string, name: string) => `${amount} stays in ${name}.`,
   goalSpent: (name: string) => `${name} is done. Enjoy it.`,
   goalMoved: (amount: string, name: string) => `${amount} moved to ${name}.`,
-  goalDeleted: (name: string) => `${name} is deleted.`,
+  goalDeleted: (name: string) => `Your goal ${name} has been deleted.`,
+  newMonth: "It's a new month, so the demo starts again.",
+  goalDeletedMoneyBack: (name: string) => `Your goal ${name} has been deleted and the money saved will go to your total amount available.`,
   deleteGoal: (name: string) => `Delete ${name}?`,
-  goalGivesBack: (amount: string, left: string) => `The ${amount} for this month goes back to what's left: ${left}.`,
+  goalGivesBack: (amount: string, left: string) => `The ${amount} you saved goes back to what's left this month: ${left}.`,
   goalPastStays: "Past months stay as they were.",
   monthlyIdea: (amount: string, month: string) => `${amount} a month would reach it by ${month}.`,
   goalCountsNow: (amount: string, month: string, left: string) => `${amount} counts in ${month}. That leaves ${left}.`,
@@ -230,6 +232,8 @@ export const messages = {
   mainCurrencyIs: (name: string) => `Your main currency is ${name}.`,
   currencyHow: "Every total changes. What you paid stays in the currency you paid it in.",
   learnedRemoved: (shop: string) => `We've forgotten ${shop}.`,
+  learnedByHand: "Chosen by you",
+  learnedCorrected: (shop: string, category: string) => `${shop} goes in ${category} from now on.`,
   learnedTimes: (times: number) => (times === 1 ? "Chosen once" : `Chosen ${times} times`),
   notificationsHow: "These are messages inside the app. Nothing is sent to your phone or email.",
   notifyToCheck: "When this is off, new expenses wait under To check.",
@@ -316,6 +320,7 @@ export const messages = {
   allSorted: "All sorted. Nothing to check.",
 
   // Checking several
+  toCheckMoves: "Move between expenses to check",
   position: (number: number, of: number) => `${number} of ${of}`,
   checkedForNow: (toCheck: string) => `That's all for now. ${toCheck}.`,
 
@@ -381,6 +386,7 @@ export const messages = {
 
   // App and device
   reconnect: (account: string) => `${account} needs you to reconnect. Nothing has been lost.`,
+  oldRate: (date: string) => `We're using the rate from ${date}.`,
   offline: "You're offline. You can keep using Afterall, and we'll update when you're back.",
   storageBlocked: "Changes won't be saved in this browser. You can still try everything.",
   notFound: "We can't find that page.",

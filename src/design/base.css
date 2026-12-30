@@ -88,6 +88,19 @@ a {
   outline-offset: var(--thick);
 }
 
+/* The day, the month and the calendar button inside a date field have the focus, and not the field itself. */
+input[type="date"]:focus-within {
+  outline: var(--focus) solid var(--ink);
+  outline-offset: var(--thick);
+}
+
+/* Only Safari knows this property. It writes today's real date in an empty field, as if it were filled in. */
+@supports (hanging-punctuation: first) {
+  input[type="date"][data-empty]:not(:focus-within)::-webkit-datetime-edit {
+    opacity: 0;
+  }
+}
+
 h1:focus,
 h2:focus {
   outline: none;
@@ -202,8 +215,11 @@ h3 {
   color: var(--on-primary);
 }
 
-.button-main:is(:hover, .is-hover):not(:disabled) {
-  box-shadow: inset 0 0 0 var(--thick) var(--ink);
+/* Hover is only for a mouse. On a phone it would stay after a tap. */
+@media (hover: hover) {
+  .button-main:is(:hover, .is-hover):not(:disabled) {
+    box-shadow: inset 0 0 0 var(--thick) var(--ink);
+  }
 }
 
 .button-secondary {
@@ -233,8 +249,10 @@ h3 {
   margin-inline-start: calc(-1 * var(--space-8));
 }
 
-:is(.button-secondary, .button-text, .icon-button):is(:hover, .is-hover):not(:disabled) {
-  background: var(--quiet);
+@media (hover: hover) {
+  :is(.button-secondary, .button-text, .icon-button):is(:hover, .is-hover):not(:disabled) {
+    background: var(--quiet);
+  }
 }
 
 :is(.button, .icon-button, .check, .row-link):is(:active, .is-active):not(:disabled) {
@@ -311,9 +329,11 @@ h3 {
   font-weight: var(--weight-strong);
 }
 
-.demo-bar button:hover {
-  text-decoration: underline;
-  text-underline-offset: var(--space-4);
+@media (hover: hover) {
+  .demo-bar button:hover {
+    text-decoration: underline;
+    text-underline-offset: var(--space-4);
+  }
 }
 
 .demo-bar button:focus-visible {
@@ -414,6 +434,12 @@ h3 {
   overscroll-behavior: contain;
   /* What has the focus never touches the bottom bar. */
   scroll-padding-block: var(--space-16);
+}
+
+/* While a message is there, the page scrolls far enough to show what is behind it. */
+.app:not(:has(.review)):has(.message-bar) .scroller {
+  padding-bottom: calc(var(--message-room, 0px) + var(--space-16));
+  scroll-padding-bottom: calc(var(--message-room, 0px) + var(--space-24));
 }
 
 .screen {
@@ -640,6 +666,11 @@ h3 {
   padding-block: var(--space-8);
 }
 
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+}
+
 .row-link {
   margin-inline: calc(-1 * var(--space-12));
   padding-inline: var(--space-12);
@@ -647,9 +678,11 @@ h3 {
   text-decoration: none;
 }
 
-.row-link:hover,
-.check:hover {
-  background: var(--quiet);
+@media (hover: hover) {
+  .row-link:hover,
+  .check:hover {
+    background: var(--quiet);
+  }
 }
 
 .row-link:focus-visible {
@@ -934,8 +967,10 @@ h3 {
   text-decoration: none;
 }
 
-.tab:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .tab:hover {
+    color: var(--ink);
+  }
 }
 
 .tab:focus-visible {
@@ -997,8 +1032,10 @@ h3 {
   border: var(--thick) solid var(--error);
 }
 
-.field :is(input, select):hover:not(:disabled) {
-  border-color: var(--ink);
+@media (hover: hover) {
+  .field :is(input, select):hover:not(:disabled) {
+    border-color: var(--ink);
+  }
 }
 
 .field :is(input, select):disabled {
@@ -1191,8 +1228,10 @@ h3 {
   display: none;
 }
 
-.chip:hover {
-  border-color: var(--ink);
+@media (hover: hover) {
+  .chip:hover {
+    border-color: var(--ink);
+  }
 }
 
 .chip:has(:checked) {
@@ -1361,6 +1400,16 @@ h3 {
   padding-top: var(--space-8);
 }
 
+.moves {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.move-next {
+  margin-inline-start: auto;
+}
+
 .review .sheet-facts + .categories {
   border-color: var(--border);
 }
@@ -1483,9 +1532,23 @@ h3 {
   margin-bottom: var(--space-4);
 }
 
+/*
+ * Drawn as a grid, not as a table. Older versions of iOS ignore the position of a table row,
+ * so the tap area of the last limit covered the whole page and a goal opened "Rides".
+ */
 .limits {
-  width: 100%;
-  border-collapse: collapse;
+  display: grid;
+  grid-template-columns: minmax(25%, 1fr) auto auto;
+}
+
+.limits :is(thead, tbody, tr) {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.limits tr {
+  align-items: center;
 }
 
 .limits :is(th, td) {
@@ -1497,11 +1560,10 @@ h3 {
 .limits thead th {
   color: var(--muted);
   font-weight: var(--weight-normal);
-  vertical-align: bottom;
+  align-self: end;
 }
 
 .limits tr > :first-child {
-  width: 45%;
   padding-inline-start: 0;
   text-align: start;
   overflow-wrap: anywhere;
@@ -1509,12 +1571,14 @@ h3 {
 
 .limits tbody tr {
   position: relative;
-  height: var(--row);
+  min-height: var(--row);
   border-top: var(--thin) solid var(--border);
 }
 
-.limits tbody tr:hover {
-  background: var(--quiet);
+@media (hover: hover) {
+  .limits tbody tr:hover {
+    background: var(--quiet);
+  }
 }
 
 .limit-link {
@@ -1600,8 +1664,10 @@ h3 {
   accent-color: var(--primary);
 }
 
-.option:hover {
-  border-color: var(--ink);
+@media (hover: hover) {
+  .option:hover {
+    border-color: var(--ink);
+  }
 }
 
 .option:has(:checked) {
@@ -1656,8 +1722,10 @@ h3 {
   text-decoration: none;
 }
 
-.account-link:hover {
-  border-color: var(--ink);
+@media (hover: hover) {
+  .account-link:hover {
+    border-color: var(--ink);
+  }
 }
 
 .question {
@@ -1728,7 +1796,7 @@ h3 {
 /* ---------- Small screens and very large text ---------- */
 
 /* The table stacks: the category first, then its amounts. */
-@container app (max-width: 19rem) {
+@container app (max-width: 20rem) {
   .limits,
   .limits :is(tbody, tr, th, td) {
     display: block;
@@ -1740,7 +1808,7 @@ h3 {
   }
 
   .limits tbody tr {
-    height: auto;
+    min-height: 0;
     padding-block: var(--space-8);
   }
 

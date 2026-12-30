@@ -27,10 +27,13 @@ export function Review() {
   // The expense stays while its form closes, and one that was checked elsewhere is passed over.
   const next = ids.findIndex((id, i) => i >= place && waiting(id))
   const expense = next < 0 ? undefined : waiting(ids[next])
+  // Back and forth between those that still wait, without answering this one first.
+  const before = ids.findLastIndex((id, i) => i < next && waiting(id))
+  const after = ids.findIndex((id, i) => i > next && waiting(id))
   const left = data.expenses.filter((e) => !e.checked).length
 
   const title = useRef<HTMLHeadingElement>(null)
-  const before = useRef(expense?.id)
+  const shown = useRef(expense?.id)
   const since = useRef(0)
   useLayoutEffect(() => {
     since.current = performance.now()
@@ -41,8 +44,8 @@ export function Review() {
     event.stopPropagation()
   }
   useLayoutEffect(() => {
-    if (before.current === expense?.id) return
-    before.current = expense?.id
+    if (shown.current === expense?.id) return
+    shown.current = expense?.id
     title.current?.closest(".scroller")?.scrollTo(0, 0)
     title.current?.focus({ preventScroll: true })
   }, [expense?.id])
@@ -65,7 +68,14 @@ export function Review() {
           </>
         ) : expense ? (
           <div onClickCapture={ignoreTooSoon}>
-            <SortForm key={expense.id} onPage expense={expense} onDone={() => setPlace(next + 1)} />
+            <SortForm
+              key={expense.id}
+              onPage
+              expense={expense}
+              onDone={() => setPlace(next + 1)}
+              onPrevious={before < 0 ? undefined : () => setPlace(before)}
+              onNext={after < 0 ? undefined : () => setPlace(after)}
+            />
           </div>
         ) : (
           <EmptyState text={left ? messages.checkedForNow(messages.toCheck(left)) : messages.allSorted}>

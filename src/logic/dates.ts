@@ -70,6 +70,10 @@ export function isActiveIn(item: { from: string; until?: string }, month: string
   return item.from <= month && (item.until === undefined || month <= item.until)
 }
 
+/** "2027-03-18T14:20" and 4 make "2027-03-18T14:16". */
+export const minutesBefore = (moment: string, minutes: number) =>
+  new Date(Date.parse(`${moment}Z`) - minutes * 60_000).toISOString().slice(0, 16)
+
 /** Whole minutes between two moments written "2027-03-18T14:20". */
 export const minutesBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}Z`) - Date.parse(`${from}Z`)) / 60_000)

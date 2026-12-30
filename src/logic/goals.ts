@@ -140,12 +140,20 @@ export function changeGoal(data: AppData, id: string, input: GoalInput, from: st
   return amountChanged && from === month ? depositThisMonth(next, goal, month) : next
 }
 
-/** This month's amount goes back to what's left. Past months stay. */
-export const deleteGoal = (data: AppData, id: string, today: string): AppData => ({
-  ...data,
-  goals: data.goals.filter((g) => g.id !== id),
-  goalDeposits: data.goalDeposits.filter((d) => d.goalId !== id || d.month !== monthOf(today)),
-})
+/** Everything saved goes back to what's left this month. Past months stay as they were. */
+export function deleteGoal(data: AppData, id: string, today: string): AppData {
+  const goal = data.goals.find((g) => g.id === id)
+  if (!goal) return data
+  const month = monthOf(today)
+  const { currency } = goal.saved
+  const earlier = goal.saved.cents - (depositIn(data, id, month)?.amount.cents ?? 0)
+  return {
+    ...data,
+    goals: data.goals.filter((g) => g.id !== id),
+    goalDeposits: data.goalDeposits.filter((d) => d.goalId !== id || d.month !== month),
+    goalReleases: [...(data.goalReleases ?? []), ...(earlier > 0 ? [{ month, amount: { cents: earlier, currency } }] : [])],
+  }
+}
 
 export const thisMonthFor = (data: AppData, id: string, today: string) => depositIn(data, id, monthOf(today))?.amount ?? null
 

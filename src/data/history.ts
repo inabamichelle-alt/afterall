@@ -1,6 +1,7 @@
+import { monthsBetween } from "../logic/dates"
 import { divideRounded } from "../logic/money"
 
-// SAMPLE DATA (SDD section 10): everyday expenses from January 2018 to December 2026, for the
+// SAMPLE DATA (SDD section 10): everyday expenses from January 2018 to three months ago, for the
 // month and year filters. Every name and amount is invented, and the same on every load.
 //
 // Loaf Theory, Paper Lantern Books, Halden Cycles and PYMT 4471 KLR are left out on purpose:
@@ -38,13 +39,13 @@ const months: Bought[][] = [
   [[2, "market", 55_90], [4, "goods", 88_00, "Christmas presents"], [7, "fig", 62_00], [9, "hall", 57_20, "Christmas concert"], [12, "ride", 23_40], [14, "market", 58_25], [17, "noodle", 29_50], [19, "home", 58_00, "Lights for the tree"], [22, "market", 94_50, "Christmas dinner"], [25, "kettle", 14_85]],
 ]
 
-/** Exactly €1,380.00: this month counts in "usual spending", with January and February 2027. */
-const lastDecember: Bought[] = [
+/** Exactly €1,380.00: this month counts in "usual spending", with the two after it. The notes fit any season. */
+const threeMonthsAgo: Bought[] = [
   [2, "market", 64_80],
-  [4, "goods", 146_00, "Christmas presents"],
+  [4, "goods", 146_00, "A present for Mum"],
   [5, "ride", 22_60],
   [7, "fig", 68_00],
-  [9, "hall", 66_00, "Christmas concert"],
+  [9, "hall", 66_00, "Evening concert"],
   [10, "market", 57_35],
   [11, "noodle", 31_50],
   [12, "home", 189_00, "Dining chair and lamp"],
@@ -55,12 +56,12 @@ const lastDecember: Bought[] = [
   [18, "market", 71_20],
   [19, "cinema", 24_00],
   [20, "fig", 74_00, "Dinner with the family"],
-  [21, "home", 86_00, "Lights for the tree"],
-  [22, "market", 114_80, "Christmas dinner"],
+  [21, "home", 86_00, "Lights for the hallway"],
+  [22, "market", 114_80, "Dinner for eight"],
   [23, "ride", 31_20, "To Mum's"],
   [27, "noodle", 33_00],
   [29, "market", 64_00],
-  [31, "fig", 90_00, "New Year's Eve dinner"],
+  [31, "fig", 90_00, "Dinner with friends"],
 ]
 
 export type OldExpense = { day: number; merchant: string; cents: number; currency: "EUR" | "USD"; categoryId: string; note?: string; cash: boolean }
@@ -81,13 +82,12 @@ function monthOfYear(year: number, index: number): OldExpense[] {
 }
 
 const FIRST_YEAR = 2018
-const LAST_YEAR = 2026
 
-/** Every month from January 2018 to December 2026, as ["2018-01", its expenses]. */
-export const history = (): [month: string, expenses: OldExpense[]][] =>
-  Array.from({ length: (LAST_YEAR - FIRST_YEAR + 1) * 12 }, (_, i) => {
+/** Every month from January 2018 to `last`, as ["2018-01", its expenses]. */
+export const history = (last: string): [month: string, expenses: OldExpense[]][] =>
+  Array.from({ length: monthsBetween(`${FIRST_YEAR}-01`, last) + 1 }, (_, i) => {
     const year = FIRST_YEAR + Math.floor(i / 12)
     const index = i % 12
-    const isLast = year === LAST_YEAR && index === 11
-    return [`${year}-${String(index + 1).padStart(2, "0")}`, isLast ? lastDecember.map((bought) => old(bought)) : monthOfYear(year, index)]
+    const month = `${year}-${String(index + 1).padStart(2, "0")}`
+    return [month, month === last ? threeMonthsAgo.map((bought) => old(bought)) : monthOfYear(year, index)]
   })

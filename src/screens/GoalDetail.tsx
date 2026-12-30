@@ -9,6 +9,7 @@ import { BackButton } from "../components/pages"
 import { useSheet } from "../components/sheets"
 import { today } from "../config/demo"
 import { messages } from "../content/messages"
+import { monthSummary } from "../logic/budget"
 import { addMonths, fullDate, monthAndYear, monthNear, monthOf } from "../logic/dates"
 import {
   changeGoal, deleteGoal, goalLine, goalStatus, keepGoal, laterDate, moveGoal, nameInside, spendGoal, startsLater, thisMonthFor, type GoalInput,
@@ -148,7 +149,7 @@ function Detail({ goal, onLeave }: { goal: Goal; onLeave: (goal: Goal) => void }
 
       {sheet === "goal" && <GoalSheet goal={goal} onClose={close} />}
       {asking === "delete" && (
-        <DeleteGoalSheet goal={goal} onClose={() => setAsking(null)} onDelete={() => goAway((latest) => deleteGoal(latest, id, today()), messages.goalDeleted(name))} />
+        <DeleteGoalSheet goal={goal} onClose={() => setAsking(null)} onDelete={() => goAway((latest) => deleteGoal(latest, id, today()), goal.saved.cents > 0 && monthSummary(data, today()).state !== "noIncome" ? messages.goalDeletedMoneyBack(name) : messages.goalDeleted(name))} />
       )}
       {asking === "move" && (
         <MoveGoalSheet

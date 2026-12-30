@@ -1,35 +1,48 @@
-import { DEMO_RATE } from "../config/demo"
+import { DEMO_RATE, now, today } from "../config/demo"
+import { UPDATED_MINUTES_AGO } from "../logic/catchUp"
+import { addMonths, dateIn, dayOf, minutesBefore, monthOf } from "../logic/dates"
 import { learn, suggest } from "../logic/suggestions"
 import type { AppData, Expense, ExpenseKind, FixedCost, Installment, LearnedRule, Money } from "../logic/types"
 import { history } from "./history"
 import { knownShops } from "./knownShops"
 
 // SAMPLE DATA (SDD section 10). Every name and amount is invented.
+//
+// It is built around the day someone opens the demo. The amounts are the same on every day; the dates move.
 
 const eur = (cents: number): Money => ({ cents, currency: "EUR" })
 const usd = (cents: number): Money => ({ cents, currency: "USD" })
 
-const START = "2027-01"
-const PAST_MONTHS = ["2027-01", "2027-02"]
-const MARCH = "2027-03"
+/** The plans start two months ago. */
+const startOf = (month: string) => addMonths(month, -2)
+/** The third month back. It counts in "usual spending", and is the last one from history.ts. */
+const lastOfHistory = (month: string) => addMonths(month, -3)
 
 // ---------- Plans ----------
 
-const fixedCosts: FixedCost[] = [
-  { id: "rent", name: "Rent", amount: eur(950_00), day: 1, from: START },
-  { id: "transit", name: "Transit pass", amount: eur(40_00), day: 2, from: START },
-  { id: "phone", name: "Phone and internet", amount: eur(35_00), day: 4, from: START },
-  { id: "insurance", name: "Health insurance", amount: eur(48_00), day: 6, from: START },
-  { id: "music", name: "Music subscription", amount: usd(11_00), day: 11, from: START },
-  { id: "cloud", name: "Cloud storage", amount: usd(2_20), day: 15, from: START },
-  { id: "electricity", name: "Electricity", amount: eur(62_00), day: 22, from: START },
+const fixedCosts = (from: string): FixedCost[] => [
+  { id: "rent", name: "Rent", amount: eur(950_00), day: 1, from },
+  { id: "transit", name: "Transit pass", amount: eur(40_00), day: 2, from },
+  { id: "phone", name: "Phone and internet", amount: eur(35_00), day: 4, from },
+  { id: "insurance", name: "Health insurance", amount: eur(48_00), day: 6, from },
+  { id: "music", name: "Music subscription", amount: usd(11_00), day: 11, from },
+  { id: "cloud", name: "Cloud storage", amount: usd(2_20), day: 15, from },
+  { id: "electricity", name: "Electricity", amount: eur(62_00), day: 22, from },
 ]
 
-const installments: Installment[] = [
-  { id: "laptop", name: "Laptop", total: eur(1_080_00), payments: 12, firstDate: "2026-12-05", paid: 4, state: "active" },
-  { id: "sofa", name: "Sofa", total: eur(600_00), payments: 6, firstDate: "2027-01-12", paid: 3, state: "active" },
-  { id: "coat", name: "Winter coat", total: usd(264_00), payments: 4, firstDate: "2026-12-25", paid: 3, state: "active" },
-]
+/** This month brings payment 4 of the laptop, 3 of the sofa and the last one of the coat. Before its day, it isn't paid yet. */
+function installments(today: string): Installment[] {
+  const plan = (id: string, name: string, total: Money, payments: number, day: number, thisMonth: number): Installment => {
+    const paid = dayOf(today) >= day ? thisMonth : thisMonth - 1
+    const firstDate = dateIn(addMonths(monthOf(today), 1 - thisMonth), day)
+    return { id, name, total, payments, firstDate, paid, state: paid === payments ? "done" : "active" }
+  }
+  return [
+    plan("laptop", "Laptop", eur(1_080_00), 12, 5, 4),
+    plan("sofa", "Sofa", eur(600_00), 6, 12, 3),
+    plan("coat", "Winter coat", usd(264_00), 4, 25, 4),
+  ]
+}
 
 // ---------- Expenses ----------
 
@@ -58,12 +71,13 @@ type Row = [day: number, merchant: string, paid: Money, categoryId: string | nul
 const byHand: Partial<Expense> = { accountId: "cash", source: "manual" }
 const toCheck: Partial<Expense> = { checked: false }
 
-const january: Row[] = [
+/** Two months ago. The notes fit any season. */
+const twoMonthsAgo: Row[] = [
   [2, "Marlow Market", eur(62_40), "groceries"],
   [3, "Loaf Theory", eur(7_50), "eating-out"],
   [4, "Zippa Ride", eur(22_10), "rides"],
   [6, "Brindlewick Homeware", eur(189_00), "home", { note: "Shelves for the hallway" }],
-  [7, "Fig & Ferry", eur(64_00), "eating-out", { note: "New year dinner" }],
+  [7, "Fig & Ferry", eur(64_00), "eating-out", { note: "Dinner with friends" }],
   [8, "Marlow Market", eur(58_15), "groceries"],
   [9, "Velloway Cinema", eur(22_00), "fun"],
   [10, "Corner Kettle", usd(19_80), "eating-out"],
@@ -90,7 +104,7 @@ const january: Row[] = [
   [31, "Marlow Market", eur(68_75), "groceries"],
 ]
 
-const february: Row[] = [
+const lastMonth: Row[] = [
   [1, "Marlow Market", eur(57_35), "groceries"],
   [2, "Loaf Theory", eur(7_50), "eating-out"],
   [3, "Zippa Ride", eur(19_40), "rides"],
@@ -120,7 +134,8 @@ const february: Row[] = [
   [27, "Marlow Market", eur(73_80), "groceries"],
 ]
 
-const march: Row[] = [
+/** On the 18th. On another day, spread() moves them. */
+const thisMonth: Row[] = [
   [1, "Loaf Theory", eur(7_50), "eating-out"],
   [2, "Marlow Market", eur(54_20), "groceries"],
   [3, "Zippa Ride", eur(18_40), "rides"],
@@ -136,7 +151,7 @@ const march: Row[] = [
   [11, "Dr. Imani Cole", eur(28_00), "health"],
   [12, "Marlow Market", eur(47_90), "groceries"],
   [12, "Zippa Ride", eur(31_00), "rides", { note: "To the airport" }],
-  [13, "Wrenlight Hall", usd(39_60), "fun", { note: "Friday concert" }],
+  [13, "Wrenlight Hall", usd(39_60), "fun", { note: "Jazz concert" }],
   [13, "Fig & Ferry", eur(56_00), "eating-out", { note: "Dinner with Noor" }],
   [14, "Brindlewick Homeware", eur(74_00), "home", { note: "Kitchen shelf" }],
   [15, "Noodle Parade", eur(26_00), "eating-out", { note: "Quick dinner" }],
@@ -147,7 +162,7 @@ const march: Row[] = [
   [18, "Loaf Theory", eur(18_00), null, { ...toCheck, status: "pending" }],
 ]
 
-/** The first few from earlier years. The rest is in history.ts. */
+/** The first few from earlier years. The rest is in history.ts. Months that the demo has reached by now are left out. */
 const earlier: Record<string, Row[]> = {
   "2025-05": [[17, "Velloway Cinema", eur(21_00), "fun"]],
   "2025-07": [[12, "Fig & Ferry", eur(72_50), "eating-out", { note: "Birthday dinner" }]],
@@ -165,37 +180,44 @@ const earlier: Record<string, Row[]> = {
   "2026-10": [[9, "Noodle Parade", eur(33_80), "eating-out"]],
 }
 
-const day = (month: string, n: number) => `${month}-${String(n).padStart(2, "0")}`
+const ROWS_UNTIL = 18
+
+/** From the 1st to today, in the same order. */
+const spread = (rows: Row[], today: string): Row[] =>
+  rows.map(([n, ...rest]) => [1 + Math.round(((n - 1) * (dayOf(today) - 1)) / (ROWS_UNTIL - 1)), ...rest])
 
 const everyday = (month: string, rows: Row[]): Expense[] =>
   rows.map(([n, merchant, paid, categoryId, extra], i) => ({
-    ...record(`${month}-${i + 1}`, day(month, n), merchant, paid, "everyday"),
+    ...record(`${month}-${i + 1}`, dateIn(month, n), merchant, paid, "everyday"),
     categoryId,
     ...extra,
   }))
 
 /** Fixed costs, installments and income that arrived in a month, up to a date. */
 function planned(month: string, until: string): Expense[] {
-  const fixed = fixedCosts.map((c) => record(`${month}-${c.id}`, day(month, c.day), c.name, c.amount, "fixed", c.id))
+  const fixed = fixedCosts(month).map((c) => record(`${month}-${c.id}`, dateIn(month, c.day), c.name, c.amount, "fixed", c.id))
   const payments: Expense[] = [
-    record(`${month}-laptop`, day(month, 5), "Laptop", eur(90_00), "installment", "laptop"),
-    record(`${month}-sofa`, day(month, 12), "Sofa", eur(100_00), "installment", "sofa"),
-    record(`${month}-coat`, day(month, 25), "Winter coat", usd(66_00), "installment", "coat"),
+    record(`${month}-laptop`, dateIn(month, 5), "Laptop", eur(90_00), "installment", "laptop"),
+    record(`${month}-sofa`, dateIn(month, 12), "Sofa", eur(100_00), "installment", "sofa"),
+    record(`${month}-coat`, dateIn(month, 25), "Winter coat", usd(66_00), "installment", "coat"),
   ]
   const income: Expense[] = [
-    record(`${month}-salary`, day(month, 1), "Studio Belmar", eur(2_400_00), "income", "salary"),
-    record(`${month}-freelance`, day(month, 5), "Harrow & Pine", usd(880_00), "income", "freelance"),
+    record(`${month}-salary`, dateIn(month, 1), "Studio Belmar", eur(2_400_00), "income", "salary"),
+    record(`${month}-freelance`, dateIn(month, 5), "Harrow & Pine", usd(880_00), "income", "freelance"),
   ]
   return [...income, ...fixed, ...payments].filter((e) => e.date <= until)
 }
 
-export const earlierExpenses = () => Object.entries(earlier).flatMap(([month, rows]) => everyday(month, rows))
+export const earlierExpenses = (month = monthOf(today())) =>
+  Object.entries(earlier)
+    .filter(([then]) => then < lastOfHistory(month))
+    .flatMap(([then, rows]) => everyday(then, rows))
 
-/** Every month from January 2018 to December 2026. */
-export const historyExpenses = (): Expense[] =>
-  history().flatMap(([month, bought]) =>
+/** Every month from January 2018 to three months ago. */
+export const historyExpenses = (now = monthOf(today())): Expense[] =>
+  history(lastOfHistory(now)).flatMap(([month, bought]) =>
     bought.map(({ day: n, merchant, cents, currency, categoryId, note, cash }, i) => ({
-      ...record(`${month}-h${i + 1}`, day(month, n), merchant, { cents, currency }, "everyday"),
+      ...record(`${month}-h${i + 1}`, dateIn(month, n), merchant, { cents, currency }, "everyday"),
       categoryId,
       ...(cash ? byHand : {}),
       ...(note ? { note } : {}),
@@ -204,7 +226,11 @@ export const historyExpenses = (): Expense[] =>
 
 // ---------- Putting it together ----------
 
-function build(today: string, marchRows: Row[], plans: Installment[]): AppData {
+function build(moment: string, rows: Row[]): AppData {
+  const today = moment.slice(0, 10)
+  const month = monthOf(today)
+  const START = startOf(month)
+  const months = [START, addMonths(month, -1), month]
   const categories = [
     { id: "groceries", name: "Groceries", icon: "shopping-basket" },
     { id: "eating-out", name: "Eating out", icon: "utensils" },
@@ -215,9 +241,9 @@ function build(today: string, marchRows: Row[], plans: Installment[]): AppData {
     { id: "health", name: "Health", icon: "heart-pulse" },
   ]
   const spending = [
-    ...everyday("2027-01", january),
-    ...everyday("2027-02", february),
-    ...everyday(MARCH, marchRows),
+    ...everyday(START, twoMonthsAgo),
+    ...everyday(addMonths(month, -1), lastMonth),
+    ...everyday(month, spread(rows, today)),
   ]
   const learned = spending
     .filter((e) => e.checked && e.categoryId)
@@ -226,8 +252,7 @@ function build(today: string, marchRows: Row[], plans: Installment[]): AppData {
     const suggestion = expense.checked ? null : suggest(expense.merchant, { learned, categories, knownShops })
     return suggestion ? { ...expense, suggestion } : expense
   })
-  const months = [...PAST_MONTHS, MARCH]
-  const updatedAt = `${today}T14:16`
+  const updatedAt = minutesBefore(moment, UPDATED_MINUTES_AGO)
 
   return {
     profile: { name: "Alex Moreau", email: "alex.moreau@example.com" },
@@ -244,8 +269,8 @@ function build(today: string, marchRows: Row[], plans: Installment[]): AppData {
       { id: "salary", name: "Studio Belmar", amount: eur(2_400_00), day: 1, from: START },
       { id: "freelance", name: "Harrow & Pine", amount: usd(880_00), day: 5, from: START },
     ],
-    fixedCosts: structuredClone(fixedCosts),
-    installments: structuredClone(plans),
+    fixedCosts: fixedCosts(START),
+    installments: installments(today),
     goals: [
       {
         id: "japan",
@@ -254,7 +279,7 @@ function build(today: string, marchRows: Row[], plans: Installment[]): AppData {
         target: eur(2_600_00),
         saved: eur(1_400_00),
         monthly: eur(200_00),
-        date: "2027-09-30",
+        date: dateIn(addMonths(month, 6), 30),
       },
       { id: "rainy-day", name: "Rainy day", target: eur(1_000_00), saved: eur(640_00), monthly: eur(50_00) },
     ],
@@ -269,16 +294,15 @@ function build(today: string, marchRows: Row[], plans: Installment[]): AppData {
       { categoryId: "shopping", amount: eur(200_00), from: START },
     ],
     capMoves: [],
-    expenses: [...historyExpenses(), ...earlierExpenses(), ...months.flatMap((month) => planned(month, today)), ...suggested].sort((a, b) =>
+    expenses: [...historyExpenses(month), ...earlierExpenses(month), ...months.flatMap((month) => planned(month, today)), ...suggested].sort((a, b) =>
       a.date.localeCompare(b.date),
     ),
     learned,
   }
 }
 
-/** Alex's data on Thursday 18 March 2027. A fresh copy every time. */
-export const sampleData = () => build("2027-03-18", march, installments)
+/** Alex's data on the day the demo is opened. A fresh copy every time. */
+export const sampleData = () => build(now(), thisMonth)
 
-/** The `month-start` scenario: Monday 1 March 2027, before any everyday spending. */
-export const monthStartData = () =>
-  build("2027-03-01", [], installments.map((plan) => (plan.id === "coat" ? plan : { ...plan, paid: plan.paid - 1 })))
+/** The `month-start` scenario: the 1st of this month, before any everyday spending. */
+export const monthStartData = () => build(now("month-start"), [])

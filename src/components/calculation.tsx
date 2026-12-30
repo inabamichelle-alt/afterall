@@ -10,6 +10,7 @@ export function Calculation({ id, hidden, summary, currency }: { id?: string; hi
     ["Fixed costs", -summary.fixed],
     ["Installments", -summary.installments],
     ["Goals", -summary.goals],
+    ...(summary.freed ? [["From a deleted goal", summary.freed] as [string, number]] : []),
     ["Spent so far", -summary.everyday],
   ]
   return (

@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test"
-import { axe, open, problems } from "./helpers"
+import { expect, type Page } from "@playwright/test"
+import { axe, open, problems, test } from "./helpers"
 
 const click = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click()
 const number = (page: Page) => page.locator(".hero-number")
@@ -235,6 +235,50 @@ test.describe("Checking several", () => {
     await expect(page.getByText("That's all for now. 2 expenses to check.")).toBeVisible()
     await page.getByRole("link", { name: "Go to Home" }).click()
     await expect(page.getByRole("link", { name: "2 expenses to check" })).toBeVisible()
+  })
+
+  test("UC-11: back and forth between them, without answering first", async ({ page }) => {
+    await open(page, "/spending/review?situation=today")
+    const title = page.getByRole("heading", { level: 1 })
+    const go = async (name: string) => {
+      // Taps in the first moment after an expense opens are ignored.
+      await page.waitForTimeout(450)
+      await click(page, name)
+    }
+    const shops: string[] = []
+    const seen = async (place: string, buttons: string[]) => {
+      await expect(title).toHaveText(`To check ${place}`)
+      await expect(page.locator(".moves button")).toHaveText(buttons)
+      shops.push((await page.locator(".sheet-shop").textContent()) ?? "")
+    }
+    await seen("1 of 3", ["Next"])
+    await go("Next")
+    await expect(title).toBeFocused()
+    await seen("2 of 3", ["Previous", "Next"])
+    await go("Next")
+    await seen("3 of 3", ["Previous"])
+    await go("Previous")
+    await seen("2 of 3", ["Previous", "Next"])
+    expect(new Set(shops).size).toBe(3)
+    expect(shops[3]).toBe(shops[1])
+    // Something typed is never lost without asking (EC-49).
+    await page.getByLabel("What was it? (optional)").fill("Something")
+    await go("Previous")
+    await click(page, "Keep editing")
+    await expect(page.getByLabel("What was it? (optional)")).toHaveValue("Something")
+    await click(page, "Previous")
+    await click(page, "Leave without saving")
+    await seen("1 of 3", ["Next"])
+    // One that was checked is passed over.
+    await go("Next")
+    await page.waitForTimeout(450)
+    await page.locator(".chip").first().click()
+    await page.getByRole("button", { name: "Looks right" }).or(page.getByRole("button", { name: "Save", exact: true })).click()
+    await seen("3 of 3", ["Previous"])
+    await go("Previous")
+    await seen("1 of 3", ["Next"])
+    await go("Next")
+    await seen("3 of 3", ["Previous"])
   })
 
   test("EM-06, and ER-05 while checking", async ({ page }) => {

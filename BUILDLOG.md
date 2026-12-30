@@ -237,3 +237,201 @@ She added: "The bars communicate the idea way faster because you can see how muc
 **Numbers (from tests or the time report only):** 264 calculation and storage tests, and 453 screen tests pass. The live code is 176 KB compressed (the limit is 200 KB). Not tested yet: VoiceOver, a real phone, Safari and greyscale.
 
 **Screenshots:** `screenshots/phase-6/`. `budget-full.png`, `goal-reached.png`, `limit-move.png`, `settings-full.png`, `faq.png`, `assistant.png` and `assistant-more-left.png` are the main ones.
+
+## Phase 7: Quality check (30 December 2026)
+
+**What was checked:** every use case, edge case, error and empty state by its ID, in the running app, in Chrome and in the engine of Safari. Also accessibility, five screen widths, the four font sizes, the approved colors, dead buttons and console errors.
+
+**Result:** 131 of 131 IDs pass. 122 passed the first time. 9 failed and were fixed: 8 were found by the checks, and 1 by Michelle on their phone (UC-30).
+
+**Use cases (45)**
+
+| ID | What | Result | What was fixed |
+|---|---|---|---|
+| UC-01 | See what's left this month | Pass | |
+| UC-02 | Understand the number | Pass | |
+| UC-03 | Hide amounts in public | Pass | |
+| UC-04 | Refresh | Pass | |
+| UC-05 | Confirm a suggested category | Pass | |
+| UC-06 | Correct a wrong category | Pass | |
+| UC-07 | Sort an expense with no suggestion | Pass | |
+| UC-08 | Add a note | Pass | |
+| UC-09 | Add an expense by hand, also without a connected bank | Failed, passes now | In Safari, the second tap of a double tap on Save opened the screen behind the sheet. See EC-47 |
+| UC-10 | Add an expense in the other currency | Pass | |
+| UC-11 | Check several expenses in a row | Pass | Changed after Michelle's test: "Previous" and "Next" |
+| UC-12 | Create a category while sorting, in Check category, New expense or Split | Pass | |
+| UC-13 | Find an expense | Pass | |
+| UC-14 | Filter by month, year, category, account or "To check" | Pass | |
+| UC-15 | Split one expense into categories | Pass | |
+| UC-16 | Edit an expense added by hand | Pass | |
+| UC-17 | Leave an expense out of the budget | Pass | |
+| UC-18 | Delete an expense added by hand | Pass | |
+| UC-19 | Undo | Pass | |
+| UC-20 | See what is already committed | Pass | |
+| UC-21 | See when an installment ends | Pass | |
+| UC-22 | Turn an expense into an installment | Pass | |
+| UC-23 | Try a purchase before buying | Pass | |
+| UC-24 | Save or drop a tried purchase | Pass | |
+| UC-25 | Pay off an installment early | Pass | |
+| UC-26 | Set a limit | Pass | |
+| UC-27 | Go over a limit | Pass | |
+| UC-28 | Move money between limits | Pass | |
+| UC-29 | Create a goal | Pass | |
+| UC-30 | Follow a goal | Failed, passes now | On Michelle's iPhone, a tap on Trip to Japan opened Rides. See below |
+| UC-31 | Reach a goal | Pass | |
+| UC-32 | Change or delete a goal or limit | Pass | Changed after Michelle's test: everything saved comes back |
+| UC-35 | Connect or disconnect an account | Pass | |
+| UC-36 | Edit, add or remove a fixed cost | Pass | |
+| UC-37 | Manage categories | Failed, passes now | In Safari, after deleting a category while sorting an expense, the focus was on no title. The "Categories" title now has it |
+| UC-38 | Change the main currency | Pass | |
+| UC-39 | See, correct and remove what the app has learned | Pass | Changed after Michelle's test: "Edit" |
+| UC-40 | Reset the demo | Pass | |
+| UC-41 | Use the app without goals | Pass | |
+| UC-42 | Open My account | Pass | |
+| UC-43 | Find an answer in the FAQ | Pass | |
+| UC-44 | Ask the assistant | Pass | |
+| UC-45 | Choose notifications | Pass | |
+| UC-46 | Change personal info | Pass | |
+| UC-47 | Ask how to have more money left | Pass | |
+
+**Edge cases (54)**
+
+| ID | What | Result | What was fixed |
+|---|---|---|---|
+| EC-01 | Left is exactly €0.00 | Pass | |
+| EC-02 | Left is below zero | Pass | |
+| EC-03 | Last day of the month | Pass | |
+| EC-04 | First day of the month | Pass | |
+| EC-05 | Expected income hasn't arrived | Pass | |
+| EC-06 | Expected income is late (3 days or more) | Pass | |
+| EC-07 | More income than planned | Pass | |
+| EC-08 | No income entered | Pass | |
+| EC-09 | Plans are higher than income | Pass | |
+| EC-10 | Refund, whole or partial | Pass | |
+| EC-11 | Refund larger than spending in a category | Failed, passes now | The limit page said "Spent €0.00". It now says "€20.00 back" |
+| EC-12 | Uneven split into payments | Pass | |
+| EC-13 | Very large amount (€1,234,567.89) | Pass | |
+| EC-14 | Very small amount (€0.01) | Pass | |
+| EC-15 | February, 30-day months, leap years | Failed, passes now | The dates were right. The message at the bottom covered the button that shows later months, and the page could not scroll past it. Now it can, on every screen |
+| EC-16 | Expense in the other currency | Pass | |
+| EC-17 | Rate not available | Failed, passes now | Was never built. The message is now on the main screens and in Add expense, and goes away with the next update |
+| EC-18 | Main currency changes mid-month | Pass | |
+| EC-19 | Rounding differences | Pass | |
+| EC-20 | Pending payment settles at a different amount | Pass | |
+| EC-21 | Pending payment disappears | Pass | |
+| EC-22 | Possible duplicate: same shop, amount and day | Pass | |
+| EC-23 | Added by hand, then arrives from the bank | Pass | |
+| EC-24 | Transfer between own accounts | Pass | |
+| EC-25 | Cash withdrawal | Pass | |
+| EC-26 | Unreadable shop name (PYMT 4471 KLR) | Pass | |
+| EC-27 | Very long shop or category name | Pass | |
+| EC-28 | 8 expenses arrive at once | Pass | |
+| EC-29 | Expense dated last month arrives now | Pass | |
+| EC-30 | Fixed cost arrives with a new amount | Pass | |
+| EC-31 | Bank offline for one account | Pass | |
+| EC-32 | Bank connection expired | Pass | |
+| EC-33 | Category name already exists, ignoring capitals and accents | Pass | |
+| EC-34 | Deleting a category with expenses or a limit | Pass | |
+| EC-35 | Limit set below what's already spent | Pass | |
+| EC-36 | Moving money when no other limit has room | Pass | |
+| EC-37 | Goal date in the past, or this month | Pass | |
+| EC-38 | Goal behind schedule | Pass | |
+| EC-39 | Goal amount lowered below what's saved | Pass | |
+| EC-40 | Refund on something paid in installments | Pass | |
+| EC-41 | Payment fails or is late | Pass | |
+| EC-42 | Payment with extra cost | Pass | |
+| EC-43 | 1 payment in Try a purchase | Pass | |
+| EC-44 | No internet | Pass | |
+| EC-45 | Browser storage blocked (private window, embedded page) | Pass | |
+| EC-46 | Saved data is damaged or from an older version | Pass | |
+| EC-47 | Double tap on Save | Failed, passes now | It saved once, but the second tap could press what was behind the sheet. A second tap in the same place within 0.4 seconds after a sheet opens or closes is now ignored |
+| EC-48 | Back button with a sheet open | Pass | |
+| EC-49 | Leaving a form with changes | Pass | |
+| EC-50 | Two tabs open | Pass | |
+| EC-51 | Text at 200%, screen 320px wide | Pass | |
+| EC-52 | Landscape phone | Pass | |
+| EC-53 | Embedded in Framer | Pass | |
+| EC-54 | Unknown address or deleted expense | Pass | |
+
+**Errors (20)**
+
+| ID | What | Result | What was fixed |
+|---|---|---|---|
+| ER-01 | Bank can't be reached | Pass | |
+| ER-02 | Connection expired | Pass | |
+| ER-03 | Connecting an account failed | Pass | |
+| ER-04 | Offline | Pass | |
+| ER-05 | Saving failed | Pass | |
+| ER-06 | Storage blocked | Pass | |
+| ER-07 | Amount missing | Pass | |
+| ER-08 | Amount is zero | Pass | |
+| ER-09 | Amount not readable | Pass | |
+| ER-10 | Amount too large | Pass | |
+| ER-11 | Date in the future | Pass | |
+| ER-12 | Split doesn't add up | Pass | |
+| ER-13 | Category name empty | Pass | |
+| ER-14 | Category already exists | Pass | |
+| ER-15 | Goal date too early | Pass | |
+| ER-16 | Number of payments not valid | Pass | |
+| ER-17 | Exchange rate not available | Failed, passes now | See EC-17 |
+| ER-18 | Page not found | Pass | |
+| ER-19 | Expense no longer exists | Pass | |
+| ER-20 | Unexpected problem | Failed, passes now | The page filled only the top of the screen, and Reload lost the frame setting needed for Framer. Both fixed |
+
+**Empty states (12)**
+
+| ID | What | Result | What was fixed |
+|---|---|---|---|
+| EM-01 | Home, no income | Pass | |
+| EM-02 | Home, no expenses yet this month | Pass | |
+| EM-03 | Spending, nothing at all | Pass | |
+| EM-04 | Search, no result | Pass | |
+| EM-05 | Filter, no result | Pass | |
+| EM-06 | Nothing to check | Pass | |
+| EM-07 | No installments | Pass | |
+| EM-08 | No goals | Pass | |
+| EM-09 | No limits | Pass | |
+| EM-10 | No accounts | Pass | |
+| EM-11 | No fixed costs | Pass | |
+| EM-12 | Nothing learned yet | Pass | |
+
+**After Michelle tried it on their phone:**
+- A goal opened a limit. In the limits table, the invisible tap area of the last row covered the whole page, because older versions of iOS ignore a setting on table rows. The table is now built in a way that every version understands, and a new test copies the old behavior.
+- Deleting a goal gives back everything saved in it, not only this month's amount: €700.00 becomes €2,100.00 for Trip to Japan. The calculation has a line for it. The message uses Michelle's words. Undo puts it all back.
+- "Previous" and "Next" move between the expenses to check without answering first.
+- What Afterall has learned has "Edit". The new category counts for every new expense from that shop, and it asks once about the earlier ones.
+- The demo runs on the real day. The amounts are the same on every day, and the dates move with it.
+- Approved the same day, after these changes.
+
+**Found outside the IDs, and fixed:**
+- Escape did nothing in Safari once Tab had left the sheet.
+- A date field had no clear focus outline while its day, month or calendar button had the focus.
+- In Safari on a computer, an empty "By when?" showed today's real date in pale letters, as if it were filled in. It is now empty.
+- On a phone, a tapped button could stay highlighted, because the mouse colors also applied to touch.
+
+**Accessibility:**
+- No axe problems on any screen or state, in both browsers.
+- The main path works with the keyboard only, the outline is always visible, and nothing covers what has the focus.
+- Nothing is cut off at 320px or at 200% text. Tap areas are at least 48px.
+- Reduced motion and increased contrast work. In greyscale, five main screens still make sense, because words always go with the color.
+
+**Decision and why:**
+- Sections 14 and 15 of the SDD had two wordings for the old exchange rate. Section 15 wins (rule 11), and section 14 now says the same.
+- The real day changes the dates, not the amounts (Michelle's choice). So the SDD, the 8 purchases and the project page stay right. On the 1st of a month, all 24 expenses are on that day.
+- Coming back later in the same month keeps every change. In a new month the demo starts again and says so, because its examples belong to one month.
+- The tests stay on 18 March 2027, so their figures can be checked. A separate test opens the demo on every day until February 2029.
+- An amount that someone typed as "already saved" when adding a goal also comes back when the goal is deleted. The app can't tell it apart, and Undo is there.
+- The rate message has no "Try again", as section 15 says. The next normal update removes it.
+
+**What the AI got wrong, and how it was fixed:**
+- EC-17 was counted as done in an earlier phase, but nothing on screen used it. Checking by ID found it.
+- The first fix for Escape lost the key when it was pressed a few milliseconds after a sheet opened. One test failed about 1 time in 8. Repeating it with a log showed why. It then passed 100 times out of 100.
+- The new protection against double taps made 15 older tests fail, because they tapped faster than a person. The tests now wait like a person. The tests of the double tap itself don't.
+- The bug with the goal didn't show in any test browser, nor in the iPhone simulator, because they are all new versions. A real, older phone found it.
+- Several first failures were mistakes in the new tests, not in the app. Each one was looked at before anything was changed.
+
+**Numbers (from tests or the time report only):** 278 calculation and storage tests pass. 672 screen tests pass in Chrome, and the same 672 in Safari's engine. The live code is 178 KB compressed (the limit is 200 KB). The test pages are not in it.
+
+**Not tested yet:** the goal fix on Michelle's own iPhone, VoiceOver, Chrome on Android, a private window on a phone, and the Framer page.
+
+**Screenshots:** `screenshots/phase-7/`, every screen again. New ones: `goal-deleted.png`, `learned-edit.png`, `learned-edited.png`, `home-another-day.png`, `rate-old.png`, `limit-money-back.png`, `last-day.png`, `income-higher.png`, `not-found.png` and `unexpected.png`.

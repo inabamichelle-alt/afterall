@@ -8,7 +8,7 @@ import { BackButton } from "../components/pages"
 import { useSheet } from "../components/sheets"
 import { today } from "../config/demo"
 import { messages } from "../content/messages"
-import { capStatus, movedInto, removeCap, usualIn } from "../logic/budget"
+import { capStatus, movedInto, removeCap, spentByCategory, spentText, usualIn } from "../logic/budget"
 import { monthOf } from "../logic/dates"
 import { divideDown, format } from "../logic/money"
 import { useApp } from "../state/store"
@@ -38,7 +38,8 @@ export function LimitDetail() {
     ? [
         ["Limit", money(cap.cap)],
         ...(moved ? [["Moved", `${moved > 0 ? "+" : ""}${money(moved)} this month`] as [string, string]] : []),
-        ["Spent", money(cap.spent)],
+        // More money back than spent says so (EC-11).
+        ["Spent", spentText(spentByCategory(data, month).get(categoryId) ?? 0, main)],
         ...(usual ? [["Usually", `${money(usual)} a month`] as [string, string]] : []),
       ]
     : []

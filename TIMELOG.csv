@@ -41,3 +41,9 @@ date,start,stop,minutes,phase,kind,estimated,note
 2026-12-30,15:53:06,16:16:07,23,6,build,,"Phase 6 built and tested: Budget, My account, Settings and Help"
 2026-12-30,16:23:24,16:23:48,0,6,build,,Phase 6 review: FAQ row removed from My account
 2026-12-30,16:27:17,16:34:19,7,6,build,,"Phase 6 review: the assistant gives ways to have more money left, with amounts, and 22 more questions"
+2026-12-30,17:21:39,17:23:23,1,7,review,,"Phase 7: SDD read, all existing tests run, gaps listed, plan written"
+2026-12-30,17:27:43,17:33:48,6,7,review,,"Phase 7: every ID, design, keyboard and Safari checked, failures listed"
+2026-12-30,17:33:48,17:39:24,5,7,fix,,"Double tap, Escape, focus, message bar, refund on a limit, old exchange rate, crash screen, Safari's date field and hover on phones fixed"
+2026-12-30,17:39:24,17:55:45,16,7,review,,"Everything passes in both browsers, screenshots taken, table of 131 IDs written"
+2026-12-30,18:11:58,18:20:30,8,7,fix,,"Michelle's phone test: a goal opened Rides on an older iPhone, fixed. Previous and Next while checking, and Edit in What Afterall has learned"
+2026-12-30,18:26:07,18:41:35,15,7,fix,,"Michelle's phone test, part 2: deleting a goal gives back everything saved, the demo runs on the real day, SDD and build log updated"

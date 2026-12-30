@@ -189,6 +189,8 @@ export type MonthSummary = {
   fixed: number
   installments: number
   goals: number
+  /** Saved in earlier months for a goal that was deleted in this one. */
+  freed: number
   everyday: number
   left: number
   /** Days left, including today. 0 once the month is over. */
@@ -211,7 +213,8 @@ export function monthSummary(data: AppData, today: string, month = monthOf(today
   const goals = sum(data.goalDeposits.filter((d) => d.month === month).map((d) => centsIn(d.amount, main, data.rate)))
   const everyday = everydayIn(data, month)
   const plans = fixed + installments + goals
-  const left = income.total - plans - everyday
+  const freed = sum((data.goalReleases ?? []).filter((r) => r.month === month).map((r) => centsIn(r.amount, main, data.rate)))
+  const left = income.total + freed - plans - everyday
   const daysLeft = month === monthOf(today) ? daysRemaining(today) : 0
 
   return {
@@ -222,6 +225,7 @@ export function monthSummary(data: AppData, today: string, month = monthOf(today
     fixed,
     installments,
     goals,
+    freed,
     everyday,
     left,
     daysLeft,
@@ -286,10 +290,13 @@ export function comingMonth(data: AppData, month: string, today: string) {
 export const comingMonths = (data: AppData, today: string, count = 9) =>
   Array.from({ length: count }, (_, i) => comingMonth(data, addMonths(monthOf(today), i + 1), today))
 
+/** The month's everyday money, before anything is spent. */
+export const availableIn = (summary: MonthSummary) => summary.income + summary.freed - summary.fixed - summary.installments - summary.goals
+
 /** How much of the month's everyday money is left, 0 to 100. The water line, circle and marigold bar all use it. */
 export function levelLeft(summary: MonthSummary): number | null {
   if (summary.state === "noIncome") return null
-  const available = summary.income - summary.fixed - summary.installments - summary.goals
+  const available = availableIn(summary)
   if (summary.left <= 0 || available <= 0) return 0
   return Math.min(100, divideDown(summary.left * 100, available))
 }
@@ -499,6 +506,7 @@ export function changeMainCurrency(data: AppData, to: Currency): { data: AppData
       capMoves: data.capMoves.map((move) => ({ ...move, amount: turn(move.amount) })),
       goals: data.goals.map((g) => ({ ...g, target: turn(g.target), saved: turn(g.saved), monthly: turn(g.monthly) })),
       goalDeposits: data.goalDeposits.map((deposit) => ({ ...deposit, amount: turn(deposit.amount) })),
+      ...(data.goalReleases ? { goalReleases: data.goalReleases.map((release) => ({ ...release, amount: turn(release.amount) })) } : {}),
     },
   }
 }

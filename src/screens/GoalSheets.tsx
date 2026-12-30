@@ -196,7 +196,7 @@ export function GoalSheet({ goal: opened, onClose }: { goal: Goal | null; onClos
 export function DeleteGoalSheet({ goal, onDelete, onClose }: { goal: Goal; onDelete: () => void; onClose: () => void }) {
   const { data } = useApp()
   const [kept] = useState(() => {
-    const amount = thisMonthFor(data, goal.id, today())
+    const amount = goal.saved
     const after = monthSummary(deleteGoal(data, goal.id, today()), today())
     return { amount, after }
   })
@@ -204,7 +204,7 @@ export function DeleteGoalSheet({ goal, onDelete, onClose }: { goal: Goal; onDel
   return (
     <Sheet title={messages.deleteGoal(goal.name)} onClose={onClose}>
       <div className="sheet-line">
-        {amount && after.state !== "noIncome" && after.left >= 0 && (
+        {amount.cents > 0 && after.state !== "noIncome" && after.left >= 0 && (
           <p>
             <Say>{messages.goalGivesBack(format(amount.cents, amount.currency), format(after.left, data.mainCurrency))}</Say>
           </p>

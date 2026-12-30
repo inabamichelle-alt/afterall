@@ -3,7 +3,7 @@ import { knownShops } from "../data/knownShops"
 import { sampleData } from "../data/sample"
 import { capStatus, messageAfter, monthSummary, usualSpending } from "./budget"
 import { centsIn, divideRounded, format } from "./money"
-import { learn, suggest } from "./suggestions"
+import { correctRule, learn, moveShop, shopElsewhere, suggest } from "./suggestions"
 import { MARCH, TODAY, emptyData, eur, expense, usd, withExpenses } from "./testing"
 import { tryPurchase } from "./tryPurchase"
 import type { LearnedRule } from "./types"
@@ -117,5 +117,29 @@ describe("Try a purchase", () => {
     const { months } = tryPurchase(sampleData(), { price: eur(2_400_00), payments: 24, firstMonth: "2027-06" }, TODAY)
     expect(months.at(-1)?.month).toBe("2029-05")
     expect(months.at(-1)?.after).toBe(1_953_00)
+  })
+})
+
+describe("A corrected shop (UC-39)", () => {
+  const corrected = correctRule(sampleData(), "Loaf Theory", "groceries")
+  const about = { categories: corrected.categories, knownShops }
+
+  it("puts every new expense there, also the one that waits", () => {
+    expect(suggest("Loaf Theory", { ...about, learned: corrected.learned })?.categoryId).toBe("groceries")
+    expect(corrected.expenses.find((e) => e.id === "2027-03-24")?.suggestion?.categoryId).toBe("groceries")
+  })
+
+  it("isn't changed by one expense that goes elsewhere", () => {
+    const learned = learn(corrected.learned, "Loaf Theory", "fun")
+    expect(suggest("Loaf Theory", { ...about, learned })?.categoryId).toBe("groceries")
+  })
+
+  it("moves the earlier ones only when asked, and only that shop", () => {
+    const earlier = shopElsewhere(corrected, "Loaf Theory", "groceries")
+    expect(earlier).toHaveLength(8)
+    const moved = moveShop(corrected, "Loaf Theory", "groceries")
+    expect(shopElsewhere(moved, "Loaf Theory", "groceries")).toHaveLength(0)
+    expect(moved.expenses.filter((e, i) => e !== corrected.expenses[i])).toHaveLength(8)
+    expect(monthSummary(moved, TODAY).left).toBe(700_00)
   })
 })

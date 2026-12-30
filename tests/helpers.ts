@@ -1,5 +1,46 @@
 import AxeBuilder from "@axe-core/playwright"
-import type { Page } from "@playwright/test"
+import { test as base, type Locator, type Page } from "@playwright/test"
+
+/**
+ * Tests tap like a person: after a sheet opens or closes, there is a moment before the next tap.
+ * The app ignores a faster one in the same place (EC-47). The tests of the double tap itself use the mouse directly.
+ */
+export const test = base.extend({
+  context: async ({ context }, use) => {
+    await context.addInitScript(() => {
+      for (const name of ["showModal", "close"] as const) {
+        const original = HTMLDialogElement.prototype[name]
+        HTMLDialogElement.prototype[name] = function (this: HTMLDialogElement) {
+          original.call(this)
+          Object.assign(window, { sheetMoved: performance.now() })
+        }
+      }
+    })
+    await use(context)
+  },
+  page: async ({ page }, use) => {
+    const locators = Object.getPrototypeOf(page.locator("body")) as Record<string, unknown> & { calm?: boolean }
+    if (!locators.calm) {
+      locators.calm = true
+      for (const name of ["click", "dblclick", "check"]) {
+        const original = locators[name] as (...args: unknown[]) => Promise<void>
+        locators[name] = async function (this: Locator, ...args: unknown[]) {
+          await this.evaluate(async (element) => {
+            const end = performance.now() + 3000
+            const ready = () => {
+              const front = [...document.querySelectorAll("dialog[open]")].at(-1)
+              const moved = (window as { sheetMoved?: number }).sheetMoved ?? -Infinity
+              return (!front || front.contains(element)) && performance.now() - moved > 420
+            }
+            while (!ready() && performance.now() < end) await new Promise((done) => setTimeout(done, 20))
+          })
+          return original.apply(this, args)
+        }
+      }
+    }
+    await use(page)
+  },
+})
 
 export const open = async (page: Page, path: string) => {
   await page.goto(path)
@@ -42,7 +83,9 @@ export const problems = (page: Page) =>
       const r = element.getBoundingClientRect()
       if (!r.width) continue
       const name = `${element.tagName}.${element.className} ${element.textContent?.slice(0, 40)}`
-      if (r.left < app.left - 1 || r.right > app.right + 1) found.push(`outside: ${name}`)
+      // The Demo controls are outside the app's own column.
+      const [left, right] = element.closest(".app") ? [app.left, app.right] : [0, innerWidth]
+      if (r.left < left - 1 || r.right > right + 1) found.push(`outside: ${name}`)
       if (element.matches("button, input, select, .chip, .option, a") && (r.height < 47.5 || r.width < 47.5)) {
         found.push(`small target: ${name} ${Math.round(r.width)}x${Math.round(r.height)}`)
       }

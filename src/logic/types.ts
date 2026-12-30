@@ -87,10 +87,19 @@ export type Goal = {
 /** Already included in the goal's saved amount. */
 export type GoalDeposit = { goalId: string; month: string; amount: Money }
 
+/** What a deleted goal had from earlier months. It counts in the month it was deleted. */
+export type GoalRelease = { month: string; amount: Money }
+
 export type Cap = { categoryId: string; amount: Money; from: string; until?: string }
 export type CapMove = { month: string; from: string; to: string; amount: Money }
 export type Category = { id: string; name: string; icon: string }
-export type LearnedRule = { merchant: string; categoryId: string; times: number }
+export type LearnedRule = {
+  merchant: string
+  categoryId: string
+  times: number
+  /** Corrected in Settings. It stays until the person changes it there or removes it. */
+  byHand?: boolean
+}
 
 export type Income = {
   id: string
@@ -126,6 +135,8 @@ export type AppData = {
   mainCurrency: Currency
   /** Today's rate, used for anything not paid yet. */
   rate: number
+  /** Only while today's rate isn't available: the day the last one is from (EC-17). */
+  rateFrom?: string
   accounts: Account[]
   categories: Category[]
   incomes: Income[]
@@ -133,6 +144,7 @@ export type AppData = {
   installments: Installment[]
   goals: Goal[]
   goalDeposits: GoalDeposit[]
+  goalReleases?: GoalRelease[]
   caps: Cap[]
   capMoves: CapMove[]
   expenses: Expense[]

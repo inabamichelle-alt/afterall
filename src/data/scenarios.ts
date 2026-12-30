@@ -1,5 +1,6 @@
 import type { OpenScenario } from "../config/address"
-import { DEMO_RATE } from "../config/demo"
+import { DEMO_RATE, today } from "../config/demo"
+import { dayBefore } from "../logic/dates"
 import type { AppData, Expense } from "../logic/types"
 import type { Situation } from "../state/store"
 import { monthStartData, sampleData } from "./sample"
@@ -11,7 +12,7 @@ export const spent = (id: string, merchant: string, cents: number, more: Partial
   merchant,
   paid: { cents, currency: "EUR" },
   rate: DEMO_RATE,
-  date: "2027-03-18",
+  date: today(),
   accountId: "ostrel",
   source: "bank",
   status: "settled",
@@ -47,7 +48,7 @@ export const bank = (status: "offline" | "expired"): AppData => {
   const data = sampleData()
   return {
     ...data,
-    accounts: data.accounts.map((a) => (a.id === "ostrel" ? { ...a, status, updatedAt: "2027-03-17T18:05" } : a)),
+    accounts: data.accounts.map((a) => (a.id === "ostrel" ? { ...a, status, updatedAt: `${dayBefore(today())}T18:05` } : a)),
   }
 }
 

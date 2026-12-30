@@ -37,6 +37,7 @@ export function TextField({ label, problem, hint, ...props }: InputProps) {
         autoComplete="off"
         aria-invalid={problem ? true : undefined}
         aria-describedby={describedBy(id, { problem: problem ?? null, ...(hint ? { hint } : {}) })}
+        data-empty={props.value === "" || undefined}
         {...props}
       />
     </Field>

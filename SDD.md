@@ -338,7 +338,7 @@ The live demo opens with Alex's data. A small **Demo** button, clearly separate 
 
 The same situations open from a link: `?scenario=month-start`, `over-budget`, `bank-offline`, `empty`. Use these for testing, screenshots and the Framer page. A scenario link runs separately: it saves nothing and never changes the visitor's saved demo.
 
-`month-start` is the only scenario with another date: Monday 1 March 2027, with €1,553.00 left and the €800.00 from Harrow & Pine still expected.
+`month-start` is the only scenario with another date: the 1st of this month, with €1,553.00 left and the €800.00 from Harrow & Pine still expected.
 
 Edge cases that the Demo panel can't trigger, such as a released hold or late income, have buttons on `/dev/situations`, a test page left out of the live build.
 
@@ -360,6 +360,7 @@ left = income
      - installments due this month
      - amounts set aside for goals this month
      - everyday spending so far (minus refunds)
+     + money saved in earlier months for a goal deleted this month
 ```
 
 - **Income** is what arrived plus what is still expected this month. If some hasn't arrived, say so under the number.
@@ -430,6 +431,7 @@ Name the tightest month. If several are equal, name the first one. Never write "
 - On track: `still to go ÷ months left ≤ monthly amount`.
 - Goals without a date show an estimated month instead.
 - Money set aside for a goal is not spending, and appears on its own line.
+- Deleting a goal gives back everything saved in it, this month. This month's amount leaves the "Goals" line, and the rest gets its own line, "From a deleted goal", so the sum always adds up. Past months stay as they were.
 
 ### One message per expense
 
@@ -471,7 +473,8 @@ Never show a percentage.
 - One correction changes this expense and future ones from the same shop. The reason reads "Our best guess" until the same choice has been made twice, then "You usually put Loaf Theory here."
 - After a correction, ask once: "Also change the 2 earlier expenses from Paper Lantern Books?" with **Change them** and **Just this one**. With only one: "Also change the earlier expense from Paper Lantern Books?" The question sits in the same message bar as "Moved to Gifts", and replaces the message about where they stand. **Change them** also updates past months.
 - If someone keeps switching categories for the same shop, use the latest choice and drop to "Likely".
-- Settings has a "What Afterall has learned" list, where each rule can be removed.
+- Settings has a "What Afterall has learned" list, where each rule can be edited or removed.
+- **Edit** gives a shop another category, and it counts from now on: every new expense from that shop goes there, also the ones that wait to be checked. Then it asks once about the earlier ones, with **Change them** and **Only new ones**. A rule that was edited here stays until it is edited or removed here: moving one expense changes only that expense.
 
 ---
 
@@ -479,7 +482,15 @@ Never show a percentage.
 
 Everything here is invented. Each bank and shop name was searched once in Phase 1, on 28 December 2026. Six matched or sat too close to a real business and were replaced. That is one web search per name, not a trademark check. Search any new name before adding it.
 
-**Demo clock:** today is always **Thursday 18 March 2027, 14:20**. The only exception is the `month-start` scenario (section 7). The demo never depends on the real date, so it looks right in any month. Read the date from one function, `now()`.
+**Demo clock:** the demo runs on the visitor's own day and time, read once when the page opens. Read the date from one function, `now()`. All dates are built around that day, and **the amounts are the same on every day**:
+
+- "This month" is the month of today. The plans start two months earlier, and the earlier years end three months before today.
+- The 24 everyday expenses are spread from the 1st to today, in the same order. On the 1st, they are all on that day.
+- Income, fixed costs and installment payments have arrived when their day has passed. Before that they are still expected or not yet paid. "Left this month" counts them either way, so it stays €700.00.
+- What does change with the day: the amount a day, the days left, what is next to pay, and what is still to pay on installments.
+- Later in the same month, every change someone made stays, and what was due in between has arrived. In another month the demo starts again, with one message.
+- The `month-start` scenario is always the 1st of this month (section 7).
+- The tests and test pages always run on **Thursday 18 March 2027, 14:20**. Every figure and date below is for that day. The live build leaves the test day out.
 
 **Accounts**
 
@@ -542,16 +553,16 @@ March amounts are already included in "Saved".
 | Health | none | €45.00 | | Pellandine Pharmacy 17.00 · Dr. Imani Cole 28.00 |
 | Not sorted yet | none | €40.00 | | PYMT 4471 KLR 40.00 |
 
-Spread the dates over 1 to 18 March. Give about a third of them a short note, such as "Lunch with Sam".
+Spread the dates from the 1st to today. Give about a third of them a short note, such as "Lunch with Sam". The notes fit any season, because the months move.
 
 **To check (3):** Loaf Theory €18.00 (suggests Eating out), Tarn & Tassel €102.00 (suggests Shopping), PYMT 4471 KLR €40.00 (no suggestion).
 
 **Also create** February and January 2027 with everyday spending close to €1,380.00 each, for search, filters and "usual spending". The two months differ, and their average is exactly €1,380.00. February includes one expense from Paper Lantern Books.
 
-**And everyday expenses for every month from January 2018 to December 2026**: 1,008 in all, 8 to 21 a month, for the month and year filters. They are the same on every load, and all are already checked. Rules:
+**And everyday expenses for every month from January 2018 to three months ago** (December 2026 on the test day): 1,008 in all on that day, 8 to 21 a month, for the month and year filters. They are the same on every load, and all are already checked. Rules:
 
-- December 2026 is exactly €1,380.00, because "usual spending" is the average of the last three full months. So it stays exactly €1,380.00.
-- They are everyday expenses only, without rent, other fixed costs, installments or income. Afterall's plans start in January 2027.
+- The last of these months is exactly €1,380.00, because "usual spending" is the average of the last three full months. So it stays exactly €1,380.00.
+- They are everyday expenses only, without rent, other fixed costs, installments or income. Afterall's plans start two months ago.
 - They are not part of what Afterall has learned, and don't change the order of the categories.
 - None is from Loaf Theory, Paper Lantern Books, Halden Cycles or PYMT 4471 KLR. The expenses to check and the simulated purchases depend on the history of those.
 - Shopping is from Ottermere Goods, an invented shop. The name was searched once on 29 December 2026, with no match.
@@ -812,7 +823,7 @@ Each one is done when it works from start to finish, by touch, keyboard and scre
 | UC-08 | Add a note | Saved, visible in the list and searchable |
 | UC-09 | Add an expense by hand, also without a connected bank | Only the amount is required. They can choose how it was paid: Card, Cash or Bank transfer. Defaults: today, main currency, cash |
 | UC-10 | Add an expense in the other currency | Both amounts and the rate are shown before saving |
-| UC-11 | Check several expenses in a row | One at a time, with "2 of 3" and a way to stop and return |
+| UC-11 | Check several expenses in a row | One at a time, with "2 of 3", "Previous" and "Next" to move between them without answering first, and a way to stop and return |
 | UC-12 | Create a category while sorting, in Check category, New expense or Split | Name it, and it is selected straight away, as a chip with an icon the app chooses. In Split, it is selected for that part |
 | **Manage expenses** | | |
 | UC-13 | Find an expense | Search by shop, note, category or amount |
@@ -836,14 +847,14 @@ Each one is done when it works from start to finish, by touch, keyboard and scre
 | UC-29 | Create a goal | "Add a goal" opens a sheet. The name is their own words. Amount, optional date, monthly amount suggested, and the month saving starts: this month or any later one |
 | UC-30 | Follow a goal | "€1,200.00 to go. On track for September." |
 | UC-31 | Reach a goal | A quiet, positive message. Opening the goal gives three choices: keep it here, spent (the goal goes), or move it to another goal |
-| UC-32 | Change or delete a goal or limit | Past months stay as they were |
+| UC-32 | Change or delete a goal or limit | Past months stay as they were. Deleting asks first. A deleted goal gives back everything saved in it |
 | UC-41 | Use the app without goals | The heading "Goals" stays, with "Add a goal". Everything else works the same |
 | **Set up** | | |
 | UC-35 | Connect or disconnect an account | Disconnecting asks whether to keep past expenses |
 | UC-36 | Edit, add or remove a fixed cost | Choose "from this month" or "from next month" |
 | UC-37 | Manage categories | Create a new one. Rename keeps history. Another icon can be chosen. Delete asks where its expenses should go. Opens from Settings, and from "Edit categories" while sorting an expense |
 | UC-38 | Change the main currency | Every total changes. Original amounts don't |
-| UC-39 | See and remove what the app has learned | Each rule can be removed |
+| UC-39 | See, correct and remove what the app has learned | Each rule can be edited or removed |
 | UC-40 | Reset the demo | Back to the starting data, after one confirmation |
 | **My account** | | |
 | UC-42 | Open My account | The circle with their initials on Home opens it. Personal info, Settings and Help are there |
@@ -884,7 +895,7 @@ Claude Code builds and tests each of these. Write a test for every one marked **
 | ID | Situation | What happens |
 |---|---|---|
 | EC-16 **T** | Expense in the other currency | Both amounts shown. The rate of the day is stored |
-| EC-17 | Rate not available | Use the last one: "Using the rate from 17 March" |
+| EC-17 | Rate not available | Use the last one: "We're using the rate from 17 March." |
 | EC-18 **T** | Main currency changes mid-month | Limits and goals convert, with a preview before saving |
 | EC-19 **T** | Rounding differences | Home and lists always show the same total |
 
@@ -1108,7 +1119,7 @@ Ask only before: disconnecting an account, deleting a category with expenses, de
 | Fixed cost with a new amount | "Use it from now on" · "Just this month", then "Electricity is €71.00 a month from now on." · Undo |
 | Change a shop's name | "Change name", with "Your bank calls it TRX 90182.", then "We'll call it Klar Studio from now on." or "Back to TRX 90182." · Undo |
 | Create new category | "Create new category", "Name", "Save new category" · "Cancel" |
-| Checking several | "To check 2 of 3". At the end: "All sorted. Nothing to check." or "That's all for now. 1 expense to check." Button: "Go to Home" |
+| Checking several | "To check 2 of 3", with "Previous" and "Next". At the end: "All sorted. Nothing to check." or "That's all for now. 1 expense to check." Button: "Go to Home" |
 | Demo | "This is a demo. No real bank is involved." · "Next: purchase 3 of 8." · "That was the last purchase." · "Start again" |
 | Demo, in a scenario | "Nothing you do here is saved." Button: "Back to the demo" |
 | Reset | "Reset the demo?" Buttons: "Keep it" · "Reset demo" |
@@ -1152,8 +1163,8 @@ Ask only before: disconnecting an account, deleting a category with expenses, de
 | Goal behind schedule, buttons | "Set aside €600.00 a month" · "Move the date to September" |
 | Goal reached | "You did it. €2,600.00 for Japan.", in the list "Reached. Choose what to do with it." Buttons: "Keep it here" · "I spent it" · "Move it to another goal" |
 | Goal reached, after choosing | "€2,600.00 stays in Japan." · "Trip to Japan is done. Enjoy it." · "€2,600.00 moved to Rainy day." · Undo |
-| Delete a goal | "Delete Trip to Japan?" with "The €200.00 for this month goes back to what's left: €900.00." and "Past months stay as they were." Buttons: "Keep it" · "Delete goal" |
-| Goal saved | "A new bike is one of your goals now." · "Changes saved." · "Trip to Japan is deleted." · Undo |
+| Delete a goal | "Delete Trip to Japan?" with "The €1,400.00 you saved goes back to what's left this month: €2,100.00." and "Past months stay as they were." Buttons: "Keep it" · "Delete goal" |
+| Goal saved | "A new bike is one of your goals now." · "Changes saved." · "Your goal Trip to Japan has been deleted and the money saved will go to your total amount available." · Undo. With nothing saved: "Your goal Trip to Japan has been deleted." |
 | Limit, guide | "You usually spend about €96.00 a month here." or "Nothing spent here in the last 3 months." |
 | Limit saved | "The limit for Fun is €90.00 a month." · "Fun has no limit now." · Undo |
 | Limit, in the table | "€122.00 left" · "€12.00 over" · "Nothing left" |
@@ -1172,7 +1183,9 @@ Ask only before: disconnecting an account, deleting a category with expenses, de
 | Demo controls, when the bank is disconnected | "Connect Ostrel Bank again to simulate its next purchase." |
 | Delete a category | "Delete Groceries?" with "255 expenses need another category. Its limit goes too." · "Groceries is deleted. Its expenses are in Home." · Undo |
 | Main currency | "Every total changes. What you paid stays in the currency you paid it in." · "€320.00 becomes $352.00" · "Your main currency is the US dollar." · Undo |
-| What Afterall has learned | "Eating out · Chosen 8 times" · "We've forgotten Loaf Theory." · Undo |
+| What Afterall has learned | "Eating out · Chosen 8 times", or "Groceries · Chosen by you" after Edit. Buttons: "Edit" · "Remove", then "We've forgotten Loaf Theory." · Undo |
+| Edit a learned shop | "Edit Loaf Theory", then "Loaf Theory goes in Groceries from now on. Also change the 8 earlier expenses from Loaf Theory?" Buttons: "Change them" · "Only new ones" · Undo |
+| The demo is opened in another month | "It's a new month, so the demo starts again." |
 | Notifications | "These are messages inside the app. Nothing is sent to your phone or email." |
 | About this demo | "Afterall is a demo with invented data. The people, banks, shops and amounts aren't real, and nothing you type leaves this browser." |
 | Personal info | "Saved only in this browser. Both are optional." · "Use an address like alex@example.com." · "No name yet" · "No email yet" · "Your info is saved." |
@@ -1295,7 +1308,8 @@ type GoalDeposit = { goalId: string; month: string; amount: Money }   // already
 type Cap = { categoryId: string; amount: Money; from: string; until?: string }   // a limit; months, so past limits are kept
 type CapMove = { month: string; from: string; to: string; amount: Money }
 type Category = { id: string; name: string; icon: string }
-type LearnedRule = { merchant: string; categoryId: string; times: number }
+type LearnedRule = { merchant: string; categoryId: string; times: number; byHand?: boolean }   // byHand: edited in Settings
+type GoalRelease = { month: string; amount: Money }   // saved earlier for a goal deleted in this month
 type Income = { id: string; name: string; amount: Money; day: number; from: string; until?: string; leftOut?: string[] }
 type Account = {
   id: string; name: string; ending?: string; currency: Currency; type: "current" | "cash"
@@ -1652,7 +1666,7 @@ The goal is to bring people to the project page. Claude Code prepares notes, and
 | Goals and limits are included | Part of the original idea |
 | AI is simulated | No cost, no secret key, always works in a demo |
 | Three versions before the full build | The look is chosen on real screens, and only one gets built in full |
-| Fixed demo date | The demo looks the same every day |
+| The demo runs on the real day, with the same amounts every day | It feels like today to whoever opens it, and the figures here, the 8 purchases and the project page stay right. Michelle's decision after testing Phase 7. It replaces the fixed date, which stays for the tests |
 | No dark theme yet | It would double the color checks. Good for a second version |
 | Real time log | Honest figures for the page and interviews |
 | No Notion | Michelle's choice for this project |
@@ -1660,7 +1674,7 @@ The goal is to bring people to the project page. Claude Code prepares notes, and
 | Next payment on Home is the earliest unpaid one | Electricity on 22 March comes before the coat on 25 March |
 | Expenses count on arrival | Home and the calculations never disagree |
 | No carry-over between months | One clear number, easy to explain |
-| `month-start` is 1 March | The only scenario with its own date |
+| `month-start` is the 1st of this month | The only scenario with its own date |
 | Large purchase: €100.00 or more | Purchase 5 in the demo triggers the offer |
 | Installments don't count toward limits | They are already committed money |
 | Third step down for very large numbers, and a two-row bottom bar | €1,234,567.89 and the tab labels don't fit 320px at 200% text |
@@ -1683,7 +1697,10 @@ The goal is to bring people to the project page. Claude Code prepares notes, and
 | No onboarding in the first version | People land on the app itself. Michelle's decision before Phase 6. UC-33, UC-34 and the "First use" jump are gone |
 | Help offers FAQ or an AI assistant | People ask in different ways. The assistant is simulated, like the suggestions: no cost, no secret key, and nothing leaves the browser |
 | Notifications are four switches for messages inside the app | Phone notifications are outside the first version |
-| Deleting a goal gives this month's amount back to what's left | The money wasn't spent. Past months stay as they were |
+| Deleting a goal gives back everything saved in it, this month | The money is available again. Michelle's decision after testing Phase 7. It replaces "only this month's amount". Past months stay as they were |
+| "Previous" and "Next" while checking expenses | Nobody should have to answer the first one to see the second. Michelle's change after testing Phase 7 |
+| What Afterall has learned can be edited | People must be able to correct its mistakes. Michelle's change after testing Phase 7 |
+| In a new month the demo starts again | Its examples belong to one month. Changes stay within the month |
 | Two more invented banks: Halvenor and Corvessa | Searched once on 30 December 2026, no match. "Tellwick" was dropped: too close to a real bank |
 | When a bank can't be connected, the message says to contact the bank | There is always a next step, also when it is outside the app. Michelle's decision before Phase 6 |
 | The tab is called "Budget", with "Limits" for each category | Michelle's decision after testing Phase 3. In the code the type is still called `Cap`, which nobody sees |
@@ -1696,7 +1713,7 @@ The goal is to bring people to the project page. Claude Code prepares notes, and
 | "Edit categories" sits next to "Create new category", and opens the Categories screen of Settings | Someone sorting an expense won't look in Settings. Michelle's question after testing Phase 4. For Phase 6 |
 | The icon the app chose for a category can be changed | The simple rules can choose a wrong one. For Phase 6 |
 | "Start again" asks first, like every reset | It takes away everything someone tried |
-| The 8 purchases run only in the main demo | Their figures start from €700.00 on 18 March |
+| The 8 purchases run only in the main demo | Their figures start from €700.00 |
 | The question about earlier expenses stays until it is answered or closed | 10 seconds is short for a decision |
 | An expense added by hand without a category waits under "To check" | Only the amount is required, and it can still be sorted later |
 | Michelle's own time in a session comes from the times of the messages, marked estimated | She moves between projects and doesn't time herself. Her decision after Phase 4 |

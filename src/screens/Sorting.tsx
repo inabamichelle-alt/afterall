@@ -1,4 +1,4 @@
-import { CalendarDays, Pencil } from "lucide-react"
+import { CalendarDays, ChevronLeft, ChevronRight, Pencil } from "lucide-react"
 import { useState } from "react"
 import { createPortal } from "react-dom"
 import { Say } from "../components/amounts"
@@ -51,14 +51,28 @@ function Facts({ expense, data }: { expense: Expense; data: AppData }) {
  * Sorts one expense that is waiting to be checked: first its question, if it has one, then its category.
  * In a sheet when it arrives, and on a page when several are checked in a row.
  */
-export function SortForm({ expense, onDone, onPage = false }: { expense: Expense; onDone: () => void; onPage?: boolean }) {
+export function SortForm({
+  expense,
+  onDone,
+  onPage = false,
+  onPrevious,
+  onNext,
+}: {
+  expense: Expense
+  onDone: () => void
+  onPage?: boolean
+  /** The expenses before and after this one, when there are any. Nothing has to be answered first. */
+  onPrevious?: (() => void) | undefined
+  onNext?: (() => void) | undefined
+}) {
   // As it was when it opened: saving changes the expense while the sheet is still closing.
   const [suggested] = useState(() => categoryOf(expense))
   const [chosen, setChosen] = useState(suggested)
   const [note, setText] = useState(expense.note ?? "")
   const [problem, setProblem] = useState<string | null>(null)
   const [naming, setNaming] = useState(false)
-  const [asking, setAsking] = useState(false)
+  // Where they were going when they were asked about what they typed.
+  const [asking, setAsking] = useState<{ go: () => void } | null>(null)
   // Kept: once it is saved, the expense is only the first payment.
   const [whole] = useState(expense)
   const payments = usePayments(whole.paid)
@@ -72,9 +86,40 @@ export function SortForm({ expense, onDone, onPage = false }: { expense: Expense
 
   const later = () => {
     // In a sheet, closing asks by itself.
-    if (onPage && changed) setAsking(true)
+    if (onPage && changed) setAsking({ go: leave })
     else onDone()
   }
+  const move = (go: () => void) => () => (changed ? setAsking({ go }) : go())
+  const moves = (onPrevious || onNext) && (
+    <div className="moves" role="group" aria-label={messages.toCheckMoves}>
+      {onPrevious && (
+        <Button look="text" onClick={move(onPrevious)}>
+          <ChevronLeft className="icon" aria-hidden="true" />
+          Previous
+        </Button>
+      )}
+      {onNext && (
+        <Button look="text" className="move-next" onClick={move(onNext)}>
+          Next
+          <ChevronRight className="icon" aria-hidden="true" />
+        </Button>
+      )}
+    </div>
+  )
+  const questions = (
+    <>
+      {leaving}
+      {asking && (
+        <ConfirmDialog
+          title={messages.leaveForm}
+          action="Leave without saving"
+          keep="Keep editing"
+          onKeep={() => setAsking(null)}
+          onAction={asking.go}
+        />
+      )}
+    </>
+  )
   const laterButton = (
     <Button look="text" onClick={later}>
       Leave it for later
@@ -85,6 +130,7 @@ export function SortForm({ expense, onDone, onPage = false }: { expense: Expense
   if (paying) {
     return (
       <>
+        {moves}
         <div className="sorting">
           <Facts expense={whole} data={data} />
           <h3 className="sorting-question">{messages.payInInstallments}</h3>
@@ -103,7 +149,7 @@ export function SortForm({ expense, onDone, onPage = false }: { expense: Expense
             </Button>
           </InstallmentForm>
         </div>
-        {leaving}
+        {questions}
       </>
     )
   }
@@ -141,38 +187,41 @@ export function SortForm({ expense, onDone, onPage = false }: { expense: Expense
       installmentRefund: ["Take it off", "Count as money back"],
     }[asked.type]
     return (
-      <div className="sorting">
-        {facts}
-        <p className="sorting-question">
-          <Say>{asked.text}</Say>
-        </p>
-        {asked.type === "installmentRefund" && (
-          <p className="sheet-line">
-            <Say>{messages.takeOffHow(format(leftToPay(asked.installment).cents, asked.installment.total.currency))}</Say>
+      <>
+        {moves}
+        <div className="sorting">
+          {facts}
+          <p className="sorting-question">
+            <Say>{asked.text}</Say>
           </p>
-        )}
-        <div className="sheet-end">
-          <div role="alert">
-            {failed && (
-              <ErrorNotice>
-                <p>{messages.notSaved}</p>
-              </ErrorNotice>
-            )}
+          {asked.type === "installmentRefund" && (
+            <p className="sheet-line">
+              <Say>{messages.takeOffHow(format(leftToPay(asked.installment).cents, asked.installment.total.currency))}</Say>
+            </p>
+          )}
+          <div className="sheet-end">
+            <div role="alert">
+              {failed && (
+                <ErrorNotice>
+                  <p>{messages.notSaved}</p>
+                </ErrorNotice>
+              )}
+            </div>
+            <div className="actions sorting-answers">
+              <Button onClick={() => answers[asked.type]()}>{words[0]}</Button>
+              <Button
+                onClick={() => {
+                              setSpent(asked.type === "withdrawal")
+                  setAsked(null)
+                }}
+              >
+                {words[1]}
+              </Button>
+            </div>
+            {laterButton}
           </div>
-          <div className="actions sorting-answers">
-            <Button onClick={() => answers[asked.type]()}>{words[0]}</Button>
-            <Button
-              onClick={() => {
-                            setSpent(asked.type === "withdrawal")
-                setAsked(null)
-              }}
-            >
-              {words[1]}
-            </Button>
-          </div>
-          {laterButton}
         </div>
-      </div>
+      </>
     )
   }
 
@@ -192,6 +241,7 @@ export function SortForm({ expense, onDone, onPage = false }: { expense: Expense
 
   return (
     <>
+      {moves}
       <form className="sorting" onSubmit={submit(done)} noValidate>
         {facts}
         {canRename(expense) && isUnreadable(nameOf(expense)) && (
@@ -223,16 +273,7 @@ export function SortForm({ expense, onDone, onPage = false }: { expense: Expense
         </SheetEnd>
       </form>
       {naming && createPortal(<NameSheet nested expense={expense} onClose={() => setNaming(false)} />, document.body)}
-      {leaving}
-      {asking && (
-        <ConfirmDialog
-          title={messages.leaveForm}
-          action="Leave without saving"
-          keep="Keep editing"
-          onKeep={() => setAsking(false)}
-          onAction={leave}
-        />
-      )}
+      {questions}
     </>
   )
 }

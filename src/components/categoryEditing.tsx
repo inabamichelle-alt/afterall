@@ -185,7 +185,8 @@ export function CategoryEditSheet({
 
   if (deleting && start) {
     return (
-      <Sheet title={messages.deleteCategory(start.name)} onClose={close}>
+      // A sheet of its own, so its title gets the focus and is read.
+      <Sheet key="delete" title={messages.deleteCategory(start.name)} onClose={close}>
         <form onSubmit={submit(() => setDeleting(false))} noValidate>
           <p className="sheet-line">{uses > 0 ? messages.whereTo(uses, hasLimit) : messages.onlyLimit}</p>
           {uses > 0 && (

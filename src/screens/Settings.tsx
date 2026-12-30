@@ -1,7 +1,8 @@
-import { Bell, Building2, CalendarDays, Coins, HandCoins, Lightbulb, Plus, RotateCcw, Shapes, Trash2 } from "lucide-react"
+import { Bell, Building2, CalendarDays, Coins, HandCoins, Lightbulb, Pencil, Plus, RotateCcw, Shapes, Trash2 } from "lucide-react"
 import { useId, useState } from "react"
 import { useNavigate } from "react-router"
 import { Say } from "../components/amounts"
+import { CategoryPicker } from "../components/categories"
 import { CategoryEditSheet, CategoryList } from "../components/categoryEditing"
 import { Button, EmptyState } from "../components/controls"
 import { SelectField, Switch } from "../components/fields"
@@ -14,7 +15,8 @@ import { connectedBanks } from "../logic/accounts"
 import { changeMainCurrency } from "../logic/budget"
 import { format } from "../logic/money"
 import { listed } from "../logic/plans"
-import type { Currency, Notifications } from "../logic/types"
+import { correctRule, moveShop, shopElsewhere } from "../logic/suggestions"
+import type { Currency, LearnedRule, Notifications } from "../logic/types"
 import { useApp } from "../state/store"
 import { useTitle } from "./Shell"
 
@@ -145,11 +147,13 @@ export function Categories() {
   )
 }
 
-/** UC-39: each rule can be removed. What was already sorted stays where it is. */
+/** UC-39: each rule can be corrected or removed. What was already sorted stays where it is, unless they say so. */
 export function Learned() {
   const app = useApp()
   const { learned, categories } = app.data
   useTitle("What Afterall has learned")
+  const { sheet, about, open, close } = useSheet<"rule">()
+  const editing = sheet === "rule" ? learned.find((r) => r.merchant === about) : undefined
   return (
     <SubPage title="What Afterall has learned" back="/settings">
       {learned.length ? (
@@ -159,26 +163,67 @@ export function Learned() {
               <span className="row-words">
                 <span className="row-name">{rule.merchant}</span>
                 <span className="row-detail">
-                  {categories.find((c) => c.id === rule.categoryId)?.name ?? messages.notSorted} · {messages.learnedTimes(rule.times)}
+                  {categories.find((c) => c.id === rule.categoryId)?.name ?? messages.notSorted} · {rule.byHand ? messages.learnedByHand : messages.learnedTimes(rule.times)}
                 </span>
               </span>
-              <Button
-                look="text"
-                aria-label={`Remove ${rule.merchant}`}
-                onClick={() =>
-                  app.setData((now) => ({ ...now, learned: now.learned.filter((r) => r.merchant !== rule.merchant) }), messages.learnedRemoved(rule.merchant))
-                }
-              >
-                <Trash2 className="icon" aria-hidden="true" />
-                Remove
-              </Button>
+              <span className="row-actions">
+                <Button look="text" aria-label={`Edit ${rule.merchant}`} onClick={() => open("rule", { about: rule.merchant })}>
+                  <Pencil className="icon" aria-hidden="true" />
+                  Edit
+                </Button>
+                <Button
+                  look="text"
+                  aria-label={`Remove ${rule.merchant}`}
+                  onClick={() =>
+                    app.setData((now) => ({ ...now, learned: now.learned.filter((r) => r.merchant !== rule.merchant) }), messages.learnedRemoved(rule.merchant))
+                  }
+                >
+                  <Trash2 className="icon" aria-hidden="true" />
+                  Remove
+                </Button>
+              </span>
             </li>
           ))}
         </ul>
       ) : (
         <EmptyState text={messages.noLearned} />
       )}
+      {editing && <RuleSheet key={editing.merchant} rule={editing} onClose={close} />}
     </SubPage>
+  )
+}
+
+/** Another category for one shop, from now on. Then it asks once about the expenses that are already there. */
+function RuleSheet({ rule, onClose }: { rule: LearnedRule; onClose: () => void }) {
+  const [start] = useState(rule)
+  const { merchant } = start
+  const [chosen, setChosen] = useState<string | null>(start.categoryId)
+  const { app, save, leave, failed, question } = usePlanForm(onClose, chosen !== start.categoryId)
+  const done = () => {
+    if (!chosen || chosen === start.categoryId) return leave()
+    save(
+      (now) => correctRule(now, merchant, chosen),
+      (data) => {
+        const category = data.categories.find((c) => c.id === chosen)?.name ?? ""
+        const text = messages.learnedCorrected(merchant, category)
+        const earlier = shopElsewhere(data, merchant, chosen).length
+        if (!earlier) return text
+        const changeThem = () => app.setData((now) => moveShop(now, merchant, chosen), messages.changedEarlier(earlier, category))
+        return {
+          text: `${text} ${messages.changeEarlier(earlier, merchant)}`,
+          choices: [{ label: "Change them", onChoose: changeThem }, { label: "Only new ones" }],
+        }
+      },
+    )
+  }
+  return (
+    <Sheet title={`Edit ${merchant}`} onClose={onClose}>
+      <form onSubmit={submit(done)} noValidate>
+        <CategoryPicker data={app.data} first={start.categoryId} chosen={chosen} onChoose={setChosen} onCreate={app.addCategory} />
+        <SheetEnd failed={failed} label="Save" />
+      </form>
+      {question}
+    </Sheet>
   )
 }
 

@@ -83,7 +83,7 @@ export const questionGroups: QuestionGroup[] = [
       {
         id: "learning",
         question: "How does Afterall choose a category?",
-        answer: "It looks at the shop, and at what you chose there before. When it isn't sure, it asks you. You can see and remove what it has learned in Settings.",
+        answer: "It looks at the shop, and at what you chose there before. When it isn't sure, it asks you. You can see, correct and remove what it has learned in Settings.",
         words: "automatic suggestion learn learned remember rules ai guess sort",
         link: { to: "/settings/learned", label: "See what it has learned" },
       },
@@ -197,7 +197,7 @@ export const questionGroups: QuestionGroup[] = [
       {
         id: "goal-change",
         question: "How do I change or delete a goal?",
-        answer: "In Budget, tap the goal. You can change its name, amount, date or monthly amount there, or delete it. Past months stay as they were.",
+        answer: "In Budget, tap the goal. You can change its name, amount, date or monthly amount there, or delete it. The money saved in a deleted goal goes back to what's left this month. Past months stay as they were.",
         words: "edit remove rename stop pause increase lower goals",
         link: { to: "/budget", label: "Open Budget" },
       },
@@ -461,7 +461,7 @@ export const questionGroups: QuestionGroup[] = [
       {
         id: "reset",
         question: "How do I start again?",
-        answer: "Reset the demo in Settings puts everything back as it was at the start. It asks you first.",
+        answer: "Reset the demo in Settings puts everything back as it was at the start. It asks you first. When a new month begins, the demo starts again by itself.",
         words: "reset restart clear delete everything begin demo",
         link: { to: "/settings", label: "Open Settings" },
       },

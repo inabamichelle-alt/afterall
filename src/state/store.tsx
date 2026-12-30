@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react"
-import { now, today, type Scenario } from "../config/demo"
+import { isAnotherDay, now, today, type Scenario } from "../config/demo"
 import { messages } from "../content/messages"
 import { knownShops } from "../data/knownShops"
 import { receive as fromBank, updateFixedCost, type Arrival, type BankEvent } from "../logic/bank"
@@ -33,6 +33,8 @@ export type Message = {
 export type Situation = {
   data: AppData
   scenario?: Scenario
+  /** Another date than the demo's, such as "2027-03-31T14:20". */
+  now?: string
   loading?: boolean
   failNextSave?: boolean
   /** The next try to connect a bank fails (ER-03). */
@@ -95,7 +97,7 @@ function reduce(state: State, action: Action): State {
 
 /** The parts of the data that a change replaced: what Undo puts back. */
 function changedParts(before: AppData, after: AppData): Partial<AppData> {
-  const names = (Object.keys(before) as (keyof AppData)[]).filter((name) => before[name] !== after[name])
+  const names = (Object.keys({ ...before, ...after }) as (keyof AppData)[]).filter((name) => before[name] !== after[name])
   return Object.fromEntries(names.map((name) => [name, before[name]]))
 }
 
@@ -113,13 +115,13 @@ type Change = {
 function useStore(situation?: Situation) {
   const separate = situation !== undefined
   const [state, dispatch] = useReducer(reduce, null, (): State => {
-    const { saved, blocked } = situation
-      ? { saved: startingPoint(situation.data), blocked: situation.blocked ?? false }
+    const { saved, blocked, newMonth } = situation
+      ? { saved: startingPoint(situation.data), blocked: situation.blocked ?? false, newMonth: false }
       : load()
     return {
       saved,
       shown: null,
-      message: null,
+      message: newMonth ? { text: messages.newMonth } : null,
       messageHeld: false,
       loading: situation?.loading ?? false,
       slow: false,
@@ -195,16 +197,17 @@ function useStore(situation?: Situation) {
 
   /** For changes to the plan, the settings or a list, rather than to one expense. False when the browser refused. */
   const update = useCallback(
-    (apply: (data: AppData) => AppData, words: (data: AppData) => string): boolean => {
+    (apply: (data: AppData) => AppData, words: (data: AppData) => string | Omit<Message, "undo">): boolean => {
       const { data, lastChange } = current.current
       const next = apply(data)
       const before = changedParts(data, next)
       // The Undo of an expense would take this change back too.
       const touches = before.expenses || before.learned || before.installments
       const saved: Saved = { ...current.current, data: next, lastChange: touches ? null : lastChange }
-      const text = words(next)
-      if (!keep(saved, { text, undo: true })) return false
-      undoing.current = { id: "", label: text, before }
+      const said = words(next)
+      const message = typeof said === "string" ? { text: said } : said
+      if (!keep(saved, { ...message, undo: true })) return false
+      undoing.current = { id: "", label: message.text, before }
       return true
     },
     [keep],
@@ -346,7 +349,8 @@ function useStore(situation?: Situation) {
       const accounts = data.accounts.map((a) =>
         a.status === "disconnected" ? a : { ...a, status: "connected" as const, updatedAt: now() },
       )
-      if (!keep({ ...current.current, data: { ...data, accounts } })) {
+      const { rateFrom: _old, ...withRate } = data
+      if (!keep({ ...current.current, data: { ...withRate, accounts } })) {
         say({ text: messages.notSaved, retry: () => dispatch({ type: "refreshing", refreshing: true }) })
       }
     }, REFRESH_MS)
@@ -364,6 +368,8 @@ function useStore(situation?: Situation) {
     }
     const lookAgain = () => {
       if (document.visibilityState !== "visible" || !canSave.current) return
+      // Open since yesterday: it starts on the new day. Not while someone is filling in a sheet.
+      if (isAnotherDay() && !document.querySelector("dialog[open]")) return window.location.reload()
       const saved = readAgain()
       if (!saved || JSON.stringify(saved) === JSON.stringify(current.current)) return
       current.current = saved

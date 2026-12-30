@@ -1,4 +1,4 @@
-import { DEMO_RATE } from "../config/demo"
+import { DEMO_RATE, today } from "../config/demo"
 import type { Expense, Money } from "../logic/types"
 
 // SAMPLE DATA: the 8 simulated purchases (SDD section 10), in order.
@@ -9,7 +9,7 @@ function purchase(number: number, merchant: string, cents: number, currency: Mon
     merchant,
     paid: { cents, currency },
     rate: DEMO_RATE,
-    date: "2027-03-18",
+    date: today(),
     accountId: currency === "USD" ? "quillmere" : "ostrel",
     source: "bank",
     status: "pending",
@@ -26,8 +26,8 @@ export const purchases: Expense[] = [
   purchase(3, "Fig & Ferry", 38_40),
   purchase(4, "Paper Lantern Books", 24_00),
   purchase(5, "Halden Cycles", 129_00),
-  // The refund of the Tarn & Tassel expense from 17 March.
-  { ...purchase(6, "Tarn & Tassel", 102_00), kind: "refund", linkedTo: "2027-03-23" },
+  // The refund of the Tarn & Tassel expense that waits to be checked.
+  { ...purchase(6, "Tarn & Tassel", 102_00), kind: "refund", linkedTo: `${today().slice(0, 7)}-23` },
   purchase(7, "Fig & Ferry", 38_40),
   purchase(8, "TRX 90182", 11_00, "USD"),
 ]

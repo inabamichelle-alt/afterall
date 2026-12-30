@@ -52,7 +52,7 @@ export function usePlanForm(onClose: () => void, changed: boolean, nested = fals
   const [failed, setFailed] = useState(false)
   const [asking, setAsking] = useState(false)
   const { leave, question, isDone } = useLeaveCheck(changed, onClose)
-  const save = (apply: (data: AppData) => AppData, words: (data: AppData) => string) => {
+  const save = (apply: (data: AppData) => AppData, words: Parameters<typeof app.update>[1]) => {
     if (isDone()) return
     const saved = app.update(apply, words)
     setFailed(!saved)

@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test"
-import { open } from "./helpers"
+import { expect, type Page } from "@playwright/test"
+import { open, test } from "./helpers"
 
 // Phase 6: Budget, My account, Settings and Help (UC-26 to 46), ER-03 and every empty state.
 
@@ -159,15 +159,17 @@ test.describe("Goals", () => {
     await expect(page.getByRole("link", { name: /Trip to Japan/ })).toBeVisible()
   })
 
-  test("UC-32 and EC-33: deleting gives this month's amount back", async ({ page }) => {
+  test("UC-32 and EC-33: deleting gives back everything saved", async ({ page }) => {
     await open(page, "/budget/goal/japan")
     await click(page, "Delete goal")
-    await expect(sheet(page)).toContainText("The €200.00 for this month goes back to what's left: €900.00.")
+    await expect(sheet(page)).toContainText("The €1,400.00 you saved goes back to what's left this month: €2,100.00.")
     await click(page, "Keep it")
     await expect(sheet(page)).toHaveCount(0)
     await click(page, "Delete goal")
     await sheet(page).getByRole("button", { name: "Delete goal" }).click()
-    await expect(line(page, "Left")).toContainText("€900.00")
+    await expect(message(page)).toContainText("Your goal Trip to Japan has been deleted and the money saved will go to your total amount available.")
+    await expect(line(page, "From a deleted goal")).toContainText("€1,200.00")
+    await expect(line(page, "Left")).toContainText("€2,100.00")
     await click(page, "Undo")
     await expect(line(page, "Left")).toContainText("€700.00")
   })
@@ -313,6 +315,39 @@ test.describe("Settings", () => {
     await expect(page.locator(".row")).toHaveCount(count - 1)
     await click(page, "Undo")
     await expect(page.locator(".row")).toHaveCount(count)
+  })
+
+  test("UC-39: a wrong category is corrected, for new expenses and for earlier ones", async ({ page }) => {
+    await open(page, "/settings/learned")
+    await click(page, "Edit Loaf Theory")
+    await expect(sheet(page).getByRole("heading", { name: "Edit Loaf Theory" })).toBeVisible()
+    await expect(sheet(page).getByRole("radio", { name: "Eating out", exact: true })).toBeChecked()
+    await sheet(page).locator(".chip", { hasText: "Groceries" }).click()
+    await click(page, "Save")
+    await expect(message(page)).toContainText("Loaf Theory goes in Groceries from now on. Also change the")
+    await expect(row(page, "Loaf Theory")).toContainText("Groceries · Chosen by you")
+    await click(page, "Only new ones")
+    // The one that waits to be checked follows, and so does the next one from the bank.
+    await open(page, "/spending/2027-03-24")
+    await expect(page.locator(".facts")).toContainText("Groceries")
+    await open(page, "/")
+    await click(page, "Demo")
+    await click(page, "Simulate a purchase")
+    await expect(sheet(page)).toContainText("You usually put Loaf Theory here.")
+    await expect(sheet(page).getByRole("radio", { name: "Groceries", exact: true })).toBeChecked()
+    // One expense that goes elsewhere doesn't change what was corrected here.
+    await sheet(page).locator(".chip", { hasText: "Rides" }).click()
+    await click(page, "Save")
+    await expect(message(page)).toHaveText(/Moved to Rides\.(?! We'll)/)
+    await open(page, "/settings/learned")
+    await expect(row(page, "Loaf Theory")).toContainText("Groceries · Chosen by you")
+    // Again, and now with the earlier ones.
+    await click(page, "Edit Loaf Theory")
+    await sheet(page).locator(".chip", { hasText: "Eating out" }).click()
+    await click(page, "Save")
+    await expect(row(page, "Loaf Theory")).toContainText("Eating out · Chosen by you")
+    await click(page, "Change them")
+    await expect(message(page)).toContainText(/Changed\. The .* in Eating out too\./)
   })
 
   test("UC-40: reset asks first", async ({ page }) => {

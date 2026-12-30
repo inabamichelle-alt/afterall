@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test"
-import { axe, open, press, problems } from "./helpers"
+import { expect, type Page } from "@playwright/test"
+import { axe, open, press, problems, test } from "./helpers"
 
 // Every screen in every state: axe, 393px, 320px, and 320px with 200% text (EC-51), then on its side (EC-52).
 

@@ -1,4 +1,7 @@
 import { earlierExpenses, historyExpenses, sampleData } from "../data/sample"
+import { now, today } from "../config/demo"
+import { catchUp } from "../logic/catchUp"
+import { monthOf } from "../logic/dates"
 import type { AppData, Expense, Notifications, Profile } from "../logic/types"
 
 const KEY = "afterall:v1"
@@ -10,6 +13,8 @@ export type Undo = { id: string; label: string; before: Partial<AppData> }
 /** Everything that stays after the page closes. */
 export type Saved = {
   version: typeof VERSION
+  /** The day the data was last brought up to date. */
+  day: string
   data: AppData
   hidden: boolean
   lastChange: Undo | null
@@ -17,7 +22,7 @@ export type Saved = {
   simulated: number
 }
 
-export const startingPoint = (data = sampleData()): Saved => ({ version: VERSION, data, hidden: false, lastChange: null, simulated: 0 })
+export const startingPoint = (data = sampleData()): Saved => ({ version: VERSION, day: today(), data, hidden: false, lastChange: null, simulated: 0 })
 
 // ---------- Checking what was saved ----------
 
@@ -57,6 +62,7 @@ const lists: Record<string, (item: unknown) => boolean> = {
     ((i as Loose).paidOff === undefined || (isObject((i as Loose).paidOff) && isDate(((i as Loose).paidOff as Loose).date))),
   goals: (g) => named(g) && isMoney((g as Loose).target) && isMoney((g as Loose).saved) && isMoney((g as Loose).monthly),
   goalDeposits: (d) => isObject(d) && isText(d.goalId) && isText(d.month) && isMoney(d.amount),
+  goalReleases: (r) => isObject(r) && isText(r.month) && isMoney(r.amount),
   caps: (c) => isObject(c) && isText(c.categoryId) && isMoney(c.amount) && isText(c.from),
   capMoves: (m) => isObject(m) && isText(m.month) && isText(m.from) && isText(m.to) && isMoney(m.amount),
   expenses: isExpense,
@@ -66,7 +72,8 @@ const lists: Record<string, (item: unknown) => boolean> = {
 const listsAreFine = (data: Loose, all: boolean) =>
   Object.entries(lists).every(([name, isFine]) => {
     const list = data[name]
-    return list === undefined ? !all : Array.isArray(list) && list.every(isFine)
+    // Only there once a goal was deleted.
+    return list === undefined ? !all || name === "goalReleases" : Array.isArray(list) && list.every(isFine)
   })
 
 /** Added in version 4. Anything that can't be read becomes the starting value. */
@@ -114,10 +121,13 @@ export function readSaved(text: string | null): Saved | null {
     if (saved.version !== VERSION || !isObject(saved.data)) return null
     const { data, lastChange } = saved
     if ((data.mainCurrency !== "EUR" && data.mainCurrency !== "USD") || !isWhole(data.rate) || data.rate <= 0) return null
+    if (data.rateFrom !== undefined && !isDate(data.rateFrom)) return null
     if (!listsAreFine(data, true)) return null
     const undo = isObject(lastChange) && isText(lastChange.id) && isObject(lastChange.before) && listsAreFine(lastChange.before, false)
     return {
       version: VERSION,
+      // Before the demo followed the real day, it was always this one.
+      day: isDate(saved.day) ? (saved.day as string) : "2027-03-18",
       data: withAccount(data) as unknown as AppData,
       hidden: saved.hidden === true,
       lastChange: undo ? (lastChange as unknown as Undo) : null,
@@ -141,15 +151,28 @@ function browserStore(): Store | null {
   }
 }
 
+/** Later in the same month, every change stays. In another month the demo starts again, because its examples belong to one month. */
+function broughtUpToDate(saved: Saved): { saved: Saved; newMonth: boolean } {
+  const day = today()
+  if (monthOf(saved.day) !== monthOf(day)) return { saved: { ...startingPoint(), hidden: saved.hidden }, newMonth: true }
+  // A clock that was put back: nothing new has happened yet.
+  if (saved.day > day) return { saved, newMonth: false }
+  const data = catchUp(saved.data, saved.day, now())
+  // An Undo from before the new payments would take them away again.
+  const lastChange = data.expenses === saved.data.expenses ? saved.lastChange : null
+  return { saved: { ...saved, day, data, lastChange }, newMonth: false }
+}
+
 /** `blocked` means the app works, but only until the page closes. */
-export function load(store: Store | null = browserStore()): { saved: Saved; blocked: boolean } {
+export function load(store: Store | null = browserStore()): { saved: Saved; blocked: boolean; newMonth: boolean } {
   try {
-    if (!store) return { saved: startingPoint(), blocked: true }
-    const saved = readSaved(store.getItem(KEY)) ?? startingPoint()
+    if (!store) return { saved: startingPoint(), blocked: true, newMonth: false }
+    const found = readSaved(store.getItem(KEY))
+    const { saved, newMonth } = found ? broughtUpToDate(found) : { saved: startingPoint(), newMonth: false }
     store.setItem(KEY, JSON.stringify(saved))
-    return { saved, blocked: false }
+    return { saved, blocked: false, newMonth }
   } catch {
-    return { saved: startingPoint(), blocked: true }
+    return { saved: startingPoint(), blocked: true, newMonth: false }
   }
 }
 

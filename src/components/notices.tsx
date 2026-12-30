@@ -1,5 +1,5 @@
 import { CircleAlert, Info, X } from "lucide-react"
-import type { ReactNode } from "react"
+import { useLayoutEffect, useRef, type ReactNode } from "react"
 import { useNavigate } from "react-router"
 import { now } from "../config/demo"
 import { messages } from "../content/messages"
@@ -58,6 +58,11 @@ export function AppNotices() {
           <p>{messages.storageBlocked}</p>
         </InfoNotice>
       )}
+      {data.rateFrom && (
+        <InfoNotice>
+          <p>{messages.oldRate(dayAndMonth(data.rateFrom))}</p>
+        </InfoNotice>
+      )}
       {data.accounts
         .filter((account) => account.status === "offline" || account.status === "expired")
         .map((account) => (
@@ -102,9 +107,24 @@ export function MessageBar({
   onMove: (categoryId: string) => void
   onChoose: (choice: NonNullable<Message["choices"]>[number]) => void
 }) {
+  // The page can always scroll far enough to see and press what the message covers.
+  const bar = useRef<HTMLDivElement>(null)
+  const shown = message !== null
+  useLayoutEffect(() => {
+    const element = bar.current
+    const app = element?.closest<HTMLElement>(".app")
+    if (!shown || !element || !app) return
+    const observer = new ResizeObserver(() => app.style.setProperty("--message-room", `${element.offsetHeight}px`))
+    observer.observe(element)
+    return () => {
+      observer.disconnect()
+      app.style.removeProperty("--message-room")
+    }
+  }, [shown])
   const actions = message && (message.undo || message.seeWhatChanged || message.moveTo || message.retry || message.choices)
   return (
     <div
+      ref={bar}
       className={message ? "message-bar" : "spoken"}
       onPointerEnter={() => onHold(true)}
       onPointerLeave={() => onHold(false)}

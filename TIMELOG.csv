@@ -35,3 +35,4 @@ date,start,stop,minutes,phase,kind,estimated,note
 2026-12-30,,,33,4,review,yes,"Testing, decisions, commit and Git setup. From message times: 11:19 to 12:07 is 48 min, minus 15 min already timed"
 2026-12-30,12:32:10,12:33:02,0,5,build,,"Phase 5: read the SDD and the code, wrote the plan"
 2026-12-30,12:34:35,12:48:13,13,5,build,,"Coming up, installment detail, Try a purchase, tests and screenshots"
+2026-12-30,,,14,5,review,yes,"Plan approval, commit and GitHub sign-in setup. From message times, 12:31 to 14:38, without timed work and pauses over 10 min"

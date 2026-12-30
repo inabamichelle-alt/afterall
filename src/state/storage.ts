@@ -1,8 +1,8 @@
 import { earlierExpenses, historyExpenses, sampleData } from "../data/sample"
-import type { AppData, Expense } from "../logic/types"
+import type { AppData, Expense, Notifications, Profile } from "../logic/types"
 
 const KEY = "afterall:v1"
-const VERSION = 3
+const VERSION = 4
 
 /** One change that can be taken back. `id` is the expense it belongs to. */
 export type Undo = { id: string; label: string; before: Partial<AppData> }
@@ -69,10 +69,25 @@ const listsAreFine = (data: Loose, all: boolean) =>
     return list === undefined ? !all : Array.isArray(list) && list.every(isFine)
   })
 
+/** Added in version 4. Anything that can't be read becomes the starting value. */
+function withAccount(data: Loose): Loose {
+  const start = sampleData()
+  const { profile, notifications } = data
+  const isProfile = (value: unknown): value is Profile => isObject(value) && isText(value.name) && isText(value.email)
+  const isSet = (value: unknown): value is Notifications =>
+    isObject(value) && Object.keys(start.notifications).every((name) => typeof value[name] === "boolean")
+  return {
+    ...data,
+    profile: isProfile(profile) ? profile : start.profile,
+    notifications: isSet(notifications) ? notifications : start.notifications,
+  }
+}
+
 /** The older expenses that each earlier version didn't have yet. */
 const missingIn = (version: unknown): Expense[] | null => {
   if (version === 1) return [...historyExpenses(), ...earlierExpenses()]
-  return version === 2 ? historyExpenses() : null
+  if (version === 2) return historyExpenses()
+  return version === 3 ? [] : null
 }
 
 /** Adds what is missing, also to Undo, which would take it away again. The changes someone made stay. */
@@ -103,7 +118,7 @@ export function readSaved(text: string | null): Saved | null {
     const undo = isObject(lastChange) && isText(lastChange.id) && isObject(lastChange.before) && listsAreFine(lastChange.before, false)
     return {
       version: VERSION,
-      data: data as unknown as AppData,
+      data: withAccount(data) as unknown as AppData,
       hidden: saved.hidden === true,
       lastChange: undo ? (lastChange as unknown as Undo) : null,
       simulated: isWhole(saved.simulated) && saved.simulated > 0 ? saved.simulated : 0,

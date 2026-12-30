@@ -47,6 +47,19 @@ export function createCategory(data: AppData, name: string): { data: AppData; id
   return { id, data: { ...data, categories: [...data.categories, { id, name: name.trim(), icon: iconFor(name) }] } }
 }
 
+/** The caller has checked the name. Past expenses follow, because they only know the id. */
+export const changeCategory = (data: AppData, id: string, name: string, icon: string): AppData => ({
+  ...data,
+  categories: data.categories.map((category) => (category.id === id ? { ...category, name: name.trim(), icon } : category)),
+})
+
+/** Every icon to choose from. */
+export const categoryIcons = [...Object.keys(ICON_WORDS), "shopping-bag", "tag"]
+
+/** How many expenses would have to move. */
+export const usesOf = (data: AppData, id: string) =>
+  data.expenses.filter((e) => e.categoryId === id || e.suggestion?.categoryId === id || hasSplit(e, id)).length
+
 /** Whether to ask where its expenses go before deleting it. */
 export function isCategoryUsed(data: AppData, id: string): boolean {
   return (
@@ -64,7 +77,12 @@ export function deleteCategory(data: AppData, id: string, moveTo: string): AppDa
     ...data,
     categories: data.categories.filter((category) => category.id !== id),
     caps: data.caps.filter((cap) => cap.categoryId !== id),
-    learned: data.learned.map((rule) => (rule.categoryId === id ? { ...rule, categoryId: moveTo } : rule)),
+    // What moved between it and another limit goes back.
+    capMoves: data.capMoves.filter((move) => move.from !== id && move.to !== id),
+    // Without expenses there is nowhere to move to, and nothing left to remember.
+    learned: moveTo
+      ? data.learned.map((rule) => (rule.categoryId === id ? { ...rule, categoryId: moveTo } : rule))
+      : data.learned.filter((rule) => rule.categoryId !== id),
     expenses: data.expenses.map((expense) => {
       const moved = { ...expense }
       if (expense.categoryId === id) moved.categoryId = moveTo

@@ -8,6 +8,8 @@ export type ExpenseKind = "everyday" | "fixed" | "installment" | "refund" | "tra
 
 export type Suggestion = { categoryId: string; level: "sure" | "likely"; reason: string }
 
+export type PayMethod = "card" | "cash" | "transfer"
+
 /** Cents are in the currency paid. The last part takes any rounding difference. */
 export type Split = { categoryId: string; cents: number }
 
@@ -22,6 +24,8 @@ export type Expense = {
   date: string
   accountId: string
   source: "bank" | "manual"
+  /** How it was paid. Only when added by hand. */
+  method?: PayMethod
   status: "pending" | "settled"
   kind: ExpenseKind
   categoryId: string | null
@@ -74,6 +78,10 @@ export type Goal = {
   saved: Money
   monthly: Money
   date?: string
+  /** The month saving starts, when it is later than the month it was added in. */
+  from?: string
+  /** Reached, and the person chose to leave the money here. */
+  kept?: boolean
 }
 
 /** Already included in the goal's saved amount. */
@@ -101,11 +109,20 @@ export type Account = {
   ending?: string
   currency: Currency
   type: "current" | "cash"
-  status: "connected" | "offline" | "expired"
+  /** A disconnected account keeps its name, for the expenses that stay. */
+  status: "connected" | "offline" | "expired" | "disconnected"
   updatedAt: string
 }
 
+/** Both can be empty. */
+export type Profile = { name: string; email: string }
+
+/** What the app may say by itself. */
+export type Notifications = { toCheck: boolean; limits: boolean; goals: boolean; payments: boolean }
+
 export type AppData = {
+  profile: Profile
+  notifications: Notifications
   mainCurrency: Currency
   /** Today's rate, used for anything not paid yet. */
   rate: number

@@ -1,20 +1,25 @@
-import { Eye, Plus, X } from "lucide-react"
+import { Bell, Eye, Plus, X } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { AmountsHidden, MainNumber, Say } from "../../components/amounts"
 import { BottomBar } from "../../components/BottomBar"
+import { Calculation } from "../../components/calculation"
 import { CategoryChip } from "../../components/categories"
 import { Button, EmptyState, IconButton, LoadingRows, Placeholder } from "../../components/controls"
 import { AmountField, SearchField, SelectField, Switch, TextField } from "../../components/fields"
 import { ProgressLine, TwoPartBar } from "../../components/levels"
 import { ErrorNotice, InfoNotice, MessageBar } from "../../components/notices"
+import { MenuRow } from "../../components/pages"
 import { ExpenseRow, MonthKey, MonthRow } from "../../components/rows"
 import { ConfirmDialog, Sheet, useSheet } from "../../components/sheets"
+import { today } from "../../config/demo"
 import { messages } from "../../content/messages"
 import { knownShops } from "../../data/knownShops"
 import { purchases } from "../../data/purchases"
 import { sampleData } from "../../data/sample"
 import { arrive } from "../../logic/bank"
+import { monthSummary } from "../../logic/budget"
 import type { Expense } from "../../logic/types"
+import { AccountLink } from "../Account"
 import { ArrivalSheet } from "../Sorting"
 import { useTitle } from "../Shell"
 
@@ -187,6 +192,7 @@ export function Components() {
               onClose={none}
               onUndo={none}
               onSeeWhatChanged={none}
+              onMove={none}
               onChoose={none}
             />
           </div>
@@ -197,6 +203,7 @@ export function Components() {
               onClose={none}
               onUndo={none}
               onSeeWhatChanged={none}
+              onMove={none}
               onChoose={none}
             />
           </div>
@@ -214,6 +221,7 @@ export function Components() {
               onClose={none}
               onUndo={none}
               onSeeWhatChanged={none}
+              onMove={none}
               onChoose={none}
             />
           </div>
@@ -244,6 +252,15 @@ export function Components() {
             </Button>
             <Button onClick={() => open("new-loading")}>While loading</Button>
           </div>
+        </Part>
+
+        <Part title="Budget, account and Help">
+          <Calculation summary={monthSummary(data, today())} currency={data.mainCurrency} />
+          <ul>
+            <MenuRow icon={Bell} name="A row that opens a page" detail="With one line about it" to="/settings/notifications" />
+            <MenuRow name="A row without an icon" to="/settings" />
+          </ul>
+          <AccountLink />
         </Part>
 
         <Part title="Bottom bar">

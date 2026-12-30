@@ -136,13 +136,15 @@ The demo account belongs to an invented person, **Alex Moreau**.
 - Coming up: installments, fixed costs and the "Try a purchase" planner
 - Budget: goals and spending limits
 - Categories: create, rename, delete
-- First use, simulated bank connection, settings
+- Simulated bank connection
+- My account: personal info, settings, common questions and help
 - Demo controls that trigger every important situation
 
 ### Not in the first version
 
 - Real bank connections, real accounts, sign-up or login
-- Real AI calls
+- Onboarding or first-use steps
+- Real AI calls. The assistant in Help is simulated: it finds its answers in the app's own list
 - Payments or transfers
 - Investments, loans, credit scores or financial advice
 - Shared budgets
@@ -200,7 +202,7 @@ Short, warm, factual. Like a friend who is good with money and never judges.
 
 ### Navigation
 
-A bottom bar with five items, each with an icon and a visible label:
+A bottom bar with four items, each with an icon and a visible label:
 
 | Tab | Purpose | Route |
 |---|---|---|
@@ -208,9 +210,10 @@ A bottom bar with five items, each with an icon and a visible label:
 | **Spending** | All expenses | `/spending` |
 | **Coming up** | Installments and fixed costs | `/coming-up` |
 | **Budget** | A summary of the month, goals and limits | `/budget` |
-| **Settings** | Accounts, categories, income, fixed costs and preferences | `/settings` |
 
-The **Add expense** button sits on Home and Spending. Settings open only from the bottom bar. Budget and Settings join it in Phase 6, with their screens.
+The **Add expense** button sits on Home and Spending. Budget joins the bar in Phase 6, with its screen.
+
+**My account** opens from a circle with the person's initials, at the top right of Home, next to the eye icon. Its spoken label is "My account". Without a name yet, the circle shows a person icon. Settings are inside My account.
 
 ### All routes
 
@@ -224,15 +227,19 @@ The **Add expense** button sits on Home and Spending. Settings open only from th
 | `/coming-up/try` | Try a purchase |
 | `/coming-up/installment/:id` | Installment detail |
 | `/budget` | Goals and limits |
-| `/budget/goal/new`, `/budget/goal/:id` | Goal form and detail |
-| `/budget/limit/:categoryId` | Limit form and detail |
-| `/settings` | Settings |
+| `/budget/goal/:id` | Goal detail. The form is a sheet |
+| `/budget/limit/:categoryId` | Limit detail. The form is a sheet |
+| `/account` | My account |
+| `/help` | Help: FAQ or AI Agent help |
+| `/help/questions` | Common questions (FAQ) |
+| `/help/assistant` | AI Agent help |
+| `/settings` | Settings, opened from My account |
 | `/settings/accounts` | Bank accounts |
 | `/settings/categories` | Categories |
 | `/settings/fixed-costs` | Fixed costs |
 | `/settings/income` | Income |
 | `/settings/learned` | What Afterall has learned |
-| `/welcome` | First use |
+| `/settings/notifications` | Notifications |
 | `/versions` | The three looks side by side (Phase 2 only, removed in Phase 3) |
 | any other | Not found |
 
@@ -240,7 +247,7 @@ The **Add expense** button sits on Home and Spending. Settings open only from th
 
 **Home**
 
-1. Top: month name, "hide amounts" button (eye icon with label for screen readers).
+1. Top: month name, "hide amounts" button (eye icon with label for screen readers), and the circle with the person's initials that opens My account.
 2. Main number: **€700.00**, with the line "left this month" and "About €50.00 a day until 31 March".
 3. "How we got this": opens the calculation, line by line (section 8).
 4. "3 expenses to check", shown only when there are some.
@@ -257,6 +264,7 @@ Appears when an expense arrives, or when the person taps Add expense.
 - Up to 3 other likely categories, then "All categories".
 - Optional note: "What was it?"
 - One main button: **Looks right**. After a category change it reads **Save**.
+- By hand, also how it was paid: Card, Cash or Bank transfer. This works without any connected bank.
 - After saving, one short message about where they stand (section 15).
 
 **Spending**
@@ -291,33 +299,44 @@ From top to bottom:
 - Summary of the month: income, minus fixed costs, installments, goals and what's spent so far, then what's left. In March: €3,200.00 - €1,147.00 - €250.00 - €250.00 - €853.00 = €700.00. It uses the same function as "How we got this" on Home, so both always show the same total. Both use the same labels: "Income", "Fixed costs", "Installments", "Goals", "Spent so far" and "Left". If the screen feels too long, shorten this first.
 - Goals: name, saved, still to go, date and whether it is on track.
 - Limits: a table with three columns: the category, its limit (the most to spend in it each month), and to the right of that what's left or what's over. Such as "Groceries, €320.00, €122.00 left". With large text or on a small screen, the columns stack.
-- Two add buttons, both secondary.
+- Two add buttons, both secondary: "Add a goal" and "Add a limit". Each opens a sheet where everything is entered. Tapping a goal or limit opens it, to change or delete it.
+- Goal sheet: name (free text, such as "Trip to Japan"), amount, saved so far, optional date, monthly amount, and the month saving starts.
+- "Start saving" is two lists in one line, month and year, like in Spending. It opens on this month, and any later month can be chosen. A goal that starts later takes nothing from the months before.
+- Limit sheet: category, with "Create new category", and the amount, with usual spending as a guide.
+- **Goals are optional.** Without any, the heading "Goals" stays, with one line and the button "Add a goal".
+- **A goal that is reached** says so, in one message and beside the goal. Opening it gives three choices: "Keep it here", "I spent it" (the goal goes, and its amount with it) and "Move it to another goal".
+
+**My account**
+
+- Personal info: name and email, both optional and saved only in this browser. Then links to Settings and Help. The FAQ is inside Help, so it has no link of its own here.
+
+**Help**
+
+- Two choices: "FAQ" and "AI Agent help".
+- FAQ: a search field, then one line for each question, with an icon. Tapping it opens the answer below, and tapping again closes it. The list is in `src/content/questions.ts`.
+- AI Agent help: a chat that answers questions in the person's own words, from the same list and, for a few questions, from their own numbers. It is simulated, and says so on the screen. When it finds nothing it says so, and offers the closest questions. It never says whether to buy something or gives investment advice.
 
 **Settings**
 
-- Main currency, accounts, categories, income, fixed costs, what Afterall has learned, hide amounts, text about the demo, reset the demo.
-- Categories: rename, choose another icon, or delete. The same screen opens from "Edit categories", next to "Create new category" in Check category, New expense and Split. In Split the link appears once, not under every part. Coming back, the expense is as it was left, with nothing typed lost.
+- Main currency, accounts, categories, income, fixed costs, what Afterall has learned, notifications, hide amounts, text about the demo, reset the demo.
+- Notifications are messages inside the app, with a switch for each: new expenses to check, close to or over a limit, goal reached, and payments in the next 3 days.
+- Fixed costs, income and the monthly amount of a goal change "From this month" or "From next month". What was already paid or arrived this month can only change from next month.
+- Disconnecting an account asks whether to keep its past expenses. Without them, only everyday expenses, refunds and withdrawals from that bank go. Income, fixed costs, installments and anything added by hand stay.
+- Categories: create, rename, choose another icon, or delete. The same screen opens from "Edit categories", next to "Create new category" in Check category, New expense and Split. In Split the link appears once, not under every part. Coming back, the expense is as it was left, with nothing typed lost.
 
-### First use
-
-Four short steps. Each can be skipped, and progress is kept if the person leaves.
-
-1. "See what's left, after all." Choose the main currency.
-2. Connect an account (simulated) or add expenses by hand.
-3. Add monthly income and fixed costs.
-4. Home, with a short note: "This number is what's left after everything you've planned."
+### Connecting a bank
 
 **The simulated bank connection** shows a list of invented banks, explains what the app could see ("Read only. Afterall can never move your money."), and has a **Connect (demo)** button. It has no username, password or card field, and says "This is a demo. No real bank is involved."
 
 ### Demo controls
 
-The live demo opens with Alex's data, not with first use. A small **Demo** button, clearly separate from the app, opens a panel:
+The live demo opens with Alex's data. A small **Demo** button, clearly separate from the app, opens a panel:
 
 - **Simulate a purchase** (runs the 8 purchases in section 10, in order)
-- Jump to: start of month, over budget, bank offline, first use, nothing yet
+- Jump to: start of month, over budget, bank offline, nothing yet
 - Reset the demo
 
-The same situations open from a link: `?scenario=month-start`, `over-budget`, `bank-offline`, `first-use`, `empty`. Use these for testing, screenshots and the Framer page. A scenario link runs separately: it saves nothing and never changes the visitor's saved demo.
+The same situations open from a link: `?scenario=month-start`, `over-budget`, `bank-offline`, `empty`. Use these for testing, screenshots and the Framer page. A scenario link runs separately: it saves nothing and never changes the visitor's saved demo.
 
 `month-start` is the only scenario with another date: Monday 1 March 2027, with €1,553.00 left and the €800.00 from Harrow & Pine still expected.
 
@@ -468,6 +487,8 @@ Everything here is invented. Each bank and shop name was searched once in Phase 
 |---|---|---|
 | Ostrel Bank, ending 0418 | Euro | Current account |
 | Quillmere, ending 7725 | US dollar | Current account |
+| Halvenor, ending 3360 | Euro | Not connected yet, can be chosen in "Connect an account" |
+| Corvessa, ending 5902 | US dollar | Not connected yet, can be chosen in "Connect an account" |
 | Cash | Euro | By hand |
 
 **Income in March: €3,200.00**
@@ -789,7 +810,7 @@ Each one is done when it works from start to finish, by touch, keyboard and scre
 | UC-06 | Correct a wrong category | Two taps at most. The app remembers the shop |
 | UC-07 | Sort an expense with no suggestion | They choose a category, or leave it for later |
 | UC-08 | Add a note | Saved, visible in the list and searchable |
-| UC-09 | Add an expense by hand | Only the amount is required. Defaults: today, main currency, cash |
+| UC-09 | Add an expense by hand, also without a connected bank | Only the amount is required. They can choose how it was paid: Card, Cash or Bank transfer. Defaults: today, main currency, cash |
 | UC-10 | Add an expense in the other currency | Both amounts and the rate are shown before saving |
 | UC-11 | Check several expenses in a row | One at a time, with "2 of 3" and a way to stop and return |
 | UC-12 | Create a category while sorting, in Check category, New expense or Split | Name it, and it is selected straight away, as a chip with an icon the app chooses. In Split, it is selected for that part |
@@ -809,22 +830,28 @@ Each one is done when it works from start to finish, by touch, keyboard and scre
 | UC-24 | Save or drop a tried purchase | Saved as "Planned". It can be removed |
 | UC-25 | Pay off an installment early | Future months free up, and the paid amount counts this month |
 | **Budget** | | |
-| UC-26 | Set a limit | Choose a category and amount. The app shows usual spending as a guide |
+| UC-26 | Set a limit | "Add a limit" opens a sheet. Choose a category, or create one, and an amount. The app shows usual spending as a guide |
 | UC-27 | Go over a limit | A calm message, and an offer to move money from another category |
 | UC-28 | Move money between limits | Both new values are shown before saving. This month only |
-| UC-29 | Create a goal | Name, amount, optional date, monthly amount suggested |
+| UC-29 | Create a goal | "Add a goal" opens a sheet. The name is their own words. Amount, optional date, monthly amount suggested, and the month saving starts: this month or any later one |
 | UC-30 | Follow a goal | "€1,200.00 to go. On track for September." |
-| UC-31 | Reach a goal | A quiet, positive message, and a choice of what to do with the monthly amount |
+| UC-31 | Reach a goal | A quiet, positive message. Opening the goal gives three choices: keep it here, spent (the goal goes), or move it to another goal |
 | UC-32 | Change or delete a goal or limit | Past months stay as they were |
+| UC-41 | Use the app without goals | The heading "Goals" stays, with "Add a goal". Everything else works the same |
 | **Set up** | | |
-| UC-33 | Start for the first time | Home shows a real number in under 2 minutes |
-| UC-34 | Skip setup | The app works with expenses added by hand |
 | UC-35 | Connect or disconnect an account | Disconnecting asks whether to keep past expenses |
 | UC-36 | Edit, add or remove a fixed cost | Choose "from this month" or "from next month" |
-| UC-37 | Manage categories | Rename keeps history. Another icon can be chosen. Delete asks where its expenses should go. Opens from Settings, and from "Edit categories" while sorting an expense |
+| UC-37 | Manage categories | Create a new one. Rename keeps history. Another icon can be chosen. Delete asks where its expenses should go. Opens from Settings, and from "Edit categories" while sorting an expense |
 | UC-38 | Change the main currency | Every total changes. Original amounts don't |
 | UC-39 | See and remove what the app has learned | Each rule can be removed |
 | UC-40 | Reset the demo | Back to the starting data, after one confirmation |
+| **My account** | | |
+| UC-42 | Open My account | The circle with their initials on Home opens it. Personal info, Settings and Help are there |
+| UC-43 | Find an answer in the FAQ | Search, or open and close each question, also by keyboard and screen reader |
+| UC-44 | Ask the assistant | It answers in plain words, or says it doesn't know and offers the closest questions |
+| UC-47 | Ask how to have more money left | The assistant gives options with real amounts from the last 3 months: how much less in each category, smaller fixed costs, installments that end, and the total. Also when the money is for investing. It never says what to invest in |
+| UC-45 | Choose notifications | Each of the four switches changes what the app says |
+| UC-46 | Change personal info | The initials on Home change too |
 
 ---
 
@@ -950,7 +977,7 @@ Every error says what happened, what still works, and what to do next.
 |---|---|---|---|
 | ER-01 | Bank can't be reached | "We couldn't reach Ostrel Bank. Your other accounts are up to date." | Try again |
 | ER-02 | Connection expired | "Ostrel Bank needs you to reconnect. Nothing has been lost." | Reconnect |
-| ER-03 | Connecting an account failed | "We couldn't connect Quillmere. You can try again or add expenses by hand." | Try again · Add by hand |
+| ER-03 | Connecting an account failed | "We couldn't connect Quillmere. Your bank may need to allow it first. Open your Quillmere app, or call the number on your card. Until then, you can add expenses by hand." | Try again · Add by hand |
 | ER-04 | Offline | "You're offline. You can keep using Afterall, and we'll update when you're back." | None |
 | ER-05 | Saving failed | "That didn't save. Your changes are still here." | Try again |
 | ER-06 | Storage blocked | "Changes won't be saved in this browser. You can still try everything." | Got it |
@@ -1112,6 +1139,56 @@ Ask only before: disconnecting an account, deleting a category with expenses, de
 | ER-11, once added | "Added to Coming up.", followed by "€650.00 left this month." when it is due this month · Undo. In the list: "One payment on 25 March" |
 | The only payment of a plan arrives | "Concert tickets is paid." |
 
+### Added in Phase 6
+
+| Where | Wording |
+|---|---|
+| Add or change a goal, fields | "What are you saving for?" · "Amount in euros" or "Amount in dollars" · "Saved (optional)" · "By when? (optional)" · "Start saving", with "Month" and "Year" · "Set aside each month" |
+| Goal, the suggested amount | "€100.00 a month would reach it by August." Button: "Use this amount" |
+| Goal, before saving | "€100.00 counts in March. That leaves €600.00." · "Nothing changes until June." · "That puts March €50.00 over." |
+| Goal, problems | "Give this goal a name." · "Choose a date after saving starts." |
+| Goal, a new monthly amount | "When does the new amount start?" with "From next month" and "From this month" |
+| Goal, in the list and on its page | "€1,200.00 to go. On track for September." · "€360.00 to go. About November." · "Saving starts in June." |
+| Goal behind schedule, buttons | "Set aside €600.00 a month" · "Move the date to September" |
+| Goal reached | "You did it. €2,600.00 for Japan.", in the list "Reached. Choose what to do with it." Buttons: "Keep it here" · "I spent it" · "Move it to another goal" |
+| Goal reached, after choosing | "€2,600.00 stays in Japan." · "Trip to Japan is done. Enjoy it." · "€2,600.00 moved to Rainy day." · Undo |
+| Delete a goal | "Delete Trip to Japan?" with "The €200.00 for this month goes back to what's left: €900.00." and "Past months stay as they were." Buttons: "Keep it" · "Delete goal" |
+| Goal saved | "A new bike is one of your goals now." · "Changes saved." · "Trip to Japan is deleted." · Undo |
+| Limit, guide | "You usually spend about €96.00 a month here." or "Nothing spent here in the last 3 months." |
+| Limit saved | "The limit for Fun is €90.00 a month." · "Fun has no limit now." · Undo |
+| Limit, in the table | "€122.00 left" · "€12.00 over" · "Nothing left" |
+| Move from another category | "This changes the limits for this month only." · "Shopping has €60.00 to give." · "Moved €20.00 from Shopping to Eating out." · Undo |
+| No limit has room (EC-36) | "No other limit has money left this month. You can raise this limit, or leave it as it is." Buttons: "Raise the limit" · "Leave it" |
+| Payments in the next 3 days, on Home | "Electricity, €62.00, is due on 22 March." · "Electricity, €62.00, is due today." · "2 payments in the next 3 days, €122.00 in total." |
+| Fixed cost or income, fields | "What is it?" or "Who pays you?" · "Amount each month" · "Currency" · "Paid on day" or "Arrives on day" · "From when?" |
+| Fixed cost or income, already paid | "Rent is already paid this month, so this starts in April." · "Studio Belmar already arrived this month, so this starts in April." |
+| Fixed cost or income, saved | "Gym is part of your plan now." · "Electricity stops counting from March." · Undo |
+| Fixed cost or income, in the list | "€62.00 · Day 22 of each month" · "From April. Now €62.00" · "Until the end of March" |
+| Add an expense by hand | "How did you pay?" with "Cash", "Card" and "Bank transfer". The account can be "Another account" |
+| Connect an account | "This is a demo. No real bank is involved." · "There is nothing to sign in to, and nothing to type." · "Read only. Afterall can never move your money." · "Afterall would see the account's name, its expenses and its income." Button: "Connect (demo)" |
+| Account connected | "Halvenor is connected. New expenses will appear here." |
+| Disconnect an account | "Disconnect Ostrel Bank?" with "Keep the 859 everyday expenses that came from it?" and "Income, fixed costs, installments and anything you added by hand stay either way." Buttons: "Stay connected" · "Disconnect, keep expenses" · "Disconnect, remove expenses" |
+| Account disconnected | "Ostrel Bank is disconnected." and, when they are kept, "Its past expenses are still here." · Undo |
+| Demo controls, when the bank is disconnected | "Connect Ostrel Bank again to simulate its next purchase." |
+| Delete a category | "Delete Groceries?" with "255 expenses need another category. Its limit goes too." · "Groceries is deleted. Its expenses are in Home." · Undo |
+| Main currency | "Every total changes. What you paid stays in the currency you paid it in." · "€320.00 becomes $352.00" · "Your main currency is the US dollar." · Undo |
+| What Afterall has learned | "Eating out · Chosen 8 times" · "We've forgotten Loaf Theory." · Undo |
+| Notifications | "These are messages inside the app. Nothing is sent to your phone or email." |
+| About this demo | "Afterall is a demo with invented data. The people, banks, shops and amounts aren't real, and nothing you type leaves this browser." |
+| Personal info | "Saved only in this browser. Both are optional." · "Use an address like alex@example.com." · "No name yet" · "No email yet" · "Your info is saved." |
+| FAQ, no result | "No question with these words. Try another word, or ask the assistant." |
+| AI Agent help | "This is a simulated assistant. It finds its answers in our list of questions and in your own numbers. Nothing you write leaves this browser." |
+| The assistant doesn't know | "I don't have an answer for that. These are the closest questions I know." |
+| The assistant is asked for advice | "That's your choice to make. I can't say if something is worth buying, but Try a purchase shows what each month would have left." · "I can't say what to invest in, or advise on loans and taxes. I can show you how to have more money left for it." |
+| The assistant shows how to have more left | "Here is how to make room for it. What to invest in is your choice, and I can't advise on that." (only when the money is for investing) · "In a usual month you have about €233.00 left." · "Here is where you could spend less, from your last 3 months. Choose what suits you." |
+| The assistant, for each category | "Eating out: from about €296.00 to €240.00 a month, your own limit. €56.00 less." · "Shopping: from about €90.00 to €75.00 a month. €15.00 less." · "All of these together: €191.00 more left each month, or €2,292.00 in a year. One or two is a good start." |
+| The assistant, other ways | "Smaller fixed costs: Cloud storage (€2.00) and Music subscription (€10.00). Stop what you don't use, or ask for a cheaper plan." · "Winter coat: the last payment is in March. After that you have €60.00 more a month." · "Set the money aside first: add a goal called Investments. Then it counts before you start spending." |
+| The assistant, about their own numbers | "In February you spent €1,347.65 on everyday things. A usual month is about €1,380.00." · "A common guide is 20% of your income. For you, that's €640.00 a month." · "Rent takes about 30% of yours." |
+
+**How the assistant chooses the amounts** (in `src/logic/advice.ts`): the average of the last 3 full months, rounded down to whole euros or dollars. When the person's own limit is lower, it aims for the limit. Otherwise it takes 20% off eating out, shopping, fun and rides, and 10% off groceries, home and any new category. It never suggests spending less on health. The other wording of the assistant is in `src/content/messages.ts`.
+
+The questions and answers of the FAQ are in `src/content/questions.ts`.
+
 ---
 
 ## 16. Accessibility
@@ -1162,9 +1239,9 @@ afterall/
   screenshots/
   src/
     config/         brand.ts, demo.ts
-    content/        messages.ts
-    logic/          types, dates, names, money, budget, installments, goals, tryPurchase, suggestions, bank, categories, and their tests
-    data/           sample data and simulated purchases
+    content/        messages.ts, questions.ts (the FAQ)
+    logic/          types, dates, names, money, budget, installments, goals, tryPurchase, suggestions, bank, categories, plans, accounts, assistant, advice, and their tests
+    data/           sample data, simulated purchases and the banks to connect
     state/          store, storage, undo
     design/         tokens.css, base.css
     components/
@@ -1192,6 +1269,7 @@ type Expense = {
   date: string            // 2027-03-18
   accountId: string
   source: "bank" | "manual"
+  method?: "card" | "cash" | "transfer"   // how it was paid, only when added by hand
   status: "pending" | "settled"
   kind: "everyday" | "fixed" | "installment" | "refund" | "transfer" | "income" | "withdrawal"
   categoryId: string | null
@@ -1212,7 +1290,7 @@ type Installment = {
 }
 
 type FixedCost = { id: string; name: string; merchant?: string; amount: Money; day: number; from: string; until?: string }   // months, 2027-03
-type Goal = { id: string; name: string; target: Money; saved: Money; monthly: Money; date?: string; short?: string }   // short: "Japan"
+type Goal = { id: string; name: string; target: Money; saved: Money; monthly: Money; date?: string; short?: string; from?: string; kept?: boolean }   // kept: reached, and the money stays; short: "Japan"; from: 2027-06, the month saving starts
 type GoalDeposit = { goalId: string; month: string; amount: Money }   // already included in saved
 type Cap = { categoryId: string; amount: Money; from: string; until?: string }   // a limit; months, so past limits are kept
 type CapMove = { month: string; from: string; to: string; amount: Money }
@@ -1221,8 +1299,10 @@ type LearnedRule = { merchant: string; categoryId: string; times: number }
 type Income = { id: string; name: string; amount: Money; day: number; from: string; until?: string; leftOut?: string[] }
 type Account = {
   id: string; name: string; ending?: string; currency: Currency; type: "current" | "cash"
-  status: "connected" | "offline" | "expired"; updatedAt: string
+  status: "connected" | "offline" | "expired" | "disconnected"; updatedAt: string
 }
+type Profile = { name: string; email: string }
+type Notifications = { toCheck: boolean; limits: boolean; goals: boolean; payments: boolean }
 type Undo = { id: string; label: string; before: Partial<AppData> }   // AppData holds all of the above
 ```
 
@@ -1268,9 +1348,9 @@ Paste one prompt per session. Test the result, then write "approved" or list wha
 
 > Phase 5. Read SDD sections 7, 8, 10, 13 (UC-20 to 25), 14 (EC-12, 15, 40 to 43) and 15. Build Coming up, installment detail and Try a purchase. The three checks in section 10 must match.
 
-### Phase 6: Budget, settings and first use
+### Phase 6: Budget, My account, settings and help
 
-> Phase 6. Read SDD sections 7, 13 (UC-26 to 40), 14 (EC-33 to 39) and 15. Build goals, limits, settings, categories, fixed costs, first use, the simulated bank connection and every empty state.
+> Phase 6. Read SDD sections 7, 13 (UC-26 to 46), 14 (EC-33 to 39) and 15. Build goals, limits, My account, settings, categories, fixed costs, Help, the simulated bank connection and every empty state.
 
 ### Phase 7: Quality check
 
@@ -1357,7 +1437,7 @@ Say "hours of work", not "hours of AI". The time covers Michelle's decisions and
 The project is done when all of these are true.
 
 **Product**
-- [ ] All 40 use cases pass
+- [ ] All 45 use cases pass (UC-33 and UC-34, first use, were removed)
 - [ ] All 54 edge cases pass, and those marked T have tests
 - [ ] All 20 errors and 12 empty states can be seen, with the exact wording
 - [ ] Every number on every screen matches the calculations
@@ -1596,7 +1676,16 @@ The goal is to bring people to the project page. Claude Code prepares notes, and
 | In every bar, yellow is spent and dark blue is what's left | Michelle's change after testing Phase 3 |
 | Yellow and dark blue bars | Yellow alone is too faint on light blue. Together they reach 5.16 |
 | The bottom bar is always white | Very easy to find on the blue page. Michelle's choice |
-| Settings is the fifth tab, and nowhere else | Within reach at any time. Michelle's decision after testing Phase 3. She chose the name "Settings". "Account" already means a bank account or Cash. If five tabs are too crowded in Phase 6, we look for another way together |
+| My account is a circle with the person's initials, at the top right of Home. Settings are inside it | People know the circle from other apps, and expect their information and settings there. Michelle's decision before Phase 6. It replaces the fifth tab "Settings" |
+| Goals are optional | Some people don't save for anything. Michelle's decision before Phase 6 |
+| Saving for a goal can start in a later month | Someone may only be able to start in three months. Michelle's decision before Phase 6 |
+| A reached goal can stay, be spent or move to another goal | The money is the person's to decide about. Michelle's decision before Phase 6 |
+| No onboarding in the first version | People land on the app itself. Michelle's decision before Phase 6. UC-33, UC-34 and the "First use" jump are gone |
+| Help offers FAQ or an AI assistant | People ask in different ways. The assistant is simulated, like the suggestions: no cost, no secret key, and nothing leaves the browser |
+| Notifications are four switches for messages inside the app | Phone notifications are outside the first version |
+| Deleting a goal gives this month's amount back to what's left | The money wasn't spent. Past months stay as they were |
+| Two more invented banks: Halvenor and Corvessa | Searched once on 30 December 2026, no match. "Tellwick" was dropped: too close to a real bank |
+| When a bank can't be connected, the message says to contact the bank | There is always a next step, also when it is outside the app. Michelle's decision before Phase 6 |
 | The tab is called "Budget", with "Limits" for each category | Michelle's decision after testing Phase 3. In the code the type is still called `Cap`, which nobody sees |
 | Budget starts with a summary of the month | The whole budget in one place, above its goals and limits. Michelle's decision, for Phase 6 |
 | Limits shows the limit, and what's left or over beside it | The two numbers someone needs to decide. Michelle's decision, for Phase 6 |

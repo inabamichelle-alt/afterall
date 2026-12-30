@@ -1,11 +1,14 @@
-import { useLayoutEffect, useRef, useState } from "react"
+import { useLayoutEffect, useRef, useState, type MouseEvent } from "react"
 import { ButtonLink, EmptyState, LoadingRows } from "../components/controls"
 import { AppNotices } from "../components/notices"
+import { BackButton } from "../components/pages"
 import { messages } from "../content/messages"
 import { useApp } from "../state/store"
-import { BackButton } from "./ExpenseDetail"
 import { useTitle } from "./Shell"
 import { SortForm } from "./Sorting"
+
+/** The next expense is there at once, so the second tap of a double tap must not land on it. */
+const TOO_SOON_MS = 400
 
 /** Checks every waiting expense, one at a time (UC-11). Leaving at any moment keeps what is done. */
 export function Review() {
@@ -28,6 +31,15 @@ export function Review() {
 
   const title = useRef<HTMLHeadingElement>(null)
   const before = useRef(expense?.id)
+  const since = useRef(0)
+  useLayoutEffect(() => {
+    since.current = performance.now()
+  }, [expense?.id])
+  const ignoreTooSoon = (event: MouseEvent) => {
+    if (performance.now() - since.current >= TOO_SOON_MS) return
+    event.preventDefault()
+    event.stopPropagation()
+  }
   useLayoutEffect(() => {
     if (before.current === expense?.id) return
     before.current = expense?.id
@@ -52,7 +64,9 @@ export function Review() {
             <LoadingRows count={3} />
           </>
         ) : expense ? (
-          <SortForm key={expense.id} onPage expense={expense} onDone={() => setPlace(next + 1)} />
+          <div onClickCapture={ignoreTooSoon}>
+            <SortForm key={expense.id} onPage expense={expense} onDone={() => setPlace(next + 1)} />
+          </div>
         ) : (
           <EmptyState text={left ? messages.checkedForNow(messages.toCheck(left)) : messages.allSorted}>
             <ButtonLink look="main" to="/">

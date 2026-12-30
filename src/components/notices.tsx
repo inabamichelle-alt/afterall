@@ -4,9 +4,11 @@ import { useNavigate } from "react-router"
 import { now } from "../config/demo"
 import { messages } from "../content/messages"
 import { dayAndMonth, dayBefore } from "../logic/dates"
+import type { Account } from "../logic/types"
 import { useApp, type Message } from "../state/store"
 import { Say } from "./amounts"
 import { Button, IconButton } from "./controls"
+import { useSheet } from "./sheets"
 
 /** Something failed: always an icon, words and a next step. */
 export function ErrorNotice({ children, action }: { children: ReactNode; action?: ReactNode }) {
@@ -36,6 +38,10 @@ function when(updatedAt: string): string {
   return `${day} at ${updatedAt.slice(11, 16)}`
 }
 
+/** "Updated today at 14:16", or what is wrong with it. */
+export const accountUpdated = (account: Account) =>
+  account.status === "expired" ? "Needs you to reconnect" : `Updated ${when(account.updatedAt)}`
+
 /** What isn't working right now, and what still does. At the top of every main screen. */
 export function AppNotices() {
   const app = useApp()
@@ -53,7 +59,7 @@ export function AppNotices() {
         </InfoNotice>
       )}
       {data.accounts
-        .filter((account) => account.status !== "connected")
+        .filter((account) => account.status === "offline" || account.status === "expired")
         .map((account) => (
           <ErrorNotice
             key={account.id}
@@ -85,6 +91,7 @@ export function MessageBar({
   onClose,
   onUndo,
   onSeeWhatChanged,
+  onMove,
   onChoose,
 }: {
   message: Message | null
@@ -92,9 +99,10 @@ export function MessageBar({
   onClose: () => void
   onUndo: () => void
   onSeeWhatChanged: () => void
+  onMove: (categoryId: string) => void
   onChoose: (choice: NonNullable<Message["choices"]>[number]) => void
 }) {
-  const actions = message && (message.undo || message.seeWhatChanged || message.retry || message.choices)
+  const actions = message && (message.undo || message.seeWhatChanged || message.moveTo || message.retry || message.choices)
   return (
     <div
       className={message ? "message-bar" : "spoken"}
@@ -129,6 +137,11 @@ export function MessageBar({
               {messages.seeWhatChanged}
             </Button>
           )}
+          {message.moveTo && (
+            <Button look="text" onClick={() => onMove(message.moveTo ?? "")}>
+              Move from another category
+            </Button>
+          )}
           {message.retry && (
             <Button look="text" onClick={message.retry}>
               Try again
@@ -144,6 +157,7 @@ export function MessageBar({
 export function AppMessage() {
   const app = useApp()
   const navigate = useNavigate()
+  const { open } = useSheet<"move">()
   return (
     <MessageBar
       message={app.message}
@@ -153,6 +167,10 @@ export function AppMessage() {
       onSeeWhatChanged={() => {
         app.closeMessage()
         void navigate("/", { state: { calculation: true } })
+      }}
+      onMove={(categoryId) => {
+        app.closeMessage()
+        open("move", { about: categoryId })
       }}
       onChoose={({ onChoose, to }) => {
         app.closeMessage()

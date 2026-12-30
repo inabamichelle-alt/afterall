@@ -29,6 +29,8 @@ export const withSpending = (...expenses: Expense[]): AppData => {
 
 export const nothing = (): AppData => ({
   ...sampleData(),
+  profile: { name: "", email: "" },
+  accounts: sampleData().accounts.filter((account) => account.type === "cash"),
   incomes: [],
   fixedCosts: [],
   installments: [],

@@ -1,11 +1,12 @@
 import { ChevronUp, FlaskConical, RotateCcw } from "lucide-react"
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import { useNavigate } from "react-router"
-import { Button } from "../components/controls"
+import { Button, ButtonLink } from "../components/controls"
 import { ConfirmDialog, Sheet, useSheet } from "../components/sheets"
 import { embedded, openScenario, scenarioNames, type OpenScenario } from "../config/address"
 import { messages } from "../content/messages"
 import { purchases } from "../data/purchases"
+import { connectedBanks } from "../logic/accounts"
 import type { BankEvent } from "../logic/bank"
 import { useApp } from "../state/store"
 
@@ -33,6 +34,9 @@ function DemoControls({ inSheet = false }: { inSheet?: boolean }) {
   // One tap, one purchase.
   const sent = useRef(-1)
   const next = purchases[app.simulated]
+  // A purchase can only arrive from a connected bank.
+  const from = app.data.accounts.find((a) => a.id === next?.accountId)
+  const missing = next && !connectedBanks(app.data).some((a) => a.id === next.accountId) ? (from?.name ?? "") : null
   const names = Object.entries(scenarioNames) as [OpenScenario, string][]
 
   const simulate = () => {
@@ -61,9 +65,18 @@ function DemoControls({ inSheet = false }: { inSheet?: boolean }) {
         <div className="demo-part">
           <h3>New expenses</h3>
           <p>{next ? messages.nextPurchase(app.simulated + 1, purchases.length) : messages.allPurchases}</p>
+          {missing !== null ? (
+            <>
+              <p>{messages.connectFirst(missing)}</p>
+              <ButtonLink to="/settings/accounts" replace={inSheet}>
+                Open Accounts
+              </ButtonLink>
+            </>
+          ) : (
           <Button onClick={next ? simulate : () => setAsking(true)} disabled={app.loading}>
             {next ? "Simulate a purchase" : "Start again"}
           </Button>
+          )}
         </div>
       )}
       <div className="demo-part">

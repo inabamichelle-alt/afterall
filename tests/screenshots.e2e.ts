@@ -1,14 +1,17 @@
 import { test, type Page } from "@playwright/test"
 
+import { press } from "./helpers"
+
 // The screens at the size of a phone and twice as sharp. Run with SHOTS=1.
 test.skip(!process.env.SHOTS, "only when asked")
 test.use({ deviceScaleFactor: 2 })
 
-const folder = process.env.SHOTS_DIR ?? "screenshots/phase-5"
+const folder = process.env.SHOTS_DIR ?? "screenshots/phase-6"
 
 async function shoot(page: Page, name: string, full = false) {
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(400)
+  await page.locator(".chat-waiting").waitFor({ state: "detached" })
   await page.screenshot({ path: `${folder}/${name}.png`, animations: "disabled" })
   if (!full) return
   const height = await page.evaluate(() => {
@@ -56,6 +59,41 @@ const screens: [name: string, path: string, buttons?: string[], full?: boolean][
   ["paid-off", "/coming-up/installment/sofa?situation=today", ["Pay off early", "Mark as paid off"], true],
   ["installment-refund", "/coming-up?situation=installment-refund"],
   ["mark-as-installment", "/spending/2027-03-18?situation=today", ["Mark as installment"]],
+  ["budget", "/budget?situation=today", [], true],
+  ["budget-empty", "/budget?situation=empty"],
+  ["budget-over", "/budget?situation=over-limit", [], true],
+  ["budget-long", "/budget?situation=long", [], true],
+  ["goal", "/budget/goal/japan?situation=today", [], true],
+  ["goal-behind", "/budget/goal/japan?situation=goal-behind", [], true],
+  ["goal-reached", "/budget/goal/japan?situation=goal-reached", [], true],
+  ["goal-new", "/budget?situation=today", ["Add a goal"]],
+  ["goal-delete", "/budget/goal/japan?situation=today", ["Delete goal"]],
+  ["limit", "/budget/limit/groceries?situation=today"],
+  ["limit-over", "/budget/limit/eating-out?situation=over-limit"],
+  ["limit-move", "/budget/limit/eating-out?situation=over-limit", ["Move from another category"]],
+  ["limit-new", "/budget?situation=today", ["Add a limit"]],
+  ["my-account", "/account?situation=today"],
+  ["my-account-edit", "/account?situation=today", ["Edit personal info"]],
+  ["settings", "/settings", [], true],
+  ["main-currency", "/settings?situation=today", ["Main currency"]],
+  ["accounts", "/settings/accounts?situation=today"],
+  ["accounts-empty", "/settings/accounts?situation=no-bank"],
+  ["connect", "/settings/accounts?situation=today", ["Connect an account"]],
+  ["disconnect", "/settings/accounts?situation=today", ["Ostrel Bank"]],
+  ["fixed-costs", "/settings/fixed-costs?situation=today"],
+  ["fixed-cost-change", "/settings/fixed-costs?situation=today", ["Electricity"]],
+  ["income", "/settings/income?situation=today"],
+  ["categories", "/settings/categories?situation=today", [], true],
+  ["category-edit", "/settings/categories?situation=today", ["Groceries"]],
+  ["category-delete", "/settings/categories?situation=today", ["Groceries", "Delete category"]],
+  ["learned", "/settings/learned?situation=today"],
+  ["notifications", "/settings/notifications?situation=today"],
+  ["help", "/help?situation=today"],
+  ["faq", "/help/questions?situation=today", ["Why do I have to connect my bank again?"]],
+  ["assistant", "/help/assistant?situation=today", ["How much do I have left?"]],
+  ["assistant-more-left", "/help/assistant?situation=today", ["How can I have more money left each month?"]],
+  ["expense-new", "/?situation=today", ["Add expense"]],
+  ["home-without-bank", "/?situation=no-bank", [], true],
   ["try-empty", "/coming-up/try?situation=today"],
   ["try-problems", "/coming-up/try?situation=today", ["Save as planned"]],
   ["sheet-category", "/spending/2027-03-24?situation=today", ["Check category"]],
@@ -84,7 +122,7 @@ const screens: [name: string, path: string, buttons?: string[], full?: boolean][
 for (const [name, path, buttons = [], full] of screens) {
   test(name, async ({ page }) => {
     await page.goto(path)
-    for (const button of buttons) await page.getByRole("button", { name: button, exact: true }).click()
+    for (const button of buttons) await press(page, button)
     await shoot(page, name, full)
   })
 }

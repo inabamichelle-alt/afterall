@@ -2,20 +2,24 @@ import { ChevronDown, ChevronRight, Eye, EyeOff, Plus, RefreshCw } from "lucide-
 import { useId, useState } from "react"
 import { Link, useLocation } from "react-router"
 import { MainNumber, Say } from "../components/amounts"
+import { Calculation } from "../components/calculation"
 import { Button, ButtonLink, EmptyState, IconButton, LoadingRows, Placeholder } from "../components/controls"
 import { Swatch, TwoPartBar } from "../components/levels"
-import { AppNotices } from "../components/notices"
+import { AppNotices, InfoNotice } from "../components/notices"
 import { ExpenseRow } from "../components/rows"
 import { useSheet } from "../components/sheets"
 import { now, today } from "../config/demo"
 import { messages } from "../content/messages"
-import { headline, lastMonthText, levelLeft, monthSummary, perDayText, unpaidCommitments, type MonthSummary } from "../logic/budget"
+import { connectedBanks } from "../logic/accounts"
+import { headline, lastMonthText, levelLeft, monthSummary, nextPayments, perDayText, soonText, type MonthSummary } from "../logic/budget"
 import { dayAndMonth, dayOf, minutesBetween, monthName, monthOf } from "../logic/dates"
 import { format } from "../logic/money"
 import { latestSpending } from "../logic/spending"
 import type { AppData } from "../logic/types"
 import { useApp } from "../state/store"
+import { AccountLink } from "./Account"
 import { AddSheet } from "./ExpenseSheets"
+import { PlanSheet } from "./PlanSheets"
 import { useTitle } from "./Shell"
 
 const LATEST = 5
@@ -25,7 +29,7 @@ export function Home() {
   const app = useApp()
   // While the sheet of a new expense is open, the old numbers stay. They move when it closes.
   const { shown: data, loading } = app
-  const { sheet, open: openSheet, close } = useSheet<"add">()
+  const { sheet, open: openSheet, close } = useSheet<"add" | "income">()
   const id = useId()
   const location = useLocation()
   const [open, setOpen] = useState((location.state as { calculation?: boolean } | null)?.calculation ?? false)
@@ -41,7 +45,8 @@ export function Home() {
   const available = summary.income - summary.fixed - summary.installments - summary.goals
   const hasIncome = summary.state !== "noIncome"
   const toCheck = data.expenses.filter((e) => !e.checked).length
-  const next = unpaidCommitments(data, month)[0]
+  const next = nextPayments(data, today())[0]
+  const soon = soonText(data, today())
   const latest = latestSpending(data, LATEST)
   const spentNothing = !data.expenses.some((e) => (e.kind === "everyday" || e.kind === "refund") && monthOf(e.date) === month)
   const lastMonth = dayOf(today()) <= LAST_MONTH_UNTIL_DAY ? lastMonthText(data, today()) : null
@@ -55,6 +60,7 @@ export function Home() {
           label={app.hidden ? "Show amounts" : "Hide amounts"}
           onClick={app.toggleHidden}
         />
+        <AccountLink />
       </header>
 
       <section className="hero" data-state={summary.state} aria-label={`${monthName(month)} in one number`}>
@@ -109,7 +115,19 @@ export function Home() {
 
         {!loading && <IncomeNotes summary={summary} money={money} />}
 
-        {!loading && !hasIncome && <EmptyState text={messages.noIncome} />}
+        {!loading && soon && (
+          <InfoNotice>
+            <p>
+              <Say>{soon}</Say>
+            </p>
+          </InfoNotice>
+        )}
+
+        {!loading && !hasIncome && (
+          <EmptyState text={messages.noIncome}>
+            <Button onClick={() => openSheet("income")}>Add income</Button>
+          </EmptyState>
+        )}
 
         {!loading && hasIncome && (
           <div className="group">
@@ -117,7 +135,7 @@ export function Home() {
               {summary.state === "over" ? messages.seeWhatChanged : "How we got this"}
               <ChevronDown className="icon turns" aria-hidden="true" />
             </Button>
-            <Calculation id={`${id}-calculation`} hidden={!open} summary={summary} money={money} />
+            <Calculation id={`${id}-calculation`} hidden={!open} summary={summary} currency={main} />
           </div>
         )}
 
@@ -130,17 +148,18 @@ export function Home() {
 
         <Latest data={data} loading={loading} latest={latest} spentNothing={spentNothing} onAdd={() => openSheet("add")} />
 
-        {!loading && next && (
+        {!loading && next && !soon && (
           <p className="next">
             <Say>{messages.next(next.name, money(next.cents), dayAndMonth(next.date))}</Say>
             {next.payment?.last && ` ${messages.lastPayment}`}
           </p>
         )}
 
-        {!loading && <Updated />}
+        {!loading && connectedBanks(data).length > 0 && <Updated />}
       </div>
 
       {sheet === "add" && <AddSheet onClose={close} />}
+      {sheet === "income" && <PlanSheet kind="income" plan={null} onClose={close} />}
     </main>
   )
 }
@@ -182,44 +201,6 @@ function IncomeNotes({ summary, money }: { summary: MonthSummary; money: (cents:
         </p>
       ))}
     </div>
-  )
-}
-
-function Calculation({
-  id,
-  hidden,
-  summary,
-  money,
-}: {
-  id: string
-  hidden: boolean
-  summary: MonthSummary
-  money: (cents: number) => string
-}) {
-  const lines: [string, number][] = [
-    ["Income", summary.income],
-    ["Fixed costs", -summary.fixed],
-    ["Installments", -summary.installments],
-    ["Goals", -summary.goals],
-    ["Spent so far", -summary.everyday],
-  ]
-  return (
-    <dl className="calculation" id={id} hidden={hidden}>
-      {lines.map(([label, cents]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>
-            <Say>{money(cents)}</Say>
-          </dd>
-        </div>
-      ))}
-      <div className="total">
-        <dt>{summary.state === "over" ? "Over" : "Left"}</dt>
-        <dd>
-          <Say>{money(Math.abs(summary.left))}</Say>
-        </dd>
-      </div>
-    </dl>
   )
 }
 

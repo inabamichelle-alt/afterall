@@ -2,7 +2,7 @@
 const DEMO_NOW = "2027-03-18T14:20"
 const MONTH_START_NOW = "2027-03-01T14:20"
 
-export type Scenario = "month-start" | "over-budget" | "bank-offline" | "first-use" | "empty"
+export type Scenario = "month-start" | "over-budget" | "bank-offline" | "empty"
 
 let running: Scenario | undefined
 

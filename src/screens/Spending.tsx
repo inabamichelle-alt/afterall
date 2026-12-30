@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router"
 import { Say } from "../components/amounts"
-import { Button, EmptyState, LoadingRows } from "../components/controls"
+import { Button, ButtonLink, EmptyState, LoadingRows } from "../components/controls"
 import { SearchField, SelectField } from "../components/fields"
 import { AppNotices } from "../components/notices"
 import { ExpenseRow } from "../components/rows"
 import { useSheet } from "../components/sheets"
 import { today } from "../config/demo"
 import { messages } from "../content/messages"
+import { accountName, connectedBanks } from "../logic/accounts"
 import { spentText } from "../logic/budget"
 import { monthName } from "../logic/dates"
 import { sum } from "../logic/money"
@@ -84,6 +85,9 @@ export function Spending() {
   // An old address can name a year without expenses.
   const filters = { ...asked, year: !asked.year || years.includes(asked.year) ? asked.year : thisYear() }
   const { year, month } = filters
+  // A disconnected account stays while it has expenses.
+  const used = new Set(data.expenses.map((e) => e.accountId))
+  const accounts = [...new Set([...data.accounts.filter((a) => a.status !== "disconnected" || used.has(a.id)).map((a) => a.id), ...used])]
   const nothing = !allSpending(data).length
   const found = findSpending(data, filters)
   const months = groupByDay(found, data, today(), filters.category)
@@ -105,6 +109,7 @@ export function Spending() {
         {!loading && nothing ? (
           <EmptyState text={messages.noSpending}>
             <AddButton onClick={add} />
+            {!connectedBanks(data).length && <ButtonLink to="/settings/accounts">Connect an account</ButtonLink>}
           </EmptyState>
         ) : (
           <div className="filters">
@@ -158,7 +163,7 @@ export function Spending() {
                 disabled={loading}
                 data-active={!!filters.account || undefined}
                 onChange={(event) => set({ account: event.target.value })}
-                options={[{ value: "", label: "All accounts" }, ...data.accounts.map((a) => ({ value: a.id, label: a.name }))]}
+                options={[{ value: "", label: "All accounts" }, ...accounts.map((a) => ({ value: a, label: accountName(data, a) }))]}
               />
             </div>
             <div className="filter-row filter-end">

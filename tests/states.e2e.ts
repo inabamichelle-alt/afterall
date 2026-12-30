@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { axe, open, problems } from "./helpers"
+import { axe, open, press, problems } from "./helpers"
 
 // Every screen in every state: axe, 393px, 320px, and 320px with 200% text (EC-51), then on its side (EC-52).
 
@@ -15,6 +15,16 @@ const screens = [
   { name: "to check", path: "/spending/review" },
   { name: "try a purchase", path: "/coming-up/try" },
   { name: "installment", path: "/coming-up/installment/sofa" },
+  { name: "budget", path: "/budget" },
+  { name: "goal", path: "/budget/goal/japan" },
+  { name: "limit", path: "/budget/limit/eating-out" },
+  { name: "my account", path: "/account" },
+  { name: "settings", path: "/settings" },
+  { name: "accounts", path: "/settings/accounts" },
+  { name: "income", path: "/settings/income" },
+  { name: "fixed costs", path: "/settings/fixed-costs" },
+  { name: "categories", path: "/settings/categories" },
+  { name: "learned", path: "/settings/learned" },
 ]
 
 /** The main number steps down a size just after the text grows. What is still wrong a moment later is a real problem. */
@@ -65,6 +75,36 @@ const others: [name: string, path: string, buttons: string[]][] = [
   ["split sheet with problems", "/spending/2027-03-21?situation=long", ["Split into categories", "Add a part", "Save"]],
   ["edit sheet", "/spending/2027-03-21?situation=long", ["Edit expense"]],
   ["message with undo", "/spending/2027-03-21?situation=long", ["Delete expense"]],
+  ["goal behind", "/budget/goal/japan?situation=goal-behind", []],
+  ["goal reached", "/budget/goal/japan?situation=goal-reached", []],
+  ["goal starts later", "/budget/goal/japan?situation=goal-later", []],
+  ["move a reached goal", "/budget/goal/japan?situation=goal-reached", ["Move it to another goal"]],
+  ["add a goal, with problems", "/budget?situation=long", ["Add a goal", "Save goal"]],
+  ["change goal", "/budget/goal/japan?situation=long", ["Change goal"]],
+  ["delete goal", "/budget/goal/japan?situation=long", ["Delete goal"]],
+  ["add a limit, with problems", "/budget?situation=long", ["Add a limit", "Save limit"]],
+  ["change limit", "/budget/limit/eating-out?situation=long", ["Change limit"]],
+  ["over a limit", "/budget/limit/eating-out?situation=over-limit", []],
+  ["move from another category", "/budget/limit/eating-out?situation=over-limit", ["Move from another category"]],
+  ["no limit has room", "/budget/limit/eating-out?situation=no-room", ["Move from another category"]],
+  ["personal info", "/account?situation=long", ["Edit personal info"]],
+  ["main currency", "/settings?situation=long", ["Main currency"]],
+  ["reset", "/settings", ["Reset the demo"]],
+  ["connect an account", "/settings/accounts?situation=today", ["Connect an account", "Connect (demo)"]],
+  ["disconnect", "/settings/accounts?situation=today", ["Ostrel Bank"]],
+  ["every bank disconnected", "/settings/accounts?situation=no-bank", []],
+  ["home without a bank", "/?situation=no-bank", []],
+  ["add a fixed cost, with problems", "/settings/fixed-costs?situation=today", ["Add a fixed cost", "Save"]],
+  ["change a fixed cost", "/settings/fixed-costs?situation=long", ["Electricity"]],
+  ["edit category", "/settings/categories?situation=long", ["Eating out"]],
+  ["delete category", "/settings/categories?situation=long", ["Eating out", "Delete category", "Delete category"]],
+  ["edit categories over an expense", "/spending/2027-03-24?situation=long", ["Check category", "Edit categories"]],
+  ["notifications", "/settings/notifications?situation=today", []],
+  ["help", "/help?situation=today", []],
+  ["FAQ", "/help/questions?situation=today", ["What does pending mean?", "How do I find an old expense?"]],
+  ["assistant", "/help/assistant?situation=today", ["How much do I have left?"]],
+  ["assistant, a long answer", "/help/assistant?situation=today", ["How can I have more money left each month?"]],
+  ["assistant with a problem", "/help/assistant?situation=today", ["Ask"]],
   ["components", "/dev/components", []],
   ["new expense", "/dev/components", ["Open New expense"]],
   ["confirm dialog", "/dev/components", ["Open a confirm dialog"]],
@@ -104,7 +144,7 @@ const others: [name: string, path: string, buttons: string[]][] = [
 for (const [name, path, buttons] of others) {
   test(`also: ${name}`, async ({ page }) => {
     await open(page, path)
-    for (const button of buttons) await page.getByRole("button", { name: button, exact: true }).click()
+    for (const button of buttons) await press(page, button)
     await checkEverySize(page, name)
   })
 }
@@ -132,6 +172,13 @@ test("paying in installments", async ({ page }) => {
   await page.getByRole("button", { name: "Paying in installments?" }).click()
   await page.getByLabel("Number of payments").fill("3")
   await checkEverySize(page, "paying in installments")
+})
+
+test("FAQ search with no result", async ({ page }) => {
+  await open(page, "/help/questions?situation=today")
+  await page.getByRole("textbox", { name: "Search" }).fill("a word that is not there")
+  await page.getByText("No question with these words.").waitFor()
+  await checkEverySize(page, "FAQ search with no result")
 })
 
 test("a date in the future", async ({ page }) => {

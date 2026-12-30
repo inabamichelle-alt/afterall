@@ -1,11 +1,11 @@
-import { CalendarDays, House, Receipt } from "lucide-react"
+import { CalendarDays, House, Receipt, Wallet } from "lucide-react"
 import { NavLink } from "react-router"
 
-// Budget and Settings join in Phase 6. A tab that leads nowhere would be a dead button.
 const items = [
   { to: "/", label: "Home", icon: House },
   { to: "/spending", label: "Spending", icon: Receipt },
   { to: "/coming-up", label: "Coming up", icon: CalendarDays },
+  { to: "/budget", label: "Budget", icon: Wallet },
 ]
 
 export function BottomBar() {

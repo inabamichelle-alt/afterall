@@ -228,6 +228,7 @@ h3 {
 /* The words line up with the text above, the tap area sticks out. */
 .group > .button-text,
 .actions > .button-text:first-child,
+.empty > .button-text,
 .message-actions > .button-text:first-child {
   margin-inline-start: calc(-1 * var(--space-8));
 }
@@ -1444,7 +1445,310 @@ h3 {
   padding: var(--space-24);
 }
 
+/* ---------- Budget, goals and limits ---------- */
+
+/* A row that opens a sheet is a button that looks like a row. */
+.row-button {
+  width: calc(100% + 2 * var(--space-12));
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
+
+.row-button .row-words {
+  font-weight: inherit;
+}
+
+:is(.row-link, .row-button):has(> .icon:last-child) {
+  flex-wrap: nowrap;
+}
+
+.add-button {
+  margin-top: var(--space-16);
+  padding-inline: var(--space-16);
+  font-size: var(--text-s);
+}
+
+.goal-saved {
+  flex: 1 0 100%;
+  font-weight: var(--weight-strong);
+}
+
+.hero .progress {
+  margin-top: var(--space-24);
+}
+
+.goal-row .progress {
+  flex: 1 0 100%;
+  margin-bottom: var(--space-4);
+}
+
+.limits {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.limits :is(th, td) {
+  padding: var(--space-8) 0 var(--space-8) var(--space-12);
+  text-align: end;
+  overflow-wrap: normal;
+}
+
+.limits thead th {
+  color: var(--muted);
+  font-weight: var(--weight-normal);
+  vertical-align: bottom;
+}
+
+.limits tr > :first-child {
+  width: 45%;
+  padding-inline-start: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.limits tbody tr {
+  position: relative;
+  height: var(--row);
+  border-top: var(--thin) solid var(--border);
+}
+
+.limits tbody tr:hover {
+  background: var(--quiet);
+}
+
+.limit-link {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+/* The whole row can be tapped. */
+.limit-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.limit-link:focus-visible {
+  outline: none;
+}
+
+.limits tr:has(:focus-visible) {
+  outline: var(--focus) solid var(--ink);
+  outline-offset: calc(-1 * var(--focus));
+}
+
+.limit-close,
+.limit-over {
+  font-weight: var(--weight-strong);
+}
+
+.limit-close {
+  color: var(--close);
+}
+
+.limit-over {
+  color: var(--over);
+}
+
+/* ---------- Sheets for the plan and the settings ---------- */
+
+.field-legend {
+  margin-bottom: var(--space-8);
+  font-size: var(--text-s);
+  line-height: var(--line-s);
+}
+
+.with-idea {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+.with-idea > .field {
+  width: 100%;
+}
+
+.sheet-gap {
+  margin-top: var(--space-24);
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: var(--row);
+  padding: var(--space-8) var(--space-16);
+  border: var(--thin) solid var(--border);
+  border-radius: var(--corner);
+  cursor: pointer;
+}
+
+.option input {
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.option:hover {
+  border-color: var(--ink);
+}
+
+.option:has(:checked) {
+  background: var(--bg);
+}
+
+.option:has(:focus-visible) {
+  outline: var(--focus) solid var(--ink);
+  outline-offset: var(--thick);
+}
+
+.option input:focus-visible {
+  outline: none;
+}
+
+.icon-choice legend {
+  margin-bottom: var(--space-8);
+  font-size: var(--text-s);
+  line-height: var(--line-s);
+}
+
+.icon-choice .chips {
+  justify-content: flex-start;
+}
+
+.chip-icon {
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+}
+
+.switches {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-24);
+}
+
+/* ---------- My account and Help ---------- */
+
+.account-link {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: var(--thin) solid var(--border);
+  border-radius: var(--round);
+  background: var(--surface);
+  color: var(--primary);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.account-link:hover {
+  border-color: var(--ink);
+}
+
+.question {
+  border-bottom: var(--thin) solid var(--border);
+}
+
+.question .row-words {
+  font-weight: var(--weight-strong);
+}
+
+.question-answer {
+  padding-block: var(--space-4) var(--space-16);
+}
+
+.question-answer > .button-text {
+  margin-inline-start: calc(-1 * var(--space-8));
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-16);
+}
+
+.turn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-12);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.turn > :where(p, .turn-words) {
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--corner);
+  background: var(--surface);
+}
+
+.turn-you {
+  align-self: flex-end;
+  margin-inline-start: var(--space-32);
+}
+
+.turn-you > p {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+  padding-inline-start: var(--space-24);
+  list-style: disc;
+}
+
+.chat-waiting {
+  color: var(--muted);
+}
+
+.choices > li > .button {
+  width: 100%;
+}
+
 /* ---------- Small screens and very large text ---------- */
+
+/* The table stacks: the category first, then its amounts. */
+@container app (max-width: 19rem) {
+  .limits,
+  .limits :is(tbody, tr, th, td) {
+    display: block;
+    width: 100%;
+  }
+
+  .limits thead {
+    display: none;
+  }
+
+  .limits tbody tr {
+    height: auto;
+    padding-block: var(--space-8);
+  }
+
+  .limits tbody :is(th, td) {
+    padding: 0;
+    text-align: start;
+  }
+}
 
 @container app (max-width: 16rem) {
   .below,

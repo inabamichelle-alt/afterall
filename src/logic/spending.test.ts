@@ -231,7 +231,7 @@ describe("Changing an expense", () => {
   })
 
   it("UC-16: edits only what was added by hand, and every total follows", () => {
-    const edit = { merchant: "Marlow Market", paid: eur(44_55), date: "2027-03-15", accountId: "ostrel", categoryId: "home", note: "Bulbs" }
+    const edit = { merchant: "Marlow Market", paid: eur(44_55), date: "2027-03-15", accountId: "ostrel", method: "card", categoryId: "home", note: "Bulbs" } as const
     const edited = editExpense(data, "2027-03-21", edit)
     expect(by("2027-03-21", edited)).toMatchObject({ paid: eur(44_55), date: "2027-03-15", categoryId: "home", note: "Bulbs" })
     expect(everyday(edited)).toBe(853_00 + 10_00)
@@ -241,7 +241,7 @@ describe("Changing an expense", () => {
   it("UC-16: a new total goes to the last part of a split, or ends the split", () => {
     const split = splitExpense(data, "2027-03-21", [{ categoryId: "groceries", cents: 30_00 }, { categoryId: "home", cents: 4_55 }])!
     const change = (cents: number) =>
-      by("2027-03-21", editExpense(split, "2027-03-21", { merchant: "Marlow Market", paid: eur(cents), date: "2027-03-16", accountId: "cash", categoryId: null, note: "" }))
+      by("2027-03-21", editExpense(split, "2027-03-21", { merchant: "Marlow Market", paid: eur(cents), date: "2027-03-16", accountId: "cash", method: "cash", categoryId: null, note: "" }))
     expect(change(40_00).splits?.[1]?.cents).toBe(10_00)
     expect(change(20_00).splits).toBeUndefined()
     expect(change(20_00).categoryId).toBe("groceries")

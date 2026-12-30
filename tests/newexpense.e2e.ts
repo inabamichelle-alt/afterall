@@ -42,7 +42,7 @@ test("the 8 simulated purchases match SDD section 10", async ({ page }) => {
   await simulate(page)
   await click(page, "Looks right")
   await expect(message(page)).toContainText("€12.80 over on Eating out. You still have €623.20 this month.")
-  await expect(page.getByRole("button", { name: "Move from another category" })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Move from another category" })).toBeVisible()
   await expect(number(page)).toHaveText("€623.20")
 
   await simulate(page)
@@ -157,7 +157,7 @@ test.describe("Add expense", () => {
     await open(page, "/")
     await click(page, "Add expense")
     await expect(page.getByLabel("Date")).toHaveValue("2027-03-18")
-    await expect(page.getByLabel("Account")).toHaveValue("cash")
+    await expect(page.getByLabel("How did you pay?")).toHaveValue("cash")
     await expect(page.getByLabel("Currency")).toHaveValue("EUR")
     await click(page, "Save")
     await expect(sheet(page)).toContainText("Enter an amount.")

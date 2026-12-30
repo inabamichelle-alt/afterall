@@ -230,6 +230,8 @@ function build(today: string, marchRows: Row[], plans: Installment[]): AppData {
   const updatedAt = `${today}T14:16`
 
   return {
+    profile: { name: "Alex Moreau", email: "alex.moreau@example.com" },
+    notifications: { toCheck: true, limits: true, goals: true, payments: true },
     mainCurrency: "EUR",
     rate: DEMO_RATE,
     accounts: [

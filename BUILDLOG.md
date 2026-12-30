@@ -195,3 +195,45 @@ She added: "The bars communicate the idea way faster because you can see how muc
 **Numbers (from tests or the time report only):** 197 calculation and storage tests, and 245 screen tests pass. The three checks of section 10 match on screen: €1,513.00 fits, €1,313.00 is close, €1,163.00 is €217.00 short. The live code is 145 KB compressed (the limit is 200 KB). Not tested yet: VoiceOver, a real phone, Safari and greyscale.
 
 **Screenshots:** `screenshots/phase-5/`. `coming-up-planned.png`, `installment.png`, `pay-off-early.png`, `try-bike-fits.png` and `try-course-short.png` are the main ones.
+
+---
+
+## Phase 6: Budget, My account, Settings and Help (30 December 2026)
+
+**What was built:** Budget with the month's sums, goals and limits. My account behind the circle with initials on Home. Settings with main currency, accounts, income, fixed costs, categories, what Afterall has learned and notifications. Help with an FAQ of 65 questions and a simulated assistant. The simulated bank connection, "How did you pay?" for expenses added by hand, "Move from another category", and a button in every empty state that needs one. Every change has Undo, except the switches and the reset.
+
+**Feedback from Michelle, before building:**
+- Settings is not a tab. It opens from My account, the circle with initials next to the eye on Home.
+- Goals and limits are added in sheets. Goals are optional, their name is free text, and saving can start in any month.
+- A reached goal can stay, be marked as spent, or move to another goal.
+- When a bank can't be connected, the message tells people to contact their bank, and there is always a way on.
+- No onboarding in the first version. UC-33, UC-34 and the "First use" jump are gone.
+- Help has two ways in: the FAQ and "AI Agent help".
+
+**Feedback from Michelle, after trying it:**
+- The FAQ row in My account was removed. Help already leads to it.
+- The assistant refused "How can I optimize my budget so I have more money left for investments?", because it stopped at the word "investments". The question is about the budget. It now gives options with amounts: how much less in each category, smaller fixed costs, installments that end, and the total. It still doesn't say what to invest in.
+- More common questions were added, from what people ask about budgeting online: where to cut, how much to save, emergencies, the 50/30/20 rule, impulse buying, yearly costs, debt, and bills that can't be paid.
+- Approved the same day, after these two changes.
+
+**Decision and why:**
+- The assistant is simulated. It compares words with the FAQ and reads a few answers from the person's own numbers. There is no cost, no secret key, and nothing leaves the browser. The screen says so.
+- It never says whether to buy something. It points to Try a purchase. It gives no advice about investing, loans or taxes.
+- A fixed cost or income that was already paid this month can only change from next month, so the past stays true.
+- Disconnecting a bank asks whether to keep its everyday expenses. Income, fixed costs and installments stay either way, or the month would no longer add up.
+- After changing the main currency, €700.00 becomes $769.99 and not $770.00. Each expense converts and rounds on its own, as section 10 says.
+
+**What the AI got wrong, and how it was fixed:**
+- While checking several expenses, the second tap of a double tap opened "Edit categories" on the next expense. Every tap in the first 0.4 seconds is now ignored there. An earlier test found it.
+- Two forms on top of each other both tried to guard the Back button, and only one can. The form underneath now asks.
+- After a category was deleted in a sheet over another one, the keyboard focus went to the page behind both sheets. It now goes to the sheet that is still open.
+- The assistant answered "my bank won't connect" with how to connect a bank. It ignored "won't". Such words now count.
+- The first FAQ named buttons that don't exist, such as "Leave out of budget". Every answer was compared with the real buttons.
+- About 60 questions were asked the way people write them. Several got the wrong answer, such as "how do I delete a goal", which explained how to disconnect a bank. The most important ones are tests now.
+- After a long answer, the chat jumped to its end, so the start was out of sight. It now stops at the question.
+- A new style turned the person's own question in the chat white on white. The accessibility check only calls that "unsure", so it passed. Found by looking. Every screen is now checked for it.
+- In "Add a goal", the month was cut off and two fields sat at different heights. Found by looking.
+
+**Numbers (from tests or the time report only):** 264 calculation and storage tests, and 453 screen tests pass. The live code is 176 KB compressed (the limit is 200 KB). Not tested yet: VoiceOver, a real phone, Safari and greyscale.
+
+**Screenshots:** `screenshots/phase-6/`. `budget-full.png`, `goal-reached.png`, `limit-move.png`, `settings-full.png`, `faq.png`, `assistant.png` and `assistant-more-left.png` are the main ones.

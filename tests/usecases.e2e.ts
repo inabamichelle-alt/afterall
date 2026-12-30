@@ -321,6 +321,7 @@ test.describe("Expense detail", () => {
     await expect(sheet.getByText("Choose today or an earlier date.")).toBeVisible()
     await sheet.getByLabel("Date").fill("2027-03-15")
     await sheet.getByLabel("Shop (optional)").fill("Corner Kettle")
+    await sheet.getByLabel("How did you pay?").selectOption({ label: "Card" })
     await sheet.getByLabel("Account").selectOption({ label: "Quillmere" })
     await sheet.getByLabel("Category").selectOption({ label: "Fun" })
     await sheet.getByLabel("What was it? (optional)").fill("Cake for the team")
@@ -554,16 +555,6 @@ test.describe("App and device", () => {
     await page.keyboard.press("Escape")
     await expect(page.getByRole("dialog")).toHaveCount(0)
     await expect(button).toBeFocused()
-  })
-
-  test("no buttons for later phases", async ({ page }) => {
-    for (const path of ["/", "/spending", KITCHEN, "/coming-up", "/?situation=empty", "/coming-up?situation=empty"]) {
-      await open(page, path)
-      for (const name of ["Settings", "Budget", "First use", "Move from another category", "Add income", "Add a fixed cost"]) {
-        await expect(page.getByRole("button", { name })).toHaveCount(0)
-        await expect(page.getByRole("link", { name })).toHaveCount(0)
-      }
-    }
   })
 
   test("Coming up matches SDD section 10", async ({ page }) => {

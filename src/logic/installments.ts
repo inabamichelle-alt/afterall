@@ -216,7 +216,8 @@ export function payOff(data: AppData, id: string, today: string): AppData {
   const open = leftToPay(installment)
   if (open.cents === 0) return data
   const account =
-    data.accounts.find((a) => a.type === "current" && a.currency === open.currency) ?? data.accounts[0]
+    data.accounts.find((a) => a.type === "current" && a.status !== "disconnected" && a.currency === open.currency) ??
+    data.accounts.find((a) => a.status !== "disconnected")
   const expense: Expense = {
     id: payOffId(id),
     merchant: installment.name,

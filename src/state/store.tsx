@@ -1,13 +1,15 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react"
 import { now, today, type Scenario } from "../config/demo"
 import { messages } from "../content/messages"
 import { knownShops } from "../data/knownShops"
 import { receive as fromBank, updateFixedCost, type Arrival, type BankEvent } from "../logic/bank"
 import { messageAfter } from "../logic/budget"
+import { connect as connectBank } from "../logic/accounts"
 import { createCategory } from "../logic/categories"
 import { finishedText } from "../logic/installments"
 import { format } from "../logic/money"
-import type { AppData } from "../logic/types"
+import type { ChatTurn } from "../logic/assistant"
+import type { AppData, Notifications } from "../logic/types"
 import { load, readAgain, save, startingPoint, type Saved, type Undo } from "./storage"
 
 const REFRESH_MS = 900
@@ -19,6 +21,8 @@ export type Message = {
   /** Puts things back as they were. */
   undo?: boolean
   seeWhatChanged?: boolean
+  /** Offers to move money to this category's limit. */
+  moveTo?: string
   /** Runs the change again after ER-05. */
   retry?: () => void
   /** A question. It stays until it is answered or closed. Without an action, the answer only closes it. */
@@ -31,6 +35,8 @@ export type Situation = {
   scenario?: Scenario
   loading?: boolean
   failNextSave?: boolean
+  /** The next try to connect a bank fails (ER-03). */
+  failNextConnect?: boolean
   offline?: boolean
   blocked?: boolean
   /** What the bank sends once the app is open. */
@@ -87,6 +93,12 @@ function reduce(state: State, action: Action): State {
   }
 }
 
+/** The parts of the data that a change replaced: what Undo puts back. */
+function changedParts(before: AppData, after: AppData): Partial<AppData> {
+  const names = (Object.keys(before) as (keyof AppData)[]).filter((name) => before[name] !== after[name])
+  return Object.fromEntries(names.map((name) => [name, before[name]]))
+}
+
 type Change = {
   id: string
   label: string
@@ -120,6 +132,9 @@ function useStore(situation?: Situation) {
   const current = useRef(state.saved)
   const canSave = useRef(!separate && !state.storageNotice)
   const failNext = useRef(situation?.failNextSave ?? false)
+  /** The conversation in Help. Not saved: it is gone after a reload. */
+  const [chat, setChat] = useState<ChatTurn[]>([])
+  const failConnect = useRef(situation?.failNextConnect ?? false)
   /** What Undo in the message bar puts back. */
   const undoing = useRef<Undo | null>(null)
 
@@ -178,25 +193,69 @@ function useStore(situation?: Situation) {
     if (!keep(next)) dispatch({ type: "saved", saved: (current.current = next) })
   }, [keep])
 
-  /** For changes to the plan rather than to an expense. */
-  const setData = useCallback(
-    function attempt(apply: (data: AppData) => AppData, text: string) {
-      const before = current.current.data
-      if (!keep({ ...current.current, data: apply(before) }, { text, undo: true })) {
-        return say({ text: messages.notSaved, retry: () => attempt(apply, text) })
+  /** For changes to the plan, the settings or a list, rather than to one expense. False when the browser refused. */
+  const update = useCallback(
+    (apply: (data: AppData) => AppData, words: (data: AppData) => string): boolean => {
+      const { data, lastChange } = current.current
+      const next = apply(data)
+      const before = changedParts(data, next)
+      // The Undo of an expense would take this change back too.
+      const touches = before.expenses || before.learned || before.installments
+      const saved: Saved = { ...current.current, data: next, lastChange: touches ? null : lastChange }
+      const text = words(next)
+      if (!keep(saved, { text, undo: true })) return false
+      undoing.current = { id: "", label: text, before }
+      return true
+    },
+    [keep],
+  )
+
+  /** A switch shows its own state, so it needs no message. */
+  const setNotification = useCallback(
+    function attempt(name: keyof Notifications, on: boolean) {
+      const { data } = current.current
+      if (!keep({ ...current.current, data: { ...data, notifications: { ...data.notifications, [name]: on } } })) {
+        say({ text: messages.notSaved, retry: () => attempt(name, on) })
       }
-      undoing.current = { id: "", label: text, before: { incomes: before.incomes, fixedCosts: before.fixedCosts } }
     },
     [keep, say],
+  )
+
+  /** The same, for a button outside a form: ER-05 goes in the message bar. */
+  const setData = useCallback(
+    function attempt(apply: (data: AppData) => AppData, text: string) {
+      if (!update(apply, () => text)) say({ text: messages.notSaved, retry: () => attempt(apply, text) })
+    },
+    [update, say],
   )
 
   /** Saved straight away, so it can be selected. Null when the browser refused. */
   const addCategory = useCallback(
     (name: string): string | null => {
       const { data, id } = createCategory(current.current.data, name)
-      return keep({ ...current.current, data }) ? id : null
+      if (!keep({ ...current.current, data })) return null
+      const made = data.categories.find((category) => category.id === id)
+      const last = undoing.current
+      // Undoing an earlier change to the categories keeps the new one.
+      if (made && last?.before.categories) {
+        undoing.current = { ...last, before: { ...last.before, categories: [...last.before.categories, made] } }
+      }
+      return id
     },
     [keep],
+  )
+
+  /** The simulated connection: a short wait, then it works or says why not. */
+  const connect = useCallback(
+    async (id: string, name: string): Promise<"connected" | "failed" | "notSaved"> => {
+      await new Promise((done) => setTimeout(done, REFRESH_MS))
+      if (failConnect.current) {
+        failConnect.current = false
+        return "failed"
+      }
+      return update((data) => connectBank(data, id, now()), () => messages.connected(name)) ? "connected" : "notSaved"
+    },
+    [update],
   )
 
   // ---------- The bank ----------
@@ -205,6 +264,8 @@ function useStore(situation?: Situation) {
   const receive = useCallback(
     (event: BankEvent): string | null => {
       const { data, lastChange, simulated } = current.current
+      // Without this notification, a new expense waits under "To check".
+      const mayAsk = data.notifications.toCheck
       const result = fromBank(data, event, knownShops)
       // An Undo from before this must not take the new expense away.
       const updated = (undo: Undo | null): Undo | null => {
@@ -215,20 +276,23 @@ function useStore(situation?: Situation) {
       const toCheck = result.arrivals.filter(({ expense }) => !expense.checked)
       const [first] = result.arrivals
       const one = result.arrivals.length === 1 && first ? first : null
-      const sheet = one && toCheck.length === 1 ? one.expense.id : null
+      const sheet = mayAsk && one && toCheck.length === 1 ? one.expense.id : null
       const saved: Saved = {
         ...current.current,
         data: result.data,
         lastChange: updated(lastChange),
         simulated: event.type === "arrives" && event.simulated ? simulated + 1 : simulated,
       }
+      const [only] = toCheck
       const message = result.message
         ? { text: result.message }
-        : toCheck.length > 1
-          ? { text: messages.newToCheck(toCheck.length), choices: [{ label: "Check them", to: "/spending/review" }] }
-          : one && !sheet
-            ? messageFor(one, result.data)
-            : null
+        : only && !mayAsk
+          ? null
+          : toCheck.length > 1
+            ? { text: messages.newToCheck(toCheck.length), choices: [{ label: "Check them", to: "/spending/review" }] }
+            : one && !sheet
+              ? messageFor(one, result.data)
+              : null
       if (!keep(saved, message, sheet ? data : undefined)) {
         say({ text: messages.notSaved })
         return null
@@ -258,8 +322,10 @@ function useStore(situation?: Situation) {
   /** Back to the starting data (UC-40). Hidden amounts stay hidden. */
   const reset = useCallback(
     function attempt() {
-      if (keep({ ...startingPoint(), hidden: current.current.hidden }, null)) undoing.current = null
-      else say({ text: messages.notSaved, retry: attempt })
+      if (keep({ ...startingPoint(), hidden: current.current.hidden }, null)) {
+        undoing.current = null
+        setChat([])
+      } else say({ text: messages.notSaved, retry: attempt })
     },
     [keep, say],
   )
@@ -277,7 +343,9 @@ function useStore(situation?: Situation) {
     const timer = setTimeout(() => {
       dispatch({ type: "refreshing", refreshing: false })
       const { data } = current.current
-      const accounts = data.accounts.map((a) => ({ ...a, status: "connected" as const, updatedAt: now() }))
+      const accounts = data.accounts.map((a) =>
+        a.status === "disconnected" ? a : { ...a, status: "connected" as const, updatedAt: now() },
+      )
       if (!keep({ ...current.current, data: { ...data, accounts } })) {
         say({ text: messages.notSaved, retry: () => dispatch({ type: "refreshing", refreshing: true }) })
       }
@@ -352,10 +420,15 @@ function useStore(situation?: Situation) {
       change,
       changeOrSay,
       undo,
+      update,
       setData,
+      setNotification,
       addCategory,
+      connect,
       receive,
       reset,
+      chat,
+      setChat,
       sheetClosed,
       toggleHidden,
       refresh,
@@ -365,7 +438,7 @@ function useStore(situation?: Situation) {
       useSavedData: () => dispatch({ type: "loaded" }),
       storageRead: () => dispatch({ type: "storageRead" }),
     }),
-    [state, situation, separate, change, changeOrSay, undo, setData, addCategory, receive, reset, toggleHidden, refresh],
+    [state, situation, separate, change, changeOrSay, undo, update, setData, setNotification, addCategory, connect, receive, reset, chat, toggleHidden, refresh],
   )
 }
 

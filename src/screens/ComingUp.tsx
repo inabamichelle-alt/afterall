@@ -4,6 +4,7 @@ import { MainNumber, Say } from "../components/amounts"
 import { Button, ButtonLink, EmptyState, LoadingRows, Placeholder } from "../components/controls"
 import { AppNotices, InfoNotice } from "../components/notices"
 import { MonthKey, MonthRow } from "../components/rows"
+import { useSheet } from "../components/sheets"
 import { today } from "../config/demo"
 import { messages } from "../content/messages"
 import { comingMonths, commitments, nextPayments, stillToPay } from "../logic/budget"
@@ -13,6 +14,7 @@ import { divideDown, format, formatBoth } from "../logic/money"
 import type { Installment } from "../logic/types"
 import { useApp } from "../state/store"
 import { installmentLine } from "./InstallmentDetail"
+import { PlanSheet } from "./PlanSheets"
 import { useTitle } from "./Shell"
 
 const PREVIEW = 5
@@ -23,6 +25,7 @@ export function ComingUp() {
   useTitle("Coming up")
   const id = useId()
   const [all, setAll] = useState(false)
+  const { sheet, open: openSheet, close } = useSheet<"income" | "cost">()
   const main = data.mainCurrency
   const money = (cents: number) => format(cents, main)
 
@@ -125,7 +128,9 @@ export function ComingUp() {
               </ol>
             </>
           ) : (
-            <EmptyState text={messages.noIncome} />
+            <EmptyState text={messages.noIncome}>
+              <Button onClick={() => openSheet("income")}>Add income</Button>
+            </EmptyState>
           )}
         </section>
 
@@ -158,12 +163,21 @@ export function ComingUp() {
                   {all ? "Show fewer" : `See all until the end of ${monthName(months[0]?.month ?? "")}`}
                 </Button>
               )}
+              {data.fixedCosts.length > 0 && (
+                <ButtonLink look="text" to="/settings/fixed-costs">
+                  Edit fixed costs
+                </ButtonLink>
+              )}
             </>
           ) : (
-            <EmptyState text={messages.noFixedCosts} />
+            <EmptyState text={messages.noFixedCosts}>
+              <Button onClick={() => openSheet("cost")}>Add a fixed cost</Button>
+            </EmptyState>
           )}
         </section>
       </div>
+      {sheet === "income" && <PlanSheet kind="income" plan={null} onClose={close} />}
+      {sheet === "cost" && <PlanSheet kind="cost" plan={null} onClose={close} />}
     </main>
   )
 }

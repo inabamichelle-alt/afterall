@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from "react"
 import { Say } from "../components/amounts"
 import { AmountField, TextField } from "../components/fields"
+import { focusFirstProblem, SheetEnd, submit } from "../components/forms"
 import { Sheet } from "../components/sheets"
 import { messages } from "../content/messages"
 import { readAmount, readPayments } from "../logic/amountInput"
@@ -8,7 +9,7 @@ import { nameOf } from "../logic/changes"
 import { checkEach, costOf, schedule, startInstallments } from "../logic/installments"
 import { format } from "../logic/money"
 import type { AppData, Expense, Money } from "../logic/types"
-import { focusFirstProblem, SheetEnd, submit, useForm, whereTheyStand, type Words } from "./ExpenseSheets"
+import { useForm, whereTheyStand, type Words } from "./ExpenseSheets"
 
 // "How many payments, and does the shop charge extra?" The same in Try a purchase and for an expense.
 

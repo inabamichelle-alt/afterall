@@ -8,6 +8,7 @@ import { brand } from "../config/brand"
 import { useSheet } from "../components/sheets"
 import { useApp } from "../state/store"
 import { DemoBar, DemoPanel, DemoSheet, useFirstEvent, useWide } from "./Demo"
+import { LimitSheet, MoveSheet } from "./LimitSheets"
 import { ArrivalSheet } from "./Sorting"
 
 /** Where each page in the history was scrolled to. */
@@ -21,7 +22,7 @@ export function Shell() {
   const scroller = useRef<HTMLDivElement>(null)
   const before = useRef({ pathname, key })
   const wide = useWide()
-  const { sheet, about, close } = useSheet<"arrival" | "demo">()
+  const { sheet, about, open, close } = useSheet<"arrival" | "demo" | "move" | "raise">()
   const arriving = sheet === "arrival" ? app.data.expenses.find((e) => e.id === about) : undefined
   useFirstEvent(app.firstEvent)
 
@@ -70,6 +71,10 @@ export function Shell() {
         </div>
         {wide && <DemoPanel />}
         {sheet === "demo" && <DemoSheet onClose={close} />}
+        {sheet === "move" && about && (
+          <MoveSheet categoryId={about} onClose={close} onRaise={() => open("raise", { about, instead: true })} />
+        )}
+        {sheet === "raise" && about && <LimitSheet categoryId={about} onClose={close} />}
         {arriving && <ArrivalSheet key={arriving.id} expense={arriving} onClose={close} loading={app.loading} />}
       </div>
     </AmountsHidden>

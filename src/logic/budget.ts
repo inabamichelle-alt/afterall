@@ -148,6 +148,8 @@ function incomeIn(data: AppData, month: string, today: string) {
   const plans = data.incomes.filter((income) => isActiveIn(income, month))
   const expected: ExpectedIncome[] = []
   const higher: { name: string; cents: number }[] = []
+  // Without a connected bank, nothing says that income arrived. Its day is enough.
+  const hasBank = data.accounts.some((a) => a.type === "current" && a.status !== "disconnected")
 
   for (const plan of plans) {
     const arrived = records.filter((e) => e.linkedTo === plan.id)
@@ -159,7 +161,7 @@ function incomeIn(data: AppData, month: string, today: string) {
       if (more > 0) higher.push({ name: plan.name, cents: more })
     } else if (!plan.leftOut?.includes(month)) {
       const date = dateIn(month, plan.day)
-      const late = daysBetween(date, today) >= INCOME_LATE_AFTER_DAYS
+      const late = hasBank && daysBetween(date, today) >= INCOME_LATE_AFTER_DAYS
       expected.push({ id: plan.id, name: plan.name, cents: planned, date, late })
     }
   }
@@ -167,7 +169,7 @@ function incomeIn(data: AppData, month: string, today: string) {
   const arrivedTotal = sum(records.map((e) => expenseCents(e, main)))
   return {
     total: arrivedTotal + sum(expected.map((income) => income.cents)),
-    expected,
+    expected: expected.filter((income) => hasBank || income.date > today),
     higher,
     exists: plans.length > 0 || records.length > 0,
   }
@@ -303,11 +305,30 @@ export const stillToPay = (data: AppData, today: string) =>
       }),
   )
 
+/** A fixed cost whose day has passed isn't next, whether or not a bank said it was paid. */
+const isNext = (today: string) => (c: Commitment) => c.kind === "installment" || c.date >= today
+
 /** Unpaid fixed costs and installments until the end of next month, earliest first. */
 export const nextPayments = (data: AppData, today: string) => [
-  ...unpaidCommitments(data, monthOf(today)),
+  ...unpaidCommitments(data, monthOf(today)).filter(isNext(today)),
   ...unpaidCommitments(data, addMonths(monthOf(today), 1)),
 ]
+
+const SOON_DAYS = 3
+
+/** Payments from today until 3 days from now. */
+export const paymentsSoon = (data: AppData, today: string) =>
+  nextPayments(data, today).filter((c) => c.date >= today && daysBetween(today, c.date) <= SOON_DAYS)
+
+/** "Electricity, €62.00, is due on 22 March." Null when there is nothing, or when the person turned it off. */
+export function soonText(data: AppData, today: string): string | null {
+  const soon = data.notifications.payments ? paymentsSoon(data, today) : []
+  const [first] = soon
+  if (!first) return null
+  const total = format(sum(soon.map((c) => c.cents)), data.mainCurrency)
+  if (soon.length > 1) return messages.paymentsSoon(soon.length, total)
+  return first.date === today ? messages.paymentToday(first.name, total) : messages.paymentSoon(first.name, total, dayAndMonth(first.date))
+}
 
 // ---------- Caps ----------
 
@@ -333,7 +354,8 @@ const capMoved = (data: AppData, categoryId: string, month: string) =>
 export function capStatus(data: AppData, categoryId: string, month: string): CapStatus | null {
   const cap = data.caps.find((c) => c.categoryId === categoryId && isActiveIn(c, month))
   if (!cap) return null
-  const amount = centsIn(cap.amount, data.mainCurrency, data.rate) + capMoved(data, categoryId, month)
+  // Lowered after it gave some away: never below zero.
+  const amount = Math.max(0, centsIn(cap.amount, data.mainCurrency, data.rate) + capMoved(data, categoryId, month))
   const spent = Math.max(0, spentByCategory(data, month).get(categoryId) ?? 0)
   const state = spent > amount ? "over" : spent * 100 >= amount * CAP_CLOSE_PERCENT ? "close" : "fine"
   return { categoryId, cap: amount, spent, left: amount - spent, state }
@@ -346,6 +368,33 @@ export function setCap(data: AppData, categoryId: string, amount: Money, month: 
     return cap.from < month ? [{ ...cap, until: addMonths(month, -1) }] : []
   })
   return { ...data, caps: [...kept, { categoryId, amount, from: month }] }
+}
+
+/** Ends a cap this month. Past months keep theirs, and what moved to or from it this month goes back. */
+export function removeCap(data: AppData, categoryId: string, month: string): AppData {
+  return {
+    ...data,
+    caps: data.caps.flatMap((cap): Cap[] => {
+      if (cap.categoryId !== categoryId || !isActiveIn(cap, month)) return [cap]
+      return cap.from < month ? [{ ...cap, until: addMonths(month, -1) }] : []
+    }),
+    capMoves: data.capMoves.filter((move) => move.month !== month || (move.from !== categoryId && move.to !== categoryId)),
+  }
+}
+
+/** This month's caps, in the order of the categories. */
+export const capsIn = (data: AppData, month: string): CapStatus[] => data.categories.flatMap((c) => capStatus(data, c.id, month) ?? [])
+
+/** What was moved here from other caps this month. Below zero when it gave more than it got. */
+export const movedInto = (data: AppData, categoryId: string, month: string) => capMoved(data, categoryId, month)
+
+/** Average spending in one category over the last 3 full months: a guide for its cap. Null with no history. */
+export function usualIn(data: AppData, categoryId: string, today: string): number | null {
+  const months = Array.from({ length: USUAL_SPENDING_MONTHS }, (_, i) => addMonths(monthOf(today), -1 - i)).filter((month) =>
+    data.expenses.some((e) => expenseMonth(e) === month && everydayParts(e, data.mainCurrency).length > 0),
+  )
+  if (!months.length) return null
+  return divideRounded(sum(months.map((month) => Math.max(0, spentByCategory(data, month).get(categoryId) ?? 0))), months.length)
 }
 
 /** "You've already spent €92.00 here this month." A cap this low is allowed. */
@@ -374,7 +423,7 @@ export function moveCap(data: AppData, from: string, to: string, cents: number, 
 
 // ---------- One message per expense ----------
 
-export type AfterExpense = { text: string; action?: "seeWhatChanged" | "moveFromAnother" }
+export type AfterExpense = { text: string; action?: "seeWhatChanged" | "moveFromAnother"; categoryId?: string }
 
 /** One message only: the first that applies (SDD section 8). The expense is already in `data`. */
 export function messageAfter(data: AppData, expense: Expense, today: string): AfterExpense {
@@ -406,14 +455,14 @@ export function messageAfter(data: AppData, expense: Expense, today: string): Af
 
   const order = { over: 0, close: 1, fine: 2 }
   const cap = everydayParts(expense, main)
-    .flatMap((part) => (part.categoryId ? (capStatus(data, part.categoryId, month) ?? []) : []))
+    .flatMap((part) => (data.notifications.limits && part.categoryId ? (capStatus(data, part.categoryId, month) ?? []) : []))
     .sort((a, b) => order[a.state] - order[b.state])[0]
   if (cap) {
     const name = data.categories.find((c) => c.id === cap.categoryId)?.name ?? ""
     if (cap.state === "over") {
       const over = money(-cap.left)
       const text = hasIncome ? messages.capOver(over, name, money(summary.left)) : messages.capOverNoIncome(over, name)
-      return { text, action: "moveFromAnother" }
+      return { text, action: "moveFromAnother", categoryId: cap.categoryId }
     }
     if (cap.left === 0) {
       return {

@@ -11,7 +11,7 @@ import type { Expense } from "./types"
 
 const TODAY = "2027-03-18"
 const edit = (changes: Partial<Edit> = {}): Edit => ({
-  merchant: "", paid: { cents: 12_50, currency: "EUR" }, date: TODAY, accountId: "cash", categoryId: null, note: "", ...changes,
+  merchant: "", paid: { cents: 12_50, currency: "EUR" }, date: TODAY, accountId: "cash", method: "cash", categoryId: null, note: "", ...changes,
 })
 
 describe("Added by hand", () => {

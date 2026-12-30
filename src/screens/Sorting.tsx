@@ -7,6 +7,7 @@ import { Button, Placeholder } from "../components/controls"
 import { TextField } from "../components/fields"
 import { ErrorNotice } from "../components/notices"
 import { ConfirmDialog, Sheet } from "../components/sheets"
+import { SheetEnd, submit } from "../components/forms"
 import { today } from "../config/demo"
 import { messages } from "../content/messages"
 import { answerWithdrawal, joinExpenses, questionFor, removeExpense } from "../logic/bank"
@@ -18,11 +19,9 @@ import { centsIn, format } from "../logic/money"
 import { isUnreadable } from "../logic/names"
 import { chooseCategory } from "../logic/suggestions"
 import type { AppData, Expense } from "../logic/types"
-import { NameSheet, SheetEnd, sortWords, submit, useForm, whereTheyStand } from "./ExpenseSheets"
+import { NameSheet, sortWords, useForm, whereTheyStand } from "./ExpenseSheets"
 import { InstallmentForm, usePayments } from "./PaymentFields"
 
-/** A tap this soon after the last one was meant for the expense before (EC-47). */
-const TOO_SOON_MS = 400
 
 function Facts({ expense, data }: { expense: Expense; data: AppData }) {
   const account = data.accounts.find((a) => a.id === expense.accountId)
@@ -60,7 +59,6 @@ export function SortForm({ expense, onDone, onPage = false }: { expense: Expense
   const [problem, setProblem] = useState<string | null>(null)
   const [naming, setNaming] = useState(false)
   const [asking, setAsking] = useState(false)
-  const [openedAt] = useState(() => performance.now())
   // Kept: once it is saved, the expense is only the first payment.
   const [whole] = useState(expense)
   const payments = usePayments(whole.paid)
@@ -72,9 +70,7 @@ export function SortForm({ expense, onDone, onPage = false }: { expense: Expense
   const [asked, setAsked] = useState(() => questionFor(data, expense))
   const [spent, setSpent] = useState(false)
 
-  const tooSoon = () => onPage && performance.now() - openedAt < TOO_SOON_MS
   const later = () => {
-    if (tooSoon()) return
     // In a sheet, closing asks by itself.
     if (onPage && changed) setAsking(true)
     else onDone()
@@ -96,7 +92,7 @@ export function SortForm({ expense, onDone, onPage = false }: { expense: Expense
             expense={whole}
             payments={payments}
             save={(label, apply, say) => {
-              if (!tooSoon()) save(label, (now) => apply(setNote(now, expense.id, note)), say)
+              save(label, (now) => apply(setNote(now, expense.id, note)), say)
             }}
             leave={() => setPaying(false)}
             failed={failed}
@@ -164,11 +160,10 @@ export function SortForm({ expense, onDone, onPage = false }: { expense: Expense
             )}
           </div>
           <div className="actions sorting-answers">
-            <Button onClick={() => !tooSoon() && answers[asked.type]()}>{words[0]}</Button>
+            <Button onClick={() => answers[asked.type]()}>{words[0]}</Button>
             <Button
               onClick={() => {
-                if (tooSoon()) return
-                setSpent(asked.type === "withdrawal")
+                            setSpent(asked.type === "withdrawal")
                 setAsked(null)
               }}
             >
@@ -183,7 +178,6 @@ export function SortForm({ expense, onDone, onPage = false }: { expense: Expense
 
   const confirming = chosen !== null && chosen === suggested
   const done = () => {
-    if (tooSoon()) return
     if (!chosen) return setProblem(messages.chooseCategory)
     const { label, say } = sortWords(app, expense, chosen, confirming)
     const sort = (now: AppData) => {

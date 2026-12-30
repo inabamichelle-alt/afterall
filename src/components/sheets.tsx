@@ -1,6 +1,6 @@
 import { X } from "lucide-react"
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react"
-import { useBlocker, useLocation, useNavigate, type BlockerFunction } from "react-router"
+import { useBlocker, useLocation, useNavigate } from "react-router"
 import { embedded } from "../config/address"
 import { messages } from "../content/messages"
 import { Button, IconButton } from "./controls"
@@ -32,7 +32,10 @@ function Dialog({
       // The button that opened it may be gone.
       requestAnimationFrame(() => {
         if (document.activeElement === document.body) {
-          document.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true })
+          // A sheet behind this one comes first, or Escape would no longer reach it.
+          const behind = [...document.querySelectorAll<HTMLElement>("dialog[open] h2")].at(-1)
+          const title = behind ?? document.querySelector<HTMLElement>("h1")
+          title?.focus({ preventScroll: true })
         }
       })
     }
@@ -152,19 +155,22 @@ export function useSheet<Name extends string>() {
 /** Asks before leaving a form where something was typed (EC-49). `leave` goes without asking. */
 export function useLeaveCheck(changed: boolean, onLeave: () => void, onPage = false) {
   const saved = useRef(false)
-  const blocker = useBlocker(
-    useCallback<BlockerFunction>(
-      // A form on a page stays there when a sheet opens over it.
-      ({ currentLocation, nextLocation }) =>
-        changed && !saved.current && !(onPage && currentLocation.pathname === nextLocation.pathname),
-      [changed, onPage],
-    ),
-  )
   const leave = useCallback(() => {
     if (saved.current) return
     saved.current = true
     onLeave()
   }, [onLeave])
+  const isDone = () => saved.current
+  /** `isDone` is true once it is saved: a second tap on Save does nothing (EC-47). */
+  return { leave, isDone, question: <LeaveQuestion changed={changed} isDone={isDone} onPage={onPage} /> }
+}
+
+/** Asks before Back takes the form away. One at a time: a sheet over another form leaves it to that form. */
+function LeaveQuestion({ changed, isDone, onPage }: { changed: boolean; isDone: () => boolean; onPage: boolean }) {
+  // A form on a page stays there when a sheet opens over it.
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) => changed && !isDone() && !(onPage && currentLocation.pathname === nextLocation.pathname),
+  )
   // One answer to each question, however often it is tapped. Each question is a new object.
   const answered = useRef<typeof blocker>(null)
   const answer = (then: () => void) => () => {
@@ -172,16 +178,14 @@ export function useLeaveCheck(changed: boolean, onLeave: () => void, onPage = fa
     answered.current = blocker
     then()
   }
-  const question =
-    blocker.state === "blocked" ? (
-      <ConfirmDialog
-        title={messages.leaveForm}
-        action="Leave without saving"
-        keep="Keep editing"
-        onAction={answer(() => blocker.proceed())}
-        onKeep={answer(() => blocker.reset())}
-      />
-    ) : null
-  /** True once it is saved: a second tap on Save does nothing (EC-47). */
-  return { leave, question, isDone: () => saved.current }
+  if (blocker.state !== "blocked") return null
+  return (
+    <ConfirmDialog
+      title={messages.leaveForm}
+      action="Leave without saving"
+      keep="Keep editing"
+      onAction={answer(() => blocker.proceed())}
+      onKeep={answer(() => blocker.reset())}
+    />
+  )
 }

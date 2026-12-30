@@ -1,14 +1,16 @@
 import { Plus, Trash2 } from "lucide-react"
-import { useRef, useState, type FormEvent, type ReactNode } from "react"
+import { useRef, useState } from "react"
 import { Say } from "../components/amounts"
-import { CategoryPicker, CreateCategory } from "../components/categories"
+import { CategoryPicker } from "../components/categories"
+import { CreateCategory, EditCategories } from "../components/categoryEditing"
 import { Button } from "../components/controls"
 import { AmountField, SelectField, TextField } from "../components/fields"
-import { ErrorNotice } from "../components/notices"
+import { currencies, focusFirstProblem, SheetEnd, submit } from "../components/forms"
 import { ConfirmDialog, Sheet, useLeaveCheck } from "../components/sheets"
 import { today } from "../config/demo"
 import { messages } from "../content/messages"
 import { knownShops } from "../data/knownShops"
+import { cashId, connectedBanks, methodOf, OTHER_ACCOUNT, accountName } from "../logic/accounts"
 import { amountText, readAmount } from "../logic/amountInput"
 import { categoryOf, messageAfter, monthSummary } from "../logic/budget"
 import {
@@ -19,7 +21,7 @@ import { format, formatBoth, centsIn } from "../logic/money"
 import { isNamed } from "../logic/names"
 import { changeEarlier, chooseCategory, earlierElsewhere, suggest } from "../logic/suggestions"
 import { addPlan, plannedOnce } from "../logic/tryPurchase"
-import type { AppData, Currency, Expense } from "../logic/types"
+import type { AppData, Currency, Expense, PayMethod } from "../logic/types"
 import { useApp, type AppStore, type Message } from "../state/store"
 
 type Props = { expense: Expense; onClose: () => void }
@@ -44,35 +46,16 @@ export function useForm({ id, onClose, onPage = false }: { id: string; onClose: 
   return { app, save, leave, failed, question }
 }
 
-export function SheetEnd({ failed, problem, label, children }: { failed: boolean; problem?: string | null; label: string; children?: ReactNode }) {
-  return (
-    <div className="sheet-end">
-      <div role="alert">
-        {(failed || problem) && (
-          <ErrorNotice>
-            <p>{failed ? messages.notSaved : problem}</p>
-          </ErrorNotice>
-        )}
-      </div>
-      <Button look="main" type="submit">
-        {failed ? "Try again" : label}
-      </Button>
-      {children}
-    </div>
-  )
-}
-
-export const submit = (then: () => void) => (event: FormEvent) => {
-  event.preventDefault()
-  then()
-}
-
 /** The message about where they stand, with a way to see what changed when the month is over. */
 export function whereTheyStand(data: AppData, id: string): Omit<Message, "undo"> {
   const expense = data.expenses.find((e) => e.id === id)
   if (!expense) return { text: messages.changesSaved }
-  const { text, action } = messageAfter(data, expense, today())
-  return { text, ...(action === "seeWhatChanged" ? { seeWhatChanged: true } : {}) }
+  const { text, action, categoryId } = messageAfter(data, expense, today())
+  return {
+    text,
+    ...(action === "seeWhatChanged" ? { seeWhatChanged: true } : {}),
+    ...(action === "moveFromAnother" && categoryId ? { moveTo: categoryId } : {}),
+  }
 }
 
 /**
@@ -312,6 +295,9 @@ export function SplitSheet(props: Props) {
             Add a part
           </Button>
         )}
+        <EditCategories
+          onDeleted={(gone, to) => setParts((now) => now.map((p) => (p.categoryId === gone ? { ...p, categoryId: to } : p)))}
+        />
         <SheetEnd failed={failed} label="Save">
           {first && (
             <Button
@@ -328,30 +314,57 @@ export function SplitSheet(props: Props) {
   )
 }
 
-/** On save, the focus moves to the first field with a problem. */
-export function focusFirstProblem(form: HTMLElement | null) {
-  form?.querySelector<HTMLElement>("[aria-invalid=true], [data-wrong]")?.focus()
-}
+type Typed = Record<"merchant" | "amount" | "currency" | "date" | "accountId" | "method" | "categoryId" | "note", string>
 
-type Typed = Record<"merchant" | "amount" | "currency" | "date" | "accountId" | "categoryId" | "note", string>
-
-export const currencies = [
-  { value: "EUR", label: "Euro (€)" },
-  { value: "USD", label: "US dollar ($)" },
+export const methods: { value: PayMethod; label: string }[] = [
+  { value: "cash", label: "Cash" },
+  { value: "card", label: "Card" },
+  { value: "transfer", label: "Bank transfer" },
 ]
+
+/** How it was paid, and from which account. Works without a connected bank. */
+function PaidWith({ data, typed, onChange }: { data: AppData; typed: Typed; onChange: (changes: Partial<Typed>) => void }) {
+  const accounts = connectedBanks(data).map((a) => a.id)
+  const known = typed.method === "cash" || typed.accountId === OTHER_ACCOUNT ? accounts : [...new Set([...accounts, typed.accountId])]
+  return (
+    <div className="filter-row">
+      <SelectField
+        label="How did you pay?"
+        value={typed.method}
+        options={methods}
+        onChange={({ target }) =>
+          onChange({
+            method: target.value,
+            // Another way to pay with the same bank keeps the account.
+            ...(target.value === "cash" ? { accountId: cashId(data) } : typed.method === "cash" ? { accountId: accounts[0] ?? OTHER_ACCOUNT } : {}),
+          })
+        }
+      />
+      {typed.method !== "cash" && known.length > 0 && (
+        <SelectField
+          label="Account"
+          value={typed.accountId}
+          options={[...known, OTHER_ACCOUNT].map((id) => ({ value: id, label: accountName(data, id) }))}
+          onChange={({ target }) => onChange({ accountId: target.value })}
+        />
+      )}
+    </div>
+  )
+}
 
 /** Only the amount is required (UC-09). In the other currency, both amounts and the rate are shown (UC-10). */
 export function AddSheet({ onClose }: { onClose: () => void }) {
   const app = useApp()
   const { data } = app
-  const { accounts, mainCurrency: main, rate } = data
+  const { mainCurrency: main, rate } = data
   const [id] = useState(() => newId(data))
   const [start] = useState<Typed>(() => ({
     merchant: "",
     amount: "",
     currency: main,
     date: today(),
-    accountId: accounts.find((a) => a.type === "cash")?.id ?? accounts[0]?.id ?? "",
+    accountId: cashId(data),
+    method: "cash",
     categoryId: "",
     note: "",
   }))
@@ -399,7 +412,8 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
       return requestAnimationFrame(() => focusFirstProblem(form.current))
     }
     const { date, accountId, note } = typed
-    const edit: Edit = { merchant, paid: { cents: amount.cents, currency }, date, accountId, categoryId: chosen, note }
+    const method = typed.method as PayMethod
+    const edit: Edit = { merchant, paid: { cents: amount.cents, currency }, date, accountId, method, categoryId: chosen, note }
     save(
       messages.added,
       (now) => addByHand(now, id, edit),
@@ -451,9 +465,9 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
             problem={checked.date ? dateProblem : null}
             onBlur={() => setChecked({ ...checked, date: true })}
           />
-          <SelectField label="Account" {...field("accountId")} options={accounts.map((a) => ({ value: a.id, label: a.name }))} />
         </div>
         {checked.date && inFuture && <Button onClick={addToComingUp}>Add to Coming up</Button>}
+        <PaidWith data={data} typed={typed} onChange={(changes) => setTyped({ ...typed, ...changes })} />
         <TextField label="What was it? (optional)" {...field("note")} />
         <SheetEnd failed={failed} label="Save" />
       </form>
@@ -465,6 +479,7 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
 /** Everything about an expense added by hand can be changed (UC-16). */
 export function EditSheet(props: Props) {
   const { expense, onClose } = props
+  const app = useApp()
   const split = !!expense.splits?.length
   const [start] = useState<Typed>(() => ({
     merchant: expense.merchant,
@@ -472,6 +487,7 @@ export function EditSheet(props: Props) {
     currency: expense.paid.currency,
     date: expense.date,
     accountId: expense.accountId,
+    method: methodOf(expense, app.data),
     categoryId: categoryOf(expense) ?? "",
     note: expense.note ?? "",
   }))
@@ -479,8 +495,8 @@ export function EditSheet(props: Props) {
   const [checked, setChecked] = useState({ amount: false, date: false })
   const form = useRef<HTMLFormElement>(null)
   const changed = JSON.stringify(typed) !== JSON.stringify(start)
-  const { app, save, leave, failed, question } = useForm({ id: expense.id, onClose }, changed)
-  const { accounts, categories } = app.data
+  const { save, leave, failed, question } = useForm({ id: expense.id, onClose }, changed)
+  const { categories } = app.data
   const field = (name: keyof Typed) => ({
     value: typed[name],
     onChange: (event: { target: { value: string } }) => setTyped({ ...typed, [name]: event.target.value }),
@@ -501,6 +517,7 @@ export function EditSheet(props: Props) {
       paid: { cents: amount.cents, currency: typed.currency as Currency },
       date: typed.date,
       accountId: typed.accountId,
+      method: typed.method as PayMethod,
       categoryId: split ? null : typed.categoryId || null,
       note: typed.note,
     }
@@ -536,12 +553,8 @@ export function EditSheet(props: Props) {
             problem={checked.date ? dateProblem : null}
             onBlur={() => setChecked({ ...checked, date: true })}
           />
-          <SelectField
-            label="Account"
-            {...field("accountId")}
-            options={accounts.map((a) => ({ value: a.id, label: a.name }))}
-          />
         </div>
+        <PaidWith data={app.data} typed={typed} onChange={(changes) => setTyped({ ...typed, ...changes })} />
         {!split && canSort(expense) && (
           <SelectField
             label="Category"

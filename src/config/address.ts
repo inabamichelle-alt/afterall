@@ -2,13 +2,13 @@ import type { Scenario } from "./demo"
 
 // What the address asks for when the app opens. Read once.
 
-/** The scenarios that have a screen. "first-use" joins in Phase 6. */
+/** The scenarios, with the names of their buttons. */
 export const scenarioNames = {
   "month-start": "Start of month",
   "over-budget": "Over budget",
   "bank-offline": "Bank offline",
   empty: "Nothing yet",
-} satisfies Partial<Record<Scenario, string>>
+} satisfies Record<Scenario, string>
 
 export type OpenScenario = keyof typeof scenarioNames
 

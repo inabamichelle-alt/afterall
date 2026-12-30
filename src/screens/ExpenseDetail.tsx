@@ -1,12 +1,14 @@
-import { ArrowLeft, CalendarDays, CalendarPlus, ListChecks, Pencil, Split, Store, StickyNote, Tag, Trash2, Undo2 } from "lucide-react"
-import { useLocation, useNavigate, useParams } from "react-router"
+import { CalendarDays, CalendarPlus, ListChecks, Pencil, Split, Store, StickyNote, Tag, Trash2, Undo2 } from "lucide-react"
+import { useNavigate, useParams } from "react-router"
 import { MainNumber, Say } from "../components/amounts"
-import { Button, ButtonLink, IconButton, Placeholder } from "../components/controls"
+import { Button, ButtonLink, Placeholder } from "../components/controls"
 import { Switch } from "../components/fields"
 import { AppNotices } from "../components/notices"
+import { BackButton } from "../components/pages"
 import { useSheet } from "../components/sheets"
 import { today } from "../config/demo"
 import { messages } from "../content/messages"
+import { methodOf } from "../logic/accounts"
 import { messageAfter } from "../logic/budget"
 import { questionFor, removeExpense } from "../logic/bank"
 import { canEdit, canLeaveOut, canRename, canSort, canSplit, nameOf, setInBudget } from "../logic/changes"
@@ -16,7 +18,7 @@ import { centsIn, format } from "../logic/money"
 import { categoryText } from "../logic/spending"
 import type { Account, Expense } from "../logic/types"
 import { useApp } from "../state/store"
-import { categoryAction, CategorySheet, EditSheet, NameSheet, NoteSheet, SplitSheet } from "./ExpenseSheets"
+import { categoryAction, CategorySheet, EditSheet, methods, NameSheet, NoteSheet, SplitSheet } from "./ExpenseSheets"
 import { InstallmentSheet } from "./PaymentFields"
 import { ArrivalSheet } from "./Sorting"
 import { useTitle } from "./Shell"
@@ -32,16 +34,8 @@ export function ExpenseDetail() {
   return expense ? <Detail key={expense.id} expense={expense} /> : <Removed />
 }
 
-export function BackButton({ to = "/spending" }: { to?: string }) {
-  const navigate = useNavigate()
-  const { key } = useLocation()
-  // The first page of a visit has nothing to go back to.
-  const back = () => (key === "default" ? navigate(to, { replace: true }) : navigate(-1))
-  return <IconButton icon={ArrowLeft} label="Back" onClick={() => void back()} />
-}
-
 const accountText = (account: Account | undefined) =>
-  account ? `${account.name}${account.ending ? `, ending ${account.ending}` : ""}` : ""
+  account ? `${account.name}${account.ending ? `, ending ${account.ending}` : ""}` : messages.otherAccount
 
 function Detail({ expense }: { expense: Expense }) {
   const app = useApp()
@@ -59,7 +53,13 @@ function Detail({ expense }: { expense: Expense }) {
   const other = paid.currency !== main
   const facts: [string, string][] = [
     ["Date", fullDate(expense.date, today())],
-    ["Account", accountText(data.accounts.find((a) => a.id === expense.accountId))],
+    ...(expense.source === "manual" && canSort(expense)
+      ? [["Paid with", methods.find((m) => m.value === methodOf(expense, data))?.label ?? ""] as [string, string]]
+      : []),
+    // "Cash" is already there.
+    ...(expense.source === "manual" && methodOf(expense, data) === "cash"
+      ? []
+      : [["Account", accountText(data.accounts.find((a) => a.id === expense.accountId))] as [string, string]]),
     ...(expense.splits?.length || !canSort(expense)
       ? []
       : [["Category", categoryText(expense, data.categories)] as [string, string]]),
@@ -252,12 +252,12 @@ function Removed() {
   )
 }
 
-export function LoadingDetail() {
+export function LoadingDetail({ back }: { back?: string }) {
   useTitle(messages.loading)
   return (
     <main className="screen detail" aria-busy="true">
       <header className="top top-back">
-        <BackButton />
+        <BackButton {...(back ? { to: back } : {})} />
         <h1 tabIndex={-1}>{messages.loading}</h1>
       </header>
       <section className="hero">

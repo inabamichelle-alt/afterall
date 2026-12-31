@@ -441,3 +441,43 @@ She added: "The bars communicate the idea way faster because you can see how muc
 **Not tested yet:** the goal fix on Michelle's own iPhone, VoiceOver, Chrome on Android, a private window on a phone, and the Framer page.
 
 **Screenshots:** `screenshots/phase-7/`, every screen again. New ones: `welcome.png`, `goal-deleted.png`, `learned-edit.png`, `learned-edited.png`, `home-another-day.png`, `rate-old.png`, `limit-money-back.png`, `last-day.png`, `income-higher.png`, `not-found.png` and `unexpected.png`.
+
+## Phase 8: Go live on Vercel (31 December 2026)
+
+**Live address:** https://afterall-app.vercel.app
+
+**What was built:** `vercel.json`, a title and description, an iPhone icon, and a sharing image with the real Home screen (`scripts/share.mjs` makes it again). The project is private on GitHub, and every push to main updates the site.
+
+**Feedback from Michelle, while publishing:**
+- After adding a purchase, Michelle noticed that Spending didn't show when it was made. Sometimes the hour is what helps someone remember a purchase. Purchases now have a time.
+- Approved the same day.
+
+**Decision and why:**
+- The time shows in Spending and in the detail, not on Home. Home doesn't show the day, so a time alone could be confusing.
+- When someone chooses another day, the time becomes empty. Afterall doesn't guess it.
+- Fixed costs, installment payments and income have no time. It wouldn't help anyone remember them.
+- Section 21 said five scenario links. There are four, as in section 7.
+- Commits now use GitHub's private address. Before, GitHub didn't link them to Michelle's account, and Vercel's free plan can refuse a private project for that.
+
+**What the AI got wrong, and how it was fixed:**
+- One click on Save could miss. Leaving a field with a problem showed its message, which pushed the button away before the click ended. A new test for the time found it. It was already there for the date.
+- One older test typed faster than the app moves the focus, so its text sometimes went to another field. It now waits like a person.
+- The accessibility tests left out one group of rules. On the live site, all the rules were used, and they found one problem on Home: the circle shows "AM", but its spoken label was only "My account". Someone who controls the phone by voice and says "AM" couldn't open it. The label is now "My account, AM", and the tests include that group of rules.
+
+**Checked on the public address, in Chrome and Safari's engine:**
+
+| Check (SDD section 21) | Result |
+|---|---|
+| Opens without signing in | Pass |
+| Reloading `/coming-up` and `/spending` | Pass |
+| `?embed=1` and the four `?scenario=` links | Pass |
+| Inside a frame on another site | Pass, in a test page. The page around it doesn't move, and its Back button isn't affected |
+| `/dev/...` and `/versions` are left out | Pass |
+| Lighthouse, phone | Performance 100, accessibility 100, best practices 100, SEO 100. SEO was 91 until `robots.txt` was added |
+| The sharing image in LinkedIn | Not tested yet |
+
+**Numbers (from tests or the time report only):** 282 calculation and storage tests, and 682 screen tests in each browser pass. The live code is 180 KB compressed (the limit is 200 KB).
+
+**Not tested yet:** the live site on Michelle's phone, the LinkedIn preview, and the real Framer page (Phase 9).
+
+**Screenshots:** `screenshots/phase-8/`: `spending-time.png`, `expense-time.png` and `add-expense-time.png`.

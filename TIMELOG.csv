@@ -58,3 +58,7 @@ date,start,stop,minutes,phase,kind,estimated,note
 2026-12-31,14:51:24,14:53:20,1,8,deploy,,"Live at afterall-app.vercel.app, checked with the list in section 21"
 2026-12-31,15:02:43,15:07:53,5,8,fix,,"Spoken label with the initials, robots.txt, all tests, live check"
 2026-12-31,15:21:04,15:21:04,0,8,deploy,,"Phase 8 approved, build log"
+2026-12-31,15:43:14,15:44:26,1,9,page,,"Read SDD 22 and 23, the reference pages and the Framer project. Plan for Phase 9"
+2026-12-31,17:56:34,18:11:29,14,9,page,,"AfterallCase.tsx, pictures, video, homepage card, tests at five widths, notes"
+2026-12-31,18:12:02,18:12:17,0,9,page,,"Notes for the page and LinkedIn, card code, build log, Framer branch problem"
+2026-12-31,18:25:33,18:26:03,0,9,page,,Handoff for the portfolio redesign project

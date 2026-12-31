@@ -1737,8 +1737,10 @@ h3 {
   display: grid;
   flex: none;
   place-items: center;
-  width: var(--tap);
-  height: var(--tap);
+  /* The circle grows with larger text, so the initials stay inside it. */
+  min-width: var(--tap);
+  aspect-ratio: 1;
+  padding-inline: var(--space-8);
   border: var(--thin) solid var(--border);
   border-radius: var(--round);
   background: var(--surface);

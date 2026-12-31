@@ -481,3 +481,42 @@ She added: "The bars communicate the idea way faster because you can see how muc
 **Not tested yet:** the live site on Michelle's phone, the LinkedIn preview, and the real Framer page (Phase 9).
 
 **Screenshots:** `screenshots/phase-8/`: `spending-time.png`, `expense-time.png` and `add-expense-time.png`.
+
+## Phase 9: Framer component and launch material (31 December 2026)
+
+**What was built:** the project page (`framer/AfterallCase.tsx`), the playable part of the homepage card (`framer/AfterallCard.tsx`), 14 pictures, a vertical video, an image with the three versions, and notes for the page and the LinkedIn post. The pictures, the video and a small font file are uploaded to the Framer project, but nothing uses them there yet.
+
+**Feedback from Michelle:** Approved the same day. The page and the card still have to be added in Framer.
+
+**Decision and why:**
+- Michelle approved four changes to the SDD with the plan, because the portfolio changed after it was written: one "All projects" button, blue `#1D5480` with white text, a card in the Projects section, and "Eight projects, all playable".
+- The page asks the app's address if it answers. A frame alone doesn't say when its page can't be reached.
+- The card has three of the app's eight purchases, with the same amounts and messages as section 10. The third one goes over a limit, so a visitor sees how the app says it.
+- On the card, "Result" has a comma: "2 currencies, one number: what's left this month". The two parts are shown as one sentence.
+
+**What the AI got wrong, and how it was fixed:**
+- The plan was to add everything on a separate branch in Framer. Branches aren't included in the project's Framer plan, and Claude didn't check that before suggesting it.
+- Because of that, the new code file was created on `main` for a few minutes. Nothing used it and nothing was published. It was removed, and `main` was checked: same files, same pages, same card note.
+- At 200% text, the initials "AM" on Home came out of their circle. Found by looking at the new pictures. The circle now grows with the text.
+- In the first video, a question about earlier expenses stayed on screen until the end. The video now answers it.
+- Two first failures were mistakes in the tests of the page, not in the page.
+
+**What Michelle changed:** She asked if this work could conflict with her portfolio redesign, which is another project. It could: the homepage file `SelectedWorks.tsx` was changing in Framer at the same moment. She decided that the redesign project adds the page and the card. `framer/HANDOFF.md` has the steps, the settings and the addresses of the pictures.
+
+**Checked, in a test page outside Framer:**
+
+| Check | Result |
+|---|---|
+| 1440, 1200, 1000, 809 and 390px | Pass. Nothing wider than the screen, no errors |
+| The app plays inside the page | Pass, in Chrome and Safari's engine |
+| On a touch screen, the app waits for "Try the app" | Pass, in both |
+| App not reachable, or slower than 8 seconds: "Open the app ↗" | Pass, in both |
+| Keyboard focus goes into the app and out again | Pass, in Chrome |
+| Accessibility rules, page and card | Pass, in Chrome |
+| The card, with the real homepage's styles, at 1440, 1000, 700 and 390px | Pass |
+
+**Numbers (from tests or the time report only):** 282 calculation and storage tests pass, and 682 screen tests in each browser. The live code is 180 KB compressed (the limit is 200 KB).
+
+**Not tested yet:** the page and the card inside Framer, the published page, and the LinkedIn preview.
+
+**Screenshots:** `screenshots/phase-9/`: `page-1440.png`, `page-390.png` and `card.png`. The pictures for the page are in `launch/pictures/`.

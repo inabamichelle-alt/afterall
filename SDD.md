@@ -1567,7 +1567,7 @@ One file, `framer/AfterallCase.tsx`, pasted whole into a new Framer code file na
 - Same settings in the panel: result, body and bold fonts, pictures, home, works and playground links, black, white, accent. Add one: **App address**, with the Vercel address as its default.
 - Default fonts: Anybody 800 for results, Albert Sans 400 and 600 for the rest.
 - Missing pictures show the grey sheet with their name.
-- Ends with "See my other projects", linking to Other works and AI Playground.
+- Ends with "See my other projects" and one button, "All projects", as the live Salvia and Korean pages do now. The link at the top says "← All projects". The default links are `/#projects`.
 
 ### Sizes on the page
 
@@ -1590,6 +1590,8 @@ The page uses the portfolio's own six sizes. The four-size limit applies to the 
 | B: First light | `#0F4C5C` | White |
 | C: Open page | `#FFC83D` | Black. The existing `.ac` sections use white text, so change it for this page |
 
+**Chosen for the mix: blue `#1D5480` with white text**, the color of the buttons in the app. The table above stays as a record.
+
 The other cards use `#2d6957` (Salvia), `#7c8cf6` (Cashline) and `#7160a4` (Korean app). C stands out most from them.
 
 ### The live app on the page
@@ -1611,11 +1613,11 @@ The other cards use `#2d6957` (Salvia), `#7c8cf6` (Cashline) and `#7160a4` (Kore
 
 ### Homepage card
 
-Prepare the text and a small playable moment for the AI Playground card, in the format of `AIPlayground.tsx`: label, title, result, result line, detail, link, accent. Michelle adds it in her portfolio project, together with the new grid. The line "Three prototypes, all playable" also needs to become four.
+Prepare the text and a small playable moment for the Projects section of the homepage, in the format of `SelectedWorks.tsx`: label, title, result, result line, detail, link, accent. The portfolio redesign project ("AI Redesign portfolio V3") adds the page and the card in Framer, from `framer/HANDOFF.md`, and Michelle checks and publishes. The line "Seven projects, all playable" becomes "Eight projects, all playable".
 
 | Field | Draft |
 |---|---|
-| Label | Claude, Claude Code, Vercel |
+| Label | Self-directed, built with Claude, Claude Code and Vercel |
 | Title | Afterall budgeting app |
 | Result | 2 currencies |
 | Result line | one number: what's left this month |
@@ -1695,6 +1697,8 @@ The goal is to bring people to the project page. Claude Code prepares notes, and
 | Three versions before the full build | The look is chosen on real screens, and only one gets built in full |
 | Purchases show the time they were made | Sometimes the hour is what helps someone remember a purchase. Michelle's decision after testing in Phase 8 |
 | The demo runs on the real day, with the same amounts every day | It feels like today to whoever opens it, and the figures here, the 8 purchases and the project page stay right. Michelle's decision after testing Phase 7. It replaces the fixed date, which stays for the tests |
+| The project page follows the live portfolio: the card in the Projects section, "Eight projects, all playable", one "All projects" button, and blue `#1D5480` | The portfolio changed after this file was written. Michelle's decision before building Phase 9 |
+| The portfolio redesign project adds the page and the card in Framer, not this one | Branches aren't in the Framer plan, and the redesign is changing the same homepage file. Two projects editing it could erase each other's work. Michelle's decision |
 | No dark theme yet | It would double the color checks. Good for a second version |
 | Real time log | Honest figures for the page and interviews |
 | No Notion | Michelle's choice for this project |

@@ -242,9 +242,9 @@ She added: "The bars communicate the idea way faster because you can see how muc
 
 **What was checked:** every use case, edge case, error and empty state by its ID, in the running app, in Chrome and in the engine of Safari. Also accessibility, five screen widths, the four font sizes, the approved colors, dead buttons and console errors.
 
-**Result:** 131 of 131 IDs pass. 122 passed the first time. 9 failed and were fixed: 8 were found by the checks, and 1 by Michelle on their phone (UC-30).
+**Result:** 132 of 132 IDs pass (UC-48 was added on 31 December). 122 passed the first time. 10 failed and were fixed: 9 were found by the checks, and 1 by Michelle on their phone (UC-30).
 
-**Use cases (45)**
+**Use cases (46)**
 
 | ID | What | Result | What was fixed |
 |---|---|---|---|
@@ -292,6 +292,7 @@ She added: "The bars communicate the idea way faster because you can see how muc
 | UC-44 | Ask the assistant | Pass | |
 | UC-45 | Choose notifications | Pass | |
 | UC-46 | Change personal info | Pass | |
+| UC-48 | Log out, and come back | Failed, passes now | Added after the approval. A very long name ran out of the button |
 | UC-47 | Ask how to have more money left | Pass | |
 
 **Edge cases (54)**
@@ -403,6 +404,11 @@ She added: "The bars communicate the idea way faster because you can see how muc
 - The demo runs on the real day. The amounts are the same on every day, and the dates move with it.
 - Approved the same day, after these changes.
 
+**Added on 31 December 2026, after the approval:**
+- Michelle noticed that there was no "Log out" and no sign-in page. The SDD leaves sign-up and login out on purpose, and Michelle keeps it that way. The project page will say that it was a choice.
+- "Log out" is now in My account. It leads to a welcome page with one button, "Continue as Alex (demo)". There is no password and nothing to fill in. A first visit still opens the app itself, and every change is kept.
+- Two new questions in the FAQ: "Do I need to create an account?" and "How do I log out?"
+
 **Found outside the IDs, and fixed:**
 - Escape did nothing in Safari once Tab had left the sheet.
 - A date field had no clear focus outline while its day, month or calendar button had the focus.
@@ -430,8 +436,8 @@ She added: "The bars communicate the idea way faster because you can see how muc
 - The bug with the goal didn't show in any test browser, nor in the iPhone simulator, because they are all new versions. A real, older phone found it.
 - Several first failures were mistakes in the new tests, not in the app. Each one was looked at before anything was changed.
 
-**Numbers (from tests or the time report only):** 278 calculation and storage tests pass. 672 screen tests pass in Chrome, and the same 672 in Safari's engine. The live code is 178 KB compressed (the limit is 200 KB). The test pages are not in it.
+**Numbers (from tests or the time report only):** 278 calculation and storage tests pass. 678 screen tests pass in Chrome, and the same 678 in Safari's engine. The live code is 179 KB compressed (the limit is 200 KB). The test pages are not in it.
 
 **Not tested yet:** the goal fix on Michelle's own iPhone, VoiceOver, Chrome on Android, a private window on a phone, and the Framer page.
 
-**Screenshots:** `screenshots/phase-7/`, every screen again. New ones: `goal-deleted.png`, `learned-edit.png`, `learned-edited.png`, `home-another-day.png`, `rate-old.png`, `limit-money-back.png`, `last-day.png`, `income-higher.png`, `not-found.png` and `unexpected.png`.
+**Screenshots:** `screenshots/phase-7/`, every screen again. New ones: `welcome.png`, `goal-deleted.png`, `learned-edit.png`, `learned-edited.png`, `home-another-day.png`, `rate-old.png`, `limit-money-back.png`, `last-day.png`, `income-higher.png`, `not-found.png` and `unexpected.png`.

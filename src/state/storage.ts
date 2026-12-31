@@ -17,12 +17,14 @@ export type Saved = {
   day: string
   data: AppData
   hidden: boolean
+  /** After "Log out": every address shows the welcome page until the person continues. */
+  loggedOut: boolean
   lastChange: Undo | null
   /** How many of the 8 simulated purchases have arrived. */
   simulated: number
 }
 
-export const startingPoint = (data = sampleData()): Saved => ({ version: VERSION, day: today(), data, hidden: false, lastChange: null, simulated: 0 })
+export const startingPoint = (data = sampleData()): Saved => ({ version: VERSION, day: today(), data, hidden: false, loggedOut: false, lastChange: null, simulated: 0 })
 
 // ---------- Checking what was saved ----------
 
@@ -130,6 +132,7 @@ export function readSaved(text: string | null): Saved | null {
       day: isDate(saved.day) ? (saved.day as string) : "2027-03-18",
       data: withAccount(data) as unknown as AppData,
       hidden: saved.hidden === true,
+      loggedOut: saved.loggedOut === true,
       lastChange: undo ? (lastChange as unknown as Undo) : null,
       simulated: isWhole(saved.simulated) && saved.simulated > 0 ? saved.simulated : 0,
     }

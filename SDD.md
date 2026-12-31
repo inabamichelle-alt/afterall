@@ -137,12 +137,12 @@ The demo account belongs to an invented person, **Alex Moreau**.
 - Budget: goals and spending limits
 - Categories: create, rename, delete
 - Simulated bank connection
-- My account: personal info, settings, common questions and help
+- My account: personal info, settings, common questions, help and "Log out"
 - Demo controls that trigger every important situation
 
 ### Not in the first version
 
-- Real bank connections, real accounts, sign-up or login
+- Real bank connections, real accounts, sign-up or login. This is a choice: the demo opens straight away, and nobody has to give an email or invent a password to try it. "Log out" and the welcome page are part of the demo, and nothing is typed there
 - Onboarding or first-use steps
 - Real AI calls. The assistant in Help is simulated: it finds its answers in the app's own list
 - Payments or transfers
@@ -230,6 +230,7 @@ The **Add expense** button sits on Home and Spending. Budget joins the bar in Ph
 | `/budget/goal/:id` | Goal detail. The form is a sheet |
 | `/budget/limit/:categoryId` | Limit detail. The form is a sheet |
 | `/account` | My account |
+| no address of its own | The welcome page, after "Log out". It shows at every address until the person continues |
 | `/help` | Help: FAQ or AI Agent help |
 | `/help/questions` | Common questions (FAQ) |
 | `/help/assistant` | AI Agent help |
@@ -309,6 +310,14 @@ From top to bottom:
 **My account**
 
 - Personal info: name and email, both optional and saved only in this browser. Then links to Settings and Help. The FAQ is inside Help, so it has no link of its own here.
+- "Log out", below the links. It leads to the welcome page, and asks nothing first, because nothing is lost.
+
+**Welcome page**
+
+- Only after "Log out". A first visit always opens the app itself.
+- The logo, the name, the tagline, one line about the demo, and one button: "Continue as Alex (demo)", with the first name from My account. There is no field and no password.
+- It stays after a reload, with Back and at every address, until the person continues. Then Home opens, with every change still there. The conversation with the assistant is gone.
+- The bottom bar and the Demo controls aren't on this page. Scenario links still open directly.
 
 **Help**
 
@@ -863,6 +872,7 @@ Each one is done when it works from start to finish, by touch, keyboard and scre
 | UC-47 | Ask how to have more money left | The assistant gives options with real amounts from the last 3 months: how much less in each category, smaller fixed costs, installments that end, and the total. Also when the money is for investing. It never says what to invest in |
 | UC-45 | Choose notifications | Each of the four switches changes what the app says |
 | UC-46 | Change personal info | The initials on Home change too |
+| UC-48 | Log out, and come back | "Log out" leads to the welcome page. One tap goes back in, without a password, and every change is still there |
 
 ---
 
@@ -1187,6 +1197,7 @@ Ask only before: disconnecting an account, deleting a category with expenses, de
 | Edit a learned shop | "Edit Loaf Theory", then "Loaf Theory goes in Groceries from now on. Also change the 8 earlier expenses from Loaf Theory?" Buttons: "Change them" · "Only new ones" · Undo |
 | The demo is opened in another month | "It's a new month, so the demo starts again." |
 | Notifications | "These are messages inside the app. Nothing is sent to your phone or email." |
+| Welcome page, after "Log out" | "This is a demo with invented data. There's no sign-up and no password." Button: "Continue as Alex (demo)", or "Continue (demo)" without a name. Below it: "Your changes are still in this browser." |
 | About this demo | "Afterall is a demo with invented data. The people, banks, shops and amounts aren't real, and nothing you type leaves this browser." |
 | Personal info | "Saved only in this browser. Both are optional." · "Use an address like alex@example.com." · "No name yet" · "No email yet" · "Your info is saved." |
 | FAQ, no result | "No question with these words. Try another word, or ask the assistant." |
@@ -1451,7 +1462,7 @@ Say "hours of work", not "hours of AI". The time covers Michelle's decisions and
 The project is done when all of these are true.
 
 **Product**
-- [ ] All 45 use cases pass (UC-33 and UC-34, first use, were removed)
+- [ ] All 46 use cases pass (UC-33 and UC-34, first use, were removed)
 - [ ] All 54 edge cases pass, and those marked T have tests
 - [ ] All 20 errors and 12 empty states can be seen, with the exact wording
 - [ ] Every number on every screen matches the calculations
@@ -1613,6 +1624,7 @@ Playground pages are lighter than the case studies: short paragraphs, a clear or
 | Step 3: Three versions | The three looks side by side, which one won, and why |
 | Step 4: Building it in phases | The phases in one line each, and one real problem that was solved |
 | Step 5: The final result | Screenshots with captions, and a short video |
+| A choice to explain | No sign-up: "The demo opens straight away. No account, no password, and nothing you type leaves your browser." |
 | Takeaways | What the edge-case list changed compared with Salvia, what the AI got wrong, what comes next |
 
 **Be open about:** invented data, simulated bank connections, and category suggestions that use simple rules, not a real AI model.
@@ -1700,6 +1712,8 @@ The goal is to bring people to the project page. Claude Code prepares notes, and
 | Deleting a goal gives back everything saved in it, this month | The money is available again. Michelle's decision after testing Phase 7. It replaces "only this month's amount". Past months stay as they were |
 | "Previous" and "Next" while checking expenses | Nobody should have to answer the first one to see the second. Michelle's change after testing Phase 7 |
 | What Afterall has learned can be edited | People must be able to correct its mistakes. Michelle's change after testing Phase 7 |
+| No sign-up or login, on purpose | A visitor sees the app at once, and nobody types a real password into a demo. Michelle's decision on 31 December 2026. The project page says that it was a choice |
+| "Log out" in My account, and a welcome page without a password | People expect to find it there. A first visit still opens the app itself. Michelle's decision on 31 December 2026 |
 | In a new month the demo starts again | Its examples belong to one month. Changes stay within the month |
 | Two more invented banks: Halvenor and Corvessa | Searched once on 30 December 2026, no match. "Tellwick" was dropped: too close to a real bank |
 | When a bank can't be connected, the message says to contact the bank | There is always a next step, also when it is outside the app. Michelle's decision before Phase 6 |

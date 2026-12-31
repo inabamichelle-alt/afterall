@@ -10,6 +10,7 @@ import { useApp } from "../state/store"
 import { DemoBar, DemoPanel, DemoSheet, useFirstEvent, useWide } from "./Demo"
 import { LimitSheet, MoveSheet } from "./LimitSheets"
 import { ArrivalSheet } from "./Sorting"
+import { Welcome } from "./Welcome"
 
 /** Where each page in the history was scrolled to. */
 const places = new Map<string, number>()
@@ -52,9 +53,31 @@ export function Shell() {
     target?.focus({ preventScroll: true })
   }, [pathname, key, wentBack])
 
+  // Logging out and continuing change the whole screen, so the focus goes to the new title.
+  const stage = useRef<HTMLDivElement>(null)
+  const { loggedOut } = app
+  const wasLoggedOut = useRef(loggedOut)
+  useLayoutEffect(() => {
+    if (wasLoggedOut.current === loggedOut) return
+    wasLoggedOut.current = loggedOut
+    stage.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true })
+  }, [loggedOut])
+
+  if (loggedOut) {
+    return (
+      <div className="stage" data-embedded={embedded || undefined} ref={stage}>
+        <div className="app">
+          <div className="scroller">
+            <Welcome />
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <AmountsHidden value={app.hidden}>
-      <div className="stage" data-embedded={embedded || undefined}>
+      <div className="stage" data-embedded={embedded || undefined} ref={stage}>
         {!wide && <DemoBar />}
         <div className="app">
           <div

@@ -16,6 +16,9 @@ export const isNamed = (expense: Expense) => expense.source === "bank" || expens
 /** Codes such as "PYMT 4471 KLR", which nobody would recognize (EC-26). */
 export const isUnreadable = (name: string) => /\d{4,}/.test(name)
 
+/** "Alex Moreau" becomes "Alex". */
+export const firstNameOf = (name: string) => name.trim().split(/\s+/)[0] ?? ""
+
 /** "Alex Moreau" becomes "AM": the first letter of the first and the last word. */
 export function initialsOf(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean)

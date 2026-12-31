@@ -28,6 +28,7 @@ const sheets: [path: string, buttons: string[]][] = [
   ["/settings/fixed-costs", ["Electricity"]],
   ["/settings/categories", ["Groceries"]],
   ["/account", ["Edit personal info"]],
+  ["/account?situation=today", ["Log out"]],
 ]
 const everything: [path: string, buttons: string[]][] = [...screens.map((path): [string, string[]] => [path, []]), ...sheets]
 
@@ -113,7 +114,8 @@ for (const [path, buttons] of everything) {
       if (!dialog) {
         if (document.querySelectorAll("h1").length !== 1) found.push("not one h1")
         if (document.querySelectorAll("main").length !== 1) found.push("not one main")
-        if (!document.querySelector("nav")) found.push("no nav")
+        // Only the welcome page, after "Log out", has no bottom bar.
+        if (!!document.querySelector("nav") === !!document.querySelector(".welcome")) found.push("no nav, or one on the welcome page")
         if (!document.title.includes("Afterall")) found.push(`title: ${document.title}`)
         let last = 0
         for (const h of document.querySelectorAll("main h1, main h2, main h3, main h4")) {

@@ -1,6 +1,6 @@
-import { CircleHelp, Pencil, Settings as SettingsIcon, UserRound } from "lucide-react"
+import { CircleHelp, LogOut, Pencil, Settings as SettingsIcon, UserRound } from "lucide-react"
 import { useRef, useState } from "react"
-import { Link } from "react-router"
+import { Link, useNavigate } from "react-router"
 import { Button } from "../components/controls"
 import { TextField } from "../components/fields"
 import { focusFirstProblem, SheetEnd, submit, usePlanForm } from "../components/forms"
@@ -22,9 +22,15 @@ export function AccountLink() {
 }
 
 export function MyAccount() {
-  const { data } = useApp()
+  const { data, logOut } = useApp()
+  const navigate = useNavigate()
   const { name, email } = data.profile
   useTitle("My account")
+  const leave = () => {
+    logOut()
+    // Whoever continues starts on Home.
+    void navigate("/", { replace: true })
+  }
   const { sheet, open, close } = useSheet<"profile">()
   return (
     <SubPage title="My account" back="/">
@@ -49,6 +55,12 @@ export function MyAccount() {
         <MenuRow icon={SettingsIcon} name="Settings" detail="Money, categories and notifications" to="/settings" />
         <MenuRow icon={CircleHelp} name="Help" detail="FAQ or AI Agent help" to="/help" />
       </ul>
+      <div className="actions">
+        <Button look="text" onClick={leave}>
+          <LogOut className="icon" aria-hidden="true" />
+          Log out
+        </Button>
+      </div>
       {sheet === "profile" && <ProfileSheet onClose={close} />}
     </SubPage>
   )

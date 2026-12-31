@@ -210,6 +210,12 @@ test("a learned shop is edited", async ({ page }) => {
   await shoot(page, "learned-edited")
 })
 
+test("welcome, after Log out", async ({ page }) => {
+  await page.goto("/account?situation=today")
+  await page.getByRole("button", { name: "Log out" }).click()
+  await shoot(page, "welcome")
+})
+
 test("another day", async ({ page }) => {
   await page.goto("/?today=2026-12-30")
   await shoot(page, "home-another-day")

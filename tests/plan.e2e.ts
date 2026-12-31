@@ -396,6 +396,59 @@ test.describe("My account and Help", () => {
     await expect(link(page, "My account")).toHaveText("SL")
   })
 
+  test("UC-48: log out leads to the welcome page, and one tap goes back in", async ({ page }) => {
+    await open(page, "/account")
+    await click(page, "Edit personal info")
+    await page.getByLabel("Name").fill("Sam Lee")
+    await click(page, "Save")
+    await expect(message(page)).toBeVisible()
+    await click(page, "Log out")
+    await expect(title(page)).toHaveText("Afterall")
+    await expect(title(page)).toBeFocused()
+    await expect(page.locator("main")).toContainText("There's no sign-up and no password.")
+    // Nothing of the app is left on the screen, and there is nothing to fill in.
+    await expect(page.locator("nav, .demo-bar, .demo-panel, .message-bar, input")).toHaveCount(0)
+    // It stays, also after a reload, with Back and at every other address.
+    await page.reload()
+    await expect(title(page)).toHaveText("Afterall")
+    await page.goto("/budget")
+    await expect(title(page)).toHaveText("Afterall")
+    await page.goto("/")
+    await click(page, "Continue as Sam (demo)")
+    await expect(title(page)).toHaveText("March")
+    await expect(title(page)).toBeFocused()
+    await expect(number(page)).toHaveText("€700.00")
+    await expect(link(page, "My account")).toHaveText("SL")
+    await page.reload()
+    await expect(title(page)).toHaveText("March")
+  })
+
+  test("UC-48: a first visit opens the app, and a scenario link works after logging out", async ({ page }) => {
+    await open(page, "/")
+    await expect(title(page)).toHaveText("March")
+    await open(page, "/account")
+    await click(page, "Log out")
+    await expect(title(page)).toHaveText("Afterall")
+    await page.goBack()
+    await expect(title(page)).toHaveText("Afterall")
+    await open(page, "/?scenario=over-budget")
+    await expect(title(page)).toHaveText("March")
+  })
+
+  test("UC-48: without a name, and with a long one", async ({ page }) => {
+    for (const [name, button] of [["", "Continue (demo)"], ["Bartholomeawilhelminafontainewinterbourne", "Continue as Bartholomeawilhelminafontainewinterbourne (demo)"]] as const) {
+      await page.setViewportSize({ width: 320, height: 640 })
+      await open(page, "/account")
+      await click(page, "Edit personal info")
+      await page.getByLabel("Name").fill(name)
+      await click(page, "Save")
+      await click(page, "Log out")
+      expect(await page.evaluate(() => [...document.querySelectorAll(".scroller, main, main *")].every((e) => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === "inline"))).toBe(true)
+      await click(page, button)
+      await expect(title(page)).toHaveText("March")
+    }
+  })
+
   test("UC-43: the FAQ, by keyboard and with search", async ({ page }) => {
     await open(page, "/help")
     await page.getByRole("link", { name: /^FAQ/ }).click()

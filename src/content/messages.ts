@@ -240,6 +240,10 @@ export const messages = {
   notifyLimits: "After an expense, when its category is close to its limit or over it.",
   notifyGoals: "One message when a goal has everything it needs.",
   notifyPayments: "On Home, for fixed costs and installments.",
+  // Welcome, after "Log out"
+  welcome: "This is a demo with invented data. There's no sign-up and no password.",
+  continueAs: (name: string) => (name ? `Continue as ${name} (demo)` : "Continue (demo)"),
+  changesKept: "Your changes are still in this browser.",
   aboutDemo: "Afterall is a demo with invented data. The people, banks, shops and amounts aren't real, and nothing you type leaves this browser.",
   profileWhere: "Saved only in this browser. Both are optional.",
   emailProblem: "Use an address like alex@example.com.",

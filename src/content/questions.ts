@@ -414,6 +414,19 @@ export const questionGroups: QuestionGroup[] = [
         words: "secure security trust steal hack password dangerous access",
       },
       {
+        id: "sign-up",
+        question: "Do I need to create an account?",
+        answer: "No. There's no sign-up and no password. The demo opens straight away, and what you change is saved only in this browser.",
+        words: "sign up signup register registration create account log in login sign in signin user username",
+      },
+      {
+        id: "log-out",
+        question: "How do I log out?",
+        answer: "Open My account and choose Log out. Your changes stay in this browser, and one tap brings you back.",
+        words: "log out logout sign out signout leave exit close session",
+        link: { to: "/account", label: "Open My account" },
+      },
+      {
         id: "data",
         question: "Where is my data kept?",
         answer: "In this browser only. Nothing is sent anywhere, and nobody else can see it. If you clear the browser's data, it's gone.",

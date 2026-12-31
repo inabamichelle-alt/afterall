@@ -195,6 +195,19 @@ function useStore(situation?: Situation) {
     if (!keep(next)) dispatch({ type: "saved", saved: (current.current = next) })
   }, [keep])
 
+  /** Always works, even when it can't be remembered. What the person changed stays. */
+  const setLoggedOut = useCallback(
+    (loggedOut: boolean) => {
+      const next = { ...current.current, loggedOut }
+      if (!keep(next, null)) dispatch({ type: "saved", saved: (current.current = next), message: null })
+      undoing.current = null
+      setChat([])
+    },
+    [keep],
+  )
+  const logOut = useCallback(() => setLoggedOut(true), [setLoggedOut])
+  const logIn = useCallback(() => setLoggedOut(false), [setLoggedOut])
+
   /** For changes to the plan, the settings or a list, rather than to one expense. False when the browser refused. */
   const update = useCallback(
     (apply: (data: AppData) => AppData, words: (data: AppData) => string | Omit<Message, "undo">): boolean => {
@@ -416,6 +429,7 @@ function useStore(situation?: Situation) {
       separate,
       firstEvent: situation?.event,
       hidden: state.saved.hidden,
+      loggedOut: state.saved.loggedOut,
       lastChange: state.saved.lastChange,
       message: state.message,
       loading: state.loading,
@@ -437,6 +451,8 @@ function useStore(situation?: Situation) {
       setChat,
       sheetClosed,
       toggleHidden,
+      logOut,
+      logIn,
       refresh,
       closeMessage: () => dispatch({ type: "message", message: null }),
       holdMessage: (held: boolean) => dispatch({ type: "hold", held }),
@@ -444,7 +460,7 @@ function useStore(situation?: Situation) {
       useSavedData: () => dispatch({ type: "loaded" }),
       storageRead: () => dispatch({ type: "storageRead" }),
     }),
-    [state, situation, separate, change, changeOrSay, undo, update, setData, setNotification, addCategory, connect, receive, reset, chat, toggleHidden, refresh],
+    [state, situation, separate, change, changeOrSay, undo, update, setData, setNotification, addCategory, connect, receive, reset, chat, toggleHidden, logOut, logIn, refresh],
   )
 }
 

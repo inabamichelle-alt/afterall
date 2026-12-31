@@ -47,3 +47,6 @@ date,start,stop,minutes,phase,kind,estimated,note
 2026-12-30,17:39:24,17:55:45,16,7,review,,"Everything passes in both browsers, screenshots taken, table of 131 IDs written"
 2026-12-30,18:11:58,18:20:30,8,7,fix,,"Michelle's phone test: a goal opened Rides on an older iPhone, fixed. Previous and Next while checking, and Edit in What Afterall has learned"
 2026-12-30,18:26:07,18:41:35,15,7,fix,,"Michelle's phone test, part 2: deleting a goal gives back everything saved, the demo runs on the real day, SDD and build log updated"
+2026-12-30,,,23,6,review,yes,"Decisions, testing and approval. From message times, 14:42 to 16:45, without timed work and pauses over 10 min"
+2026-12-30,,,34,7,review,yes,"Phone test, decisions and approval. From message times, 17:21 to 19:00, without timed work and pauses over 10 min"
+2026-12-31,13:20:06,13:25:18,5,7,build,,"Log out in My account and the welcome page, no sign-up written down as a choice"

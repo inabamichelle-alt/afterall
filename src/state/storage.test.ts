@@ -23,6 +23,14 @@ describe("Saved data", () => {
     expect(load(store)).toEqual({ saved: changed(), blocked: false, newMonth: false })
   })
 
+  it("keeps expenses that were saved before there was a time", () => {
+    const before = changed()
+    const old = { ...before, data: { ...before.data, expenses: before.data.expenses.map(({ time: _time, ...rest }) => rest) } }
+    const { saved } = load(memory(JSON.stringify(old)))
+    expect(saved.hidden).toBe(true)
+    expect(saved.data).toEqual(old.data)
+  })
+
   it("EC-45: works without storage, and says so", () => {
     for (const store of [refuses, null]) {
       const { saved, blocked } = load(store)

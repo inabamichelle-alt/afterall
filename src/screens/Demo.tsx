@@ -4,10 +4,12 @@ import { useNavigate } from "react-router"
 import { Button, ButtonLink } from "../components/controls"
 import { ConfirmDialog, Sheet, useSheet } from "../components/sheets"
 import { embedded, openScenario, scenarioNames, type OpenScenario } from "../config/address"
+import { clock } from "../config/demo"
 import { messages } from "../content/messages"
 import { purchases } from "../data/purchases"
 import { connectedBanks } from "../logic/accounts"
 import type { BankEvent } from "../logic/bank"
+import type { Expense } from "../logic/types"
 import { useApp } from "../state/store"
 
 type ShellSheet = "arrival" | "demo"
@@ -24,6 +26,12 @@ export function useBank() {
 }
 
 // ---------- The controls ----------
+
+/** It arrives at the moment someone taps. */
+const paidNow = (expense: Expense): Expense => {
+  const time = clock()
+  return time ? { ...expense, time } : expense
+}
 
 function DemoControls({ inSheet = false }: { inSheet?: boolean }) {
   const app = useApp()
@@ -42,7 +50,7 @@ function DemoControls({ inSheet = false }: { inSheet?: boolean }) {
   const simulate = () => {
     if (!next || sent.current === app.simulated) return
     sent.current = app.simulated
-    bank({ type: "arrives", expenses: [next], simulated: true }, inSheet)
+    bank({ type: "arrives", expenses: [paidNow(next)], simulated: true }, inSheet)
   }
   const reset = () => {
     sent.current = -1

@@ -10,12 +10,15 @@ import type { AppData, Category, Expense, Money } from "./types"
 export type Filters = { year: string; month: string; search: string; category: string; account: string; toCheck: boolean }
 export const noFilters: Filters = { year: "", month: "", search: "", category: "", account: "", toCheck: false }
 
-/** Everything that was paid or came back, newest first. Income has its own place, in Settings. */
+/**
+ * Everything that was paid or came back, newest first. Income has its own place, in Settings.
+ * Within a day, what has no time comes after what has one.
+ */
 export function allSpending(data: AppData): Expense[] {
   return data.expenses
     .map((expense, i) => ({ expense, i }))
     .filter(({ expense }) => expense.kind !== "income")
-    .sort((a, b) => b.expense.date.localeCompare(a.expense.date) || b.i - a.i)
+    .sort((a, b) => b.expense.date.localeCompare(a.expense.date) || (b.expense.time ?? "").localeCompare(a.expense.time ?? "") || b.i - a.i)
     .map(({ expense }) => expense)
 }
 

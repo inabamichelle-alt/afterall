@@ -1,5 +1,5 @@
 import type { OpenScenario } from "../config/address"
-import { DEMO_RATE, today } from "../config/demo"
+import { clock, DEMO_RATE, today } from "../config/demo"
 import { dayBefore } from "../logic/dates"
 import type { AppData, Expense } from "../logic/types"
 import type { Situation } from "../state/store"
@@ -13,6 +13,7 @@ export const spent = (id: string, merchant: string, cents: number, more: Partial
   paid: { cents, currency: "EUR" },
   rate: DEMO_RATE,
   date: today(),
+  time: clock() ?? "00:00",
   accountId: "ostrel",
   source: "bank",
   status: "settled",

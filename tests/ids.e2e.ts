@@ -453,6 +453,8 @@ test.describe("Errors, word for word", () => {
       for (const [typed, text] of wrong) {
         await field.fill(typed)
         await click(page, save)
+        // Save moves the focus to the first problem one frame later. Nobody types before that.
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
         const problem = page.locator(".field", { has: field }).locator(".field-problem")
         await expect(problem, `${path} "${typed}"`).toHaveText(text)
         await expect(field).toHaveValue(typed)

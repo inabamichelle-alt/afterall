@@ -52,4 +52,7 @@ date,start,stop,minutes,phase,kind,estimated,note
 2026-12-31,13:20:06,13:25:18,5,7,build,,"Log out in My account and the welcome page, no sign-up written down as a choice"
 2026-12-31,13:37:48,13:38:24,0,8,deploy,,"Checked the build, Vercel and GitHub, and wrote the plan"
 2026-12-31,13:57:37,14:03:04,5,8,deploy,,"Files for publishing, phone icon, sharing image, all tests"
-2026-12-31,14:12:42,,,8,deploy,,
+2026-12-31,14:12:42,14:12:45,0,8,deploy,,"Pushed to GitHub, ready for Vercel"
+2026-12-31,14:27:12,14:27:16,0,8,spec,,"Looked at how to show the time of a purchase, and proposed it"
+2026-12-31,14:28:46,14:45:01,16,8,build,,"Time of purchase: data, forms, Spending, detail, SDD and tests. Save button fix"
+2026-12-31,14:51:24,,,8,deploy,,

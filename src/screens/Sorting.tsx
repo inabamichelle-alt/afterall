@@ -13,7 +13,7 @@ import { messages } from "../content/messages"
 import { answerWithdrawal, joinExpenses, questionFor, removeExpense } from "../logic/bank"
 import { categoryOf } from "../logic/budget"
 import { canRename, nameOf, setNote } from "../logic/changes"
-import { dayAndMonth } from "../logic/dates"
+import { dayAndMonth, withTime } from "../logic/dates"
 import { canPayInInstallments, isLargePurchase, leftToPay, takeOffPayments } from "../logic/installments"
 import { centsIn, format } from "../logic/money"
 import { isUnreadable } from "../logic/names"
@@ -38,7 +38,7 @@ function Facts({ expense, data }: { expense: Expense; data: AppData }) {
           <Say>{format(centsIn(paid, main, rate), main)}</Say>
         </p>
       )}
-      <p className="sheet-when">{dayAndMonth(expense.date)}</p>
+      <p className="sheet-when">{withTime(dayAndMonth(expense.date), expense.time)}</p>
       <p className="sheet-when">
         {account?.name}
         {account?.ending && `, ending ${account.ending}`}

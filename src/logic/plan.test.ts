@@ -180,7 +180,7 @@ describe("Accounts (UC-35)", () => {
   })
 
   it("adds an expense paid by card or transfer without a bank", () => {
-    const paid = { merchant: "Tiny Records", paid: eur(10_00), date: TODAY, categoryId: "fun", note: "" }
+    const paid = { merchant: "Tiny Records", paid: eur(10_00), date: TODAY, time: "", categoryId: "fun", note: "" }
     const card = addByHand(nothing(), "x", { ...paid, accountId: "other", method: "card" })
     expect(card.expenses).toHaveLength(1)
     expect(methodOf(card.expenses[0]!, card)).toBe("card")

@@ -7,8 +7,21 @@ import type { AppData, Expense } from "../logic/types"
 import { Say } from "./amounts"
 import { Swatch, TwoPartBar } from "./levels"
 
-/** With a category, a split shows its part in that category, so the list adds up to its total. */
-export function ExpenseRow({ expense, data, category = "" }: { expense: Expense; data: AppData; category?: string }) {
+/**
+ * With a category, a split shows its part in that category, so the list adds up to its total.
+ * The time is only for a list that already says the day.
+ */
+export function ExpenseRow({
+  expense,
+  data,
+  category = "",
+  showTime = false,
+}: {
+  expense: Expense
+  data: AppData
+  category?: string
+  showTime?: boolean
+}) {
   const whole = formatBoth(expense.paid, data.mainCurrency, expense.rate)
   const part = partIn(expense, category)
   const amount = part ? formatBoth(part, data.mainCurrency, expense.rate) : whole
@@ -18,6 +31,7 @@ export function ExpenseRow({ expense, data, category = "" }: { expense: Expense;
         <span className="row-words">
           <span className="row-name">{nameOf(expense)}</span>
           <span className="row-detail">
+            {showTime && expense.time && `${expense.time} · `}
             {part && <Say>{`${messages.partOf(whole)} · `}</Say>}
             {rowDetail(expense, data.categories)}
           </span>

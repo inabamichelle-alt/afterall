@@ -33,6 +33,7 @@ const isObject = (value: unknown): value is Loose => typeof value === "object" &
 const isText = (value: unknown): value is string => typeof value === "string"
 const isWhole = (value: unknown): value is number => Number.isSafeInteger(value)
 const isDate = (value: unknown) => isText(value) && /^\d{4}-\d{2}-\d{2}$/.test(value)
+const isTime = (value: unknown) => isText(value) && /^\d{2}:\d{2}$/.test(value)
 const isMoney = (value: unknown) =>
   isObject(value) && isWhole(value.cents) && (value.currency === "EUR" || value.currency === "USD")
 
@@ -44,6 +45,7 @@ const isExpense = (value: unknown) =>
   isWhole(value.rate) &&
   value.rate > 0 &&
   isDate(value.date) &&
+  (value.time === undefined || isTime(value.time)) &&
   isText(value.accountId) &&
   isText(value.kind) &&
   typeof value.checked === "boolean" &&

@@ -66,6 +66,9 @@ export const dayAndMonth = (date: string) => `${dayOf(date)} ${monthName(monthOf
 /** "Thursday 18 March", or "Saturday 9 June 2018" in another year. */
 export const fullDate = (date: string, today: string) => `${weekday(date)} ${dayOf(date)} ${monthNear(monthOf(date), today)}`
 
+/** "Thursday 18 March at 14:20", or only the day when the time isn't known. "at" stays with the time on a narrow screen. */
+export const withTime = (day: string, time: string | undefined) => (time ? `${day} at\u00a0${time}` : day)
+
 export function isActiveIn(item: { from: string; until?: string }, month: string): boolean {
   return item.from <= month && (item.until === undefined || month <= item.until)
 }

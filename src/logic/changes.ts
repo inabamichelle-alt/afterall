@@ -72,6 +72,8 @@ export type Edit = {
   merchant: string
   paid: Money
   date: string
+  /** Empty when it isn't known. */
+  time: string
   accountId: string
   method: PayMethod
   /** Null leaves the category as it is, for a split expense. */
@@ -82,9 +84,11 @@ export type Edit = {
 export function editExpense(data: AppData, id: string, edit: Edit): AppData {
   const before = data.expenses.find((e) => e.id === id)
   if (!before || !canEdit(before)) return data
-  const { merchant, paid, date, accountId, method, categoryId } = edit
+  const { merchant, paid, date, time, accountId, method, categoryId } = edit
   let next = change(data, id, (expense) => {
     const edited: Expense = { ...expense, merchant, paid, date, accountId, method }
+    if (time) edited.time = time
+    else delete edited.time
     if (merchant !== expense.merchant) delete edited.merchantAlias
     if (!expense.splits?.length || paid.cents === expense.paid.cents) return edited
     // A new total: the last part takes the difference. If it can't, the split no longer makes sense.
@@ -103,13 +107,14 @@ export function editExpense(data: AppData, id: string, edit: Edit): AppData {
 
 /** An expense added by hand (UC-09). Without a category it waits under "To check". */
 export function addByHand(data: AppData, id: string, edit: Edit): AppData {
-  const { merchant, paid, date, accountId, method, categoryId, note } = edit
+  const { merchant, paid, date, time, accountId, method, categoryId, note } = edit
   const added: Expense = {
     id,
     merchant: merchant || messages.byHand,
     paid,
     rate: data.rate,
     date,
+    ...(time ? { time } : {}),
     accountId,
     source: "manual",
     method,

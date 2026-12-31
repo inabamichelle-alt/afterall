@@ -18,7 +18,8 @@ export function SheetEnd({ failed, problem, label, children }: { failed: boolean
           </ErrorNotice>
         )}
       </div>
-      <Button look="main" type="submit">
+      {/* A press must not leave the field yet: its message would move this button away before the click. */}
+      <Button look="main" type="submit" onMouseDown={(event) => event.preventDefault()}>
         {failed ? "Try again" : label}
       </Button>
       {children}

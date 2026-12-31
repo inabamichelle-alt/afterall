@@ -45,5 +45,14 @@ export const today = (scenario?: Scenario) => now(scenario).slice(0, 10)
 /** The page stayed open past midnight. */
 export const isAnotherDay = () => !fixed && realNow().slice(0, 10) !== opened.slice(0, 10)
 
+/** The time at this moment, "14:20", for something that is paid now. Null past midnight, because the page still shows the day before. */
+export const clock = (): string | null => (isAnotherDay() ? null : (fixed ? now() : realNow()).slice(11, 16))
+
+/** Later today, so it can't have been paid yet. */
+export const isStillToCome = (date: string, time: string) => {
+  const current = clock()
+  return current !== null && date === today() && time > current
+}
+
 /** "Demo rate: €1 = $1.10" */
 export const DEMO_RATE = 11_000

@@ -320,6 +320,8 @@ test.describe("Expense detail", () => {
     await click(page, "Save")
     await expect(sheet.getByText("Choose today or an earlier date.")).toBeVisible()
     await sheet.getByLabel("Date").fill("2027-03-15")
+    await expect(sheet.getByLabel("Time (optional)")).toHaveValue("18:20")
+    await sheet.getByLabel("Time (optional)").fill("07:45")
     await sheet.getByLabel("Shop (optional)").fill("Corner Kettle")
     await sheet.getByLabel("How did you pay?").selectOption({ label: "Card" })
     await sheet.getByLabel("Account").selectOption({ label: "Quillmere" })
@@ -329,7 +331,7 @@ test.describe("Expense detail", () => {
     await expect(message(page)).toContainText("Changes saved.")
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Corner Kettle")
     await expect(page.locator(".hero")).toContainText("$49.10€44.64")
-    for (const text of ["Monday 15 March", "Quillmere, ending 7725", "Fun", "Cake for the team"]) {
+    for (const text of ["Monday 15 March at 07:45", "Quillmere, ending 7725", "Fun", "Cake for the team"]) {
       await expect(page.locator(".facts")).toContainText(text)
     }
     await goHome(page)

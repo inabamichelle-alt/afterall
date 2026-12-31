@@ -22,6 +22,8 @@ export type Expense = {
   /** Dollars for 1 euro on that day × 10,000: 11000 is $1.10. */
   rate: number
   date: string
+  /** "14:20", when it is known. Only purchases have one: payments of a plan don't need it. */
+  time?: string
   accountId: string
   source: "bank" | "manual"
   /** How it was paid. Only when added by hand. */

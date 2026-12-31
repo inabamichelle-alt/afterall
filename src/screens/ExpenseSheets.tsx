@@ -7,7 +7,7 @@ import { Button } from "../components/controls"
 import { AmountField, SelectField, TextField } from "../components/fields"
 import { currencies, focusFirstProblem, SheetEnd, submit } from "../components/forms"
 import { ConfirmDialog, Sheet, useLeaveCheck } from "../components/sheets"
-import { today } from "../config/demo"
+import { clock, isStillToCome, today } from "../config/demo"
 import { messages } from "../content/messages"
 import { knownShops } from "../data/knownShops"
 import { cashId, connectedBanks, methodOf, OTHER_ACCOUNT, accountName } from "../logic/accounts"
@@ -318,13 +318,29 @@ export function SplitSheet(props: Props) {
   )
 }
 
-type Typed = Record<"merchant" | "amount" | "currency" | "date" | "accountId" | "method" | "categoryId" | "note", string>
+type Typed = Record<"merchant" | "amount" | "currency" | "date" | "time" | "accountId" | "method" | "categoryId" | "note", string>
 
 export const methods: { value: PayMethod; label: string }[] = [
   { value: "cash", label: "Cash" },
   { value: "card", label: "Card" },
   { value: "transfer", label: "Bank transfer" },
 ]
+
+/** The time can stay empty. A time that is half typed, or still to come today, can't be saved. */
+function useTime({ date, time }: Typed) {
+  const input = useRef<HTMLInputElement>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+  const check = () => {
+    const found = input.current?.validity.badInput
+      ? messages.timeUnfinished
+      : time && isStillToCome(date, time)
+        ? messages.timeStillToCome
+        : null
+    setProblem(found)
+    return found
+  }
+  return { check, clear: () => setProblem(null), props: { ref: input, problem, onBlur: check } }
+}
 
 /** How it was paid, and from which account. Works without a connected bank. */
 function PaidWith({ data, typed, onChange }: { data: AppData; typed: Typed; onChange: (changes: Partial<Typed>) => void }) {
@@ -367,6 +383,7 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
     amount: "",
     currency: main,
     date: today(),
+    time: clock() ?? "",
     accountId: cashId(data),
     method: "cash",
     categoryId: "",
@@ -389,6 +406,13 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
   const amount = readAmount(typed.amount)
   const currency = typed.currency as Currency
   const inFuture = typed.date > today()
+  const time = useTime(typed)
+  // Until they choose one, the time is now. For another day nobody knows it.
+  const [timeChosen, setTimeChosen] = useState(false)
+  const changeDate = (date: string) => {
+    setTyped({ ...typed, date, ...(timeChosen ? {} : { time: date === today() ? start.time : "" }) })
+    time.clear()
+  }
   const dateProblem = !typed.date ? messages.dateMissing : inFuture ? messages.dateForComingUp : null
 
   /** ER-11. It becomes a plan: it has no category or note, so a note is only used when there is no shop. */
@@ -412,12 +436,13 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
 
   const done = () => {
     setChecked({ amount: true, date: true })
-    if (amount.cents === null || dateProblem) {
+    const timeProblem = time.check()
+    if (amount.cents === null || dateProblem || timeProblem) {
       return requestAnimationFrame(() => focusFirstProblem(form.current))
     }
     const { date, accountId, note } = typed
     const method = typed.method as PayMethod
-    const edit: Edit = { merchant, paid: { cents: amount.cents, currency }, date, accountId, method, categoryId: chosen, note }
+    const edit: Edit = { merchant, paid: { cents: amount.cents, currency }, date, time: typed.time, accountId, method, categoryId: chosen, note }
     save(
       messages.added,
       (now) => addByHand(now, id, edit),
@@ -466,9 +491,21 @@ export function AddSheet({ onClose }: { onClose: () => void }) {
           <TextField
             label="Date"
             type="date"
-            {...field("date")}
+            value={typed.date}
+            onChange={(event) => changeDate(event.target.value)}
             problem={checked.date ? dateProblem : null}
             onBlur={() => setChecked({ ...checked, date: true })}
+          />
+          <TextField
+            label="Time (optional)"
+            type="time"
+            value={typed.time}
+            {...time.props}
+            onChange={(event) => {
+              setTyped({ ...typed, time: event.target.value })
+              setTimeChosen(true)
+              time.clear()
+            }}
           />
         </div>
         {checked.date && inFuture && <Button onClick={addToComingUp}>Add to Coming up</Button>}
@@ -491,6 +528,7 @@ export function EditSheet(props: Props) {
     amount: amountText(expense.paid.cents),
     currency: expense.paid.currency,
     date: expense.date,
+    time: expense.time ?? "",
     accountId: expense.accountId,
     method: methodOf(expense, app.data),
     categoryId: categoryOf(expense) ?? "",
@@ -509,10 +547,12 @@ export function EditSheet(props: Props) {
 
   const amount = readAmount(typed.amount)
   const dateProblem = !typed.date ? messages.dateMissing : typed.date > today() ? messages.dateInFuture : null
+  const time = useTime(typed)
 
   const done = () => {
     setChecked({ amount: true, date: true })
-    if (amount.cents === null || dateProblem) {
+    const timeProblem = time.check()
+    if (amount.cents === null || dateProblem || timeProblem) {
       return requestAnimationFrame(() => focusFirstProblem(form.current))
     }
     if (!changed) return leave()
@@ -521,6 +561,7 @@ export function EditSheet(props: Props) {
       merchant: typed.merchant.trim() || messages.byHand,
       paid: { cents: amount.cents, currency: typed.currency as Currency },
       date: typed.date,
+      time: typed.time,
       accountId: typed.accountId,
       method: typed.method as PayMethod,
       categoryId: split ? null : typed.categoryId || null,
@@ -557,6 +598,16 @@ export function EditSheet(props: Props) {
             {...field("date")}
             problem={checked.date ? dateProblem : null}
             onBlur={() => setChecked({ ...checked, date: true })}
+          />
+          <TextField
+            label="Time (optional)"
+            type="time"
+            value={typed.time}
+            {...time.props}
+            onChange={(event) => {
+              setTyped({ ...typed, time: event.target.value })
+              time.clear()
+            }}
           />
         </div>
         <PaidWith data={app.data} typed={typed} onChange={(changes) => setTyped({ ...typed, ...changes })} />

@@ -53,11 +53,14 @@ export function joinExpenses(data: AppData, manualId: string, bankId: string): A
   const bank = data.expenses.find((e) => e.id === bankId)
   if (!manual || !bank) return data
   const { note, splits } = manual
+  // The bank knows when it was paid. If it didn't say, the time added by hand stays.
+  const time = bank.time ?? manual.time
   const joined: Expense = {
     ...bank,
     categoryId: manual.categoryId ?? bank.categoryId,
     checked: manual.checked,
     inBudget: manual.inBudget,
+    ...(time ? { time } : {}),
     ...(note ? { note } : {}),
     ...(splits ? { splits } : {}),
   }

@@ -223,7 +223,7 @@ export function Spending() {
                   </div>
                   <ul>
                     {day.expenses.map((expense) => (
-                      <ExpenseRow key={expense.id} expense={expense} data={data} category={filters.category} />
+                      <ExpenseRow key={expense.id} expense={expense} data={data} category={filters.category} showTime />
                     ))}
                   </ul>
                 </section>

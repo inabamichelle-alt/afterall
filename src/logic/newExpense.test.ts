@@ -11,7 +11,7 @@ import type { Expense } from "./types"
 
 const TODAY = "2027-03-18"
 const edit = (changes: Partial<Edit> = {}): Edit => ({
-  merchant: "", paid: { cents: 12_50, currency: "EUR" }, date: TODAY, accountId: "cash", method: "cash", categoryId: null, note: "", ...changes,
+  merchant: "", paid: { cents: 12_50, currency: "EUR" }, date: TODAY, time: "", accountId: "cash", method: "cash", categoryId: null, note: "", ...changes,
 })
 
 describe("Added by hand", () => {
@@ -20,6 +20,11 @@ describe("Added by hand", () => {
     expect(data.expenses.at(-1)).toMatchObject({ merchant: "Added by hand", checked: false, source: "manual", rate: 11_000 })
     expect(monthSummary(data, TODAY).left).toBe(687_50)
     expect(newId(data)).toBe("hand-2")
+  })
+
+  it("UC-09: keeps the time, and stays without one when it isn't known", () => {
+    expect(addByHand(sampleData(), "x", edit({ time: "09:05" })).expenses.at(-1)?.time).toBe("09:05")
+    expect(addByHand(sampleData(), "x", edit()).expenses.at(-1)).not.toHaveProperty("time")
   })
 
   it("remembers a shop, but never an expense without one", () => {

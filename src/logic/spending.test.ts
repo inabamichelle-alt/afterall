@@ -3,7 +3,7 @@ import { sampleData } from "../data/sample"
 import { amountText, readAmount } from "./amountInput"
 import { monthSummary, spentByCategory, usualSpending } from "./budget"
 import { editExpense, joinSplit, setInBudget, setNote, splitExpense, splitRest } from "./changes"
-import { fullDate } from "./dates"
+import { fullDate, withTime } from "./dates"
 import { sum } from "./money"
 import {
   allSpending, countedCents, emptyText, findSpending, foundOutside, groupByDay, latestSpending, noFilters, partIn, periodName, rowDetail, yearsIn,
@@ -44,6 +44,14 @@ describe("Spending list", () => {
     expect(all.some((e) => e.kind === "income")).toBe(false)
     expect(all.map((e) => e.date)).toEqual(all.map((e) => e.date).sort().reverse())
     expect(latestSpending(data, 5)).toHaveLength(5)
+  })
+
+  it("shows the latest of a day first, and what has no time after it", () => {
+    const more = withExpenses(
+      emptyData(),
+      ...(["08:15", undefined, "21:40", "21:40"] as const).map((time, i) => expense(1_00, { id: `${i}`, ...(time ? { time } : {}) })),
+    )
+    expect(allSpending(more).map((e) => e.id)).toEqual(["3", "2", "0", "1"])
   })
 
   it("EC-19: the days of March add up to what Home counts", () => {
@@ -120,6 +128,8 @@ describe("Spending list", () => {
     expect(found.every((e) => e.date.slice(5, 7) === "03")).toBe(true)
     expect(fullDate("2018-06-09", TODAY)).toBe("Saturday 9 June 2018")
     expect(fullDate(TODAY, TODAY)).toBe("Thursday 18 March")
+    expect(withTime(fullDate(TODAY, TODAY), "14:20")).toBe("Thursday 18 March at\u00a014:20")
+    expect(withTime(fullDate(TODAY, TODAY), undefined)).toBe("Thursday 18 March")
   })
 
   it("names the year of a month that isn't this year", () => {
@@ -231,17 +241,18 @@ describe("Changing an expense", () => {
   })
 
   it("UC-16: edits only what was added by hand, and every total follows", () => {
-    const edit = { merchant: "Marlow Market", paid: eur(44_55), date: "2027-03-15", accountId: "ostrel", method: "card", categoryId: "home", note: "Bulbs" } as const
+    const edit = { merchant: "Marlow Market", paid: eur(44_55), date: "2027-03-15", time: "07:30", accountId: "ostrel", method: "card", categoryId: "home", note: "Bulbs" } as const
     const edited = editExpense(data, "2027-03-21", edit)
-    expect(by("2027-03-21", edited)).toMatchObject({ paid: eur(44_55), date: "2027-03-15", categoryId: "home", note: "Bulbs" })
+    expect(by("2027-03-21", edited)).toMatchObject({ paid: eur(44_55), date: "2027-03-15", time: "07:30", categoryId: "home", note: "Bulbs" })
     expect(everyday(edited)).toBe(853_00 + 10_00)
     expect(editExpense(data, "2027-03-1", edit)).toBe(data)
+    expect(by("2027-03-21", editExpense(data, "2027-03-21", { ...edit, time: "" }))).not.toHaveProperty("time")
   })
 
   it("UC-16: a new total goes to the last part of a split, or ends the split", () => {
     const split = splitExpense(data, "2027-03-21", [{ categoryId: "groceries", cents: 30_00 }, { categoryId: "home", cents: 4_55 }])!
     const change = (cents: number) =>
-      by("2027-03-21", editExpense(split, "2027-03-21", { merchant: "Marlow Market", paid: eur(cents), date: "2027-03-16", accountId: "cash", method: "cash", categoryId: null, note: "" }))
+      by("2027-03-21", editExpense(split, "2027-03-21", { merchant: "Marlow Market", paid: eur(cents), date: "2027-03-16", time: "", accountId: "cash", method: "cash", categoryId: null, note: "" }))
     expect(change(40_00).splits?.[1]?.cents).toBe(10_00)
     expect(change(20_00).splits).toBeUndefined()
     expect(change(20_00).categoryId).toBe("groceries")

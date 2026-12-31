@@ -37,6 +37,17 @@ describe("The real day", () => {
     }
   })
 
+  it("has a time for every purchase, and never one that is still to come", () => {
+    for (const moment of ["2027-03-18T14:20", "2027-03-01T08:00", "2027-03-02T00:01", "2028-02-29T23:59"]) {
+      setTestDate(moment)
+      const everyday = sampleData().expenses.filter((e) => e.kind === "everyday")
+      const today = moment.slice(0, 10)
+      expect(everyday.filter((e) => e.date < today && !/^([01]\d|2[0-3]):[0-5]\d$/.test(e.time ?? ""))).toEqual([])
+      expect(everyday.filter((e) => e.time && `${e.date}T${e.time}` > moment)).toEqual([])
+      expect(sampleData().expenses.filter((e) => e.kind !== "everyday" && e.time)).toEqual([])
+    }
+  })
+
   it("has nothing in the future, nothing late and no id twice", () => {
     for (const day of days) {
       const data = open(day)

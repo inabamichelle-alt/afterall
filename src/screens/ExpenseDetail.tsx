@@ -12,7 +12,7 @@ import { methodOf } from "../logic/accounts"
 import { messageAfter } from "../logic/budget"
 import { questionFor, removeExpense } from "../logic/bank"
 import { canEdit, canLeaveOut, canRename, canSort, canSplit, nameOf, setInBudget } from "../logic/changes"
-import { fullDate } from "../logic/dates"
+import { fullDate, withTime } from "../logic/dates"
 import { canPayInInstallments } from "../logic/installments"
 import { centsIn, format } from "../logic/money"
 import { categoryText } from "../logic/spending"
@@ -52,7 +52,7 @@ function Detail({ expense }: { expense: Expense }) {
   const main = data.mainCurrency
   const other = paid.currency !== main
   const facts: [string, string][] = [
-    ["Date", fullDate(expense.date, today())],
+    ["Date", withTime(fullDate(expense.date, today()), expense.time)],
     ...(expense.source === "manual" && canSort(expense)
       ? [["Paid with", methods.find((m) => m.value === methodOf(expense, data))?.label ?? ""] as [string, string]]
       : []),

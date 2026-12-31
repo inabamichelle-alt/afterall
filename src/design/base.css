@@ -88,15 +88,15 @@ a {
   outline-offset: var(--thick);
 }
 
-/* The day, the month and the calendar button inside a date field have the focus, and not the field itself. */
-input[type="date"]:focus-within {
+/* The parts and the button inside a date or time field have the focus, and not the field itself. */
+input:is([type="date"], [type="time"]):focus-within {
   outline: var(--focus) solid var(--ink);
   outline-offset: var(--thick);
 }
 
-/* Only Safari knows this property. It writes today's real date in an empty field, as if it were filled in. */
+/* Only Safari knows this property. It writes the real date or time in an empty field, as if it were filled in. */
 @supports (hanging-punctuation: first) {
-  input[type="date"][data-empty]:not(:focus-within)::-webkit-datetime-edit {
+  input:is([type="date"], [type="time"])[data-empty]:not(:focus-within)::-webkit-datetime-edit {
     opacity: 0;
   }
 }

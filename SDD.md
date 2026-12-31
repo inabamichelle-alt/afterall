@@ -260,7 +260,8 @@ The **Add expense** button sits on Home and Spending. Budget joins the bar in Ph
 
 Appears when an expense arrives, or when the person taps Add expense.
 
-- Shop, amount in the currency paid, converted amount if different, date, account.
+- Shop, amount in the currency paid, converted amount if different, date and time, account.
+- By hand, the time is optional. It starts as now. When the day changes, it becomes empty, unless the person chose it: Afterall never guesses a time.
 - Suggested category, already selected, with the reason: "You usually put Loaf Theory here."
 - Up to 3 other likely categories, then "All categories".
 - Optional note: "What was it?"
@@ -272,12 +273,13 @@ Appears when an expense arrives, or when the person taps Add expense.
 
 - Search, and filters for month, year, category, account and "To check". Month and year are two lists side by side in one line, and each changes on its own. Every combination works, and changing one list never changes the other: "All months" with 2027 is the whole year, March with "All years" is March of every year, and both on "All" show everything. "Expenses to check" on Home and "Search all dates" open the list that way. It opens on this month.
 - With a search or filter on: how many expenses, and their total. A split counts and shows only its part in the chosen category. Refunds lower the total. Transfers and expenses left out of the budget add nothing.
-- Grouped by day, with a day total. Each row: shop, note or category, amount.
+- Grouped by day, with a day total. Each row: shop, time, note or category, amount. Within a day, the latest comes first, and what has no time comes last.
+- The time helps to remember what a purchase was. It shows here and in the detail, not on Home, where the day isn't shown. Fixed costs, installment payments and income have no time.
 - Money coming back is shown with a plus sign and the word "Refund".
 
 **Expense detail**
 
-- Everything about the expense, with: change category, edit note, split, mark as installment, leave out of budget, delete (only for expenses added by hand).
+- Everything about the expense, with the day and time ("Thursday 18 March at 14:20"), and: change category, edit note, split, mark as installment, leave out of budget, delete (only for expenses added by hand).
 
 **Coming up**
 
@@ -499,6 +501,7 @@ Everything here is invented. Each bank and shop name was searched once in Phase 
 - What does change with the day: the amount a day, the days left, what is next to pay, and what is still to pay on installments.
 - Later in the same month, every change someone made stays, and what was due in between has arrived. In another month the demo starts again, with one message.
 - The `month-start` scenario is always the 1st of this month (section 7).
+- Every everyday expense has an invented time that fits the shop, such as lunch at 13:15. One from today that would be later than now shows no time. The 8 purchases arrive at the moment someone taps.
 - The tests and test pages always run on **Thursday 18 March 2027, 14:20**. Every figure and date below is for that day. The live build leaves the test day out.
 
 **Accounts**
@@ -830,7 +833,7 @@ Each one is done when it works from start to finish, by touch, keyboard and scre
 | UC-06 | Correct a wrong category | Two taps at most. The app remembers the shop |
 | UC-07 | Sort an expense with no suggestion | They choose a category, or leave it for later |
 | UC-08 | Add a note | Saved, visible in the list and searchable |
-| UC-09 | Add an expense by hand, also without a connected bank | Only the amount is required. They can choose how it was paid: Card, Cash or Bank transfer. Defaults: today, main currency, cash |
+| UC-09 | Add an expense by hand, also without a connected bank | Only the amount is required. They can choose how it was paid: Card, Cash or Bank transfer. Defaults: today, now, main currency, cash |
 | UC-10 | Add an expense in the other currency | Both amounts and the rate are shown before saving |
 | UC-11 | Check several expenses in a row | One at a time, with "2 of 3", "Previous" and "Next" to move between them without answering first, and a way to stop and return |
 | UC-12 | Create a category while sorting, in Check category, New expense or Split | Name it, and it is selected straight away, as a chip with an icon the app chooses. In Split, it is selected for that part |
@@ -838,7 +841,7 @@ Each one is done when it works from start to finish, by touch, keyboard and scre
 | UC-13 | Find an expense | Search by shop, note, category or amount |
 | UC-14 | Filter by month, year, category, account or "To check" | Active filters are visible and can be cleared in one tap. The total of what was found is shown |
 | UC-15 | Split one expense into categories | Up to 5 parts. It can't be saved until the parts equal the total |
-| UC-16 | Edit an expense added by hand | All fields can be changed, and all totals update |
+| UC-16 | Edit an expense added by hand | All fields can be changed, also the time, and all totals update |
 | UC-17 | Leave an expense out of the budget | It stays in the list, marked "Not in your budget" |
 | UC-18 | Delete an expense added by hand | It goes, with Undo |
 | UC-19 | Undo | Every change to an expense can be undone from the message. The latest one can also be undone later from its detail, except a deletion |
@@ -1214,6 +1217,15 @@ Ask only before: disconnecting an account, deleting a category with expenses, de
 
 The questions and answers of the FAQ are in `src/content/questions.ts`.
 
+### Added in Phase 8
+
+| Where | Wording |
+|---|---|
+| Day and time of a purchase | In Spending: "14:20 · Lunch with Sam". In the detail: "Thursday 18 March at 14:20" |
+| New expense and Edit expense, field | "Time (optional)" |
+| A time later today | "Choose a time that has already passed." |
+| A time that is only half typed | "Finish the time, or leave it empty." |
+
 ---
 
 ## 16. Accessibility
@@ -1292,6 +1304,7 @@ type Expense = {
   paid: Money
   rate: number            // dollars for 1 euro on that day × 10,000, whole number: 11000 is $1.10
   date: string            // 2027-03-18
+  time?: string           // 14:20, only for purchases and only when it is known
   accountId: string
   source: "bank" | "manual"
   method?: "card" | "cash" | "transfer"   // how it was paid, only when added by hand
@@ -1679,6 +1692,7 @@ The goal is to bring people to the project page. Claude Code prepares notes, and
 | Goals and limits are included | Part of the original idea |
 | AI is simulated | No cost, no secret key, always works in a demo |
 | Three versions before the full build | The look is chosen on real screens, and only one gets built in full |
+| Purchases show the time they were made | Sometimes the hour is what helps someone remember a purchase. Michelle's decision after testing in Phase 8 |
 | The demo runs on the real day, with the same amounts every day | It feels like today to whoever opens it, and the figures here, the 8 purchases and the project page stay right. Michelle's decision after testing Phase 7. It replaces the fixed date, which stays for the tests |
 | No dark theme yet | It would double the color checks. Good for a second version |
 | Real time log | Honest figures for the page and interviews |

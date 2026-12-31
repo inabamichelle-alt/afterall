@@ -372,6 +372,8 @@ export const messages = {
   amountZero: "Enter an amount above zero.",
   amountNotReadable: "Use numbers only, like 24.50.",
   amountTooLarge: "Enter an amount under 1,000,000.",
+  timeUnfinished: "Finish the time, or leave it empty.",
+  timeStillToCome: "Choose a time that has already passed.",
   dateMissing: "Choose a date.",
   dateInFuture: "Choose today or an earlier date.",
   dateForComingUp: "This date is in the future. Add it to Coming up instead?",

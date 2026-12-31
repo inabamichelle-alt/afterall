@@ -65,7 +65,7 @@ const long = (): AppData => {
 // ---------- What a bank can send (EC-20 to 30) ----------
 
 const HOLD = spent("hold", "Fig & Ferry", 38_40, { status: "pending", categoryId: "eating-out" })
-const arrives = (...expenses: Expense[]): BankEvent => ({ type: "arrives", expenses })
+const arrives = (...expenses: Expense[]): BankEvent => ({ type: "arrives", expenses: expenses.map((e) => ({ time: "14:20", ...e })) })
 const incoming = (merchant: string, cents: number, more: Partial<Expense> = {}) =>
   spent("incoming", merchant, cents, { categoryId: null, checked: false, ...more })
 
@@ -88,7 +88,7 @@ const planned = (): AppData => {
 }
 
 const byHand = spent("by-hand", "Dinner", 38_40, {
-  source: "manual", categoryId: "fun", date: "2027-03-16", note: "With Sam",
+  source: "manual", categoryId: "fun", date: "2027-03-16", time: "20:10", note: "With Sam",
 })
 
 const goal = (changes: Partial<Goal>): AppData => {

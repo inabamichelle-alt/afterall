@@ -5,6 +5,7 @@ import { learn, suggest } from "../logic/suggestions"
 import type { AppData, Expense, ExpenseKind, FixedCost, Installment, LearnedRule, Money } from "../logic/types"
 import { history } from "./history"
 import { knownShops } from "./knownShops"
+import { timeFor } from "./times"
 
 // SAMPLE DATA (SDD section 10). Every name and amount is invented.
 //
@@ -136,30 +137,30 @@ const lastMonth: Row[] = [
 
 /** On the 18th. On another day, spread() moves them. */
 const thisMonth: Row[] = [
-  [1, "Loaf Theory", eur(7_50), "eating-out"],
-  [2, "Marlow Market", eur(54_20), "groceries"],
-  [3, "Zippa Ride", eur(18_40), "rides"],
-  [4, "Fig & Ferry", eur(42_00), "eating-out", { note: "Lunch with Sam" }],
-  [5, "Pellandine Pharmacy", eur(17_00), "health"],
-  [6, "Marlow Market", eur(61_35), "groceries"],
-  [6, "Velloway Cinema", eur(22_00), "fun"],
-  [7, "Corner Kettle", usd(22_00), "eating-out", { note: "Call with the Boston team" }],
-  [8, "Zippa Ride", eur(23_60), "rides"],
-  [9, "Paper Lantern Books", eur(38_00), "shopping", { note: "Two novels" }],
-  [9, "Loaf Theory", eur(8_00), "eating-out", byHand],
-  [10, "Noodle Parade", eur(28_50), "eating-out"],
-  [11, "Dr. Imani Cole", eur(28_00), "health"],
-  [12, "Marlow Market", eur(47_90), "groceries"],
-  [12, "Zippa Ride", eur(31_00), "rides", { note: "To the airport" }],
-  [13, "Wrenlight Hall", usd(39_60), "fun", { note: "Jazz concert" }],
-  [13, "Fig & Ferry", eur(56_00), "eating-out", { note: "Dinner with Noor" }],
-  [14, "Brindlewick Homeware", eur(74_00), "home", { note: "Kitchen shelf" }],
-  [15, "Noodle Parade", eur(26_00), "eating-out", { note: "Quick dinner" }],
-  [16, "PYMT 4471 KLR", eur(40_00), null, toCheck],
-  [16, "Marlow Market", eur(34_55), "groceries", byHand],
-  [17, "Zippa Ride", eur(19_00), "rides"],
-  [17, "Tarn & Tassel", eur(102_00), null, toCheck],
-  [18, "Loaf Theory", eur(18_00), null, { ...toCheck, status: "pending" }],
+  [1, "Loaf Theory", eur(7_50), "eating-out", { time: "08:40" }],
+  [2, "Marlow Market", eur(54_20), "groceries", { time: "18:35" }],
+  [3, "Zippa Ride", eur(18_40), "rides", { time: "19:10" }],
+  [4, "Fig & Ferry", eur(42_00), "eating-out", { note: "Lunch with Sam", time: "13:15" }],
+  [5, "Pellandine Pharmacy", eur(17_00), "health", { time: "17:40" }],
+  [6, "Marlow Market", eur(61_35), "groceries", { time: "11:20" }],
+  [6, "Velloway Cinema", eur(22_00), "fun", { time: "20:30" }],
+  [7, "Corner Kettle", usd(22_00), "eating-out", { note: "Call with the Boston team", time: "15:10" }],
+  [8, "Zippa Ride", eur(23_60), "rides", { time: "08:15" }],
+  [9, "Paper Lantern Books", eur(38_00), "shopping", { note: "Two novels", time: "16:25" }],
+  [9, "Loaf Theory", eur(8_00), "eating-out", { ...byHand, time: "09:05" }],
+  [10, "Noodle Parade", eur(28_50), "eating-out", { time: "13:05" }],
+  [11, "Dr. Imani Cole", eur(28_00), "health", { time: "11:30" }],
+  [12, "Marlow Market", eur(47_90), "groceries", { time: "10:45" }],
+  [12, "Zippa Ride", eur(31_00), "rides", { note: "To the airport", time: "06:50" }],
+  [13, "Wrenlight Hall", usd(39_60), "fun", { note: "Jazz concert", time: "19:20" }],
+  [13, "Fig & Ferry", eur(56_00), "eating-out", { note: "Dinner with Noor", time: "21:30" }],
+  [14, "Brindlewick Homeware", eur(74_00), "home", { note: "Kitchen shelf", time: "12:10" }],
+  [15, "Noodle Parade", eur(26_00), "eating-out", { note: "Quick dinner", time: "19:45" }],
+  [16, "PYMT 4471 KLR", eur(40_00), null, { ...toCheck, time: "12:47" }],
+  [16, "Marlow Market", eur(34_55), "groceries", { ...byHand, time: "18:20" }],
+  [17, "Zippa Ride", eur(19_00), "rides", { time: "08:25" }],
+  [17, "Tarn & Tassel", eur(102_00), null, { ...toCheck, time: "17:35" }],
+  [18, "Loaf Theory", eur(18_00), null, { ...toCheck, status: "pending", time: "08:55" }],
 ]
 
 /** The first few from earlier years. The rest is in history.ts. Months that the demo has reached by now are left out. */
@@ -186,9 +187,12 @@ const ROWS_UNTIL = 18
 const spread = (rows: Row[], today: string): Row[] =>
   rows.map(([n, ...rest]) => [1 + Math.round(((n - 1) * (dayOf(today) - 1)) / (ROWS_UNTIL - 1)), ...rest])
 
+const at = (time: string | undefined) => (time ? { time } : {})
+
 const everyday = (month: string, rows: Row[]): Expense[] =>
   rows.map(([n, merchant, paid, categoryId, extra], i) => ({
     ...record(`${month}-${i + 1}`, dateIn(month, n), merchant, paid, "everyday"),
+    ...at(timeFor(merchant, dateIn(month, n), extra?.note)),
     categoryId,
     ...extra,
   }))
@@ -218,11 +222,19 @@ export const historyExpenses = (now = monthOf(today())): Expense[] =>
   history(lastOfHistory(now)).flatMap(([month, bought]) =>
     bought.map(({ day: n, merchant, cents, currency, categoryId, note, cash }, i) => ({
       ...record(`${month}-h${i + 1}`, dateIn(month, n), merchant, { cents, currency }, "everyday"),
+      ...at(timeFor(merchant, dateIn(month, n), note)),
       categoryId,
       ...(cash ? byHand : {}),
       ...(note ? { note } : {}),
     })),
   )
+
+/** Someone can open the demo at 8:00. What was "paid" later today has no time then. */
+function notLaterThan(moment: string, expense: Expense): Expense {
+  if (!expense.time || `${expense.date}T${expense.time}` <= moment) return expense
+  const { time: _later, ...rest } = expense
+  return rest
+}
 
 // ---------- Putting it together ----------
 
@@ -243,7 +255,7 @@ function build(moment: string, rows: Row[]): AppData {
   const spending = [
     ...everyday(START, twoMonthsAgo),
     ...everyday(addMonths(month, -1), lastMonth),
-    ...everyday(month, spread(rows, today)),
+    ...everyday(month, spread(rows, today)).map((e) => notLaterThan(moment, e)),
   ]
   const learned = spending
     .filter((e) => e.checked && e.categoryId)

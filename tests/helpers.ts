@@ -59,7 +59,7 @@ export const press = (page: Page, name: string) =>
 export const axe = async (page: Page) => {
   // Colors are measured once the sheet has stopped moving.
   await page.waitForTimeout(350)
-  const { violations, incomplete } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()
+  const { violations, incomplete } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()
   // Text in the color of its own background is only "unsure" for axe.
   const invisible = incomplete
     .filter((v) => v.id === "color-contrast")

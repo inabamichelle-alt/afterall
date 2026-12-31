@@ -380,8 +380,8 @@ test.describe("Settings", () => {
 test.describe("My account and Help", () => {
   test("UC-42: personal info, saved in this browser", async ({ page }) => {
     await open(page, "/")
-    await expect(link(page, "My account")).toHaveText("AM")
-    await link(page, "My account").click()
+    await expect(link(page, "My account, AM")).toHaveText("AM")
+    await link(page, "My account, AM").click()
     // The FAQ is inside Help only.
     await expect(page.locator(".screen .row-link .row-name")).toHaveText(["Settings", "Help"])
     await click(page, "Edit personal info")
@@ -393,7 +393,7 @@ test.describe("My account and Help", () => {
     await click(page, "Save")
     await expect(page.locator(".facts")).toContainText("sam@example.com")
     await page.goto("/")
-    await expect(link(page, "My account")).toHaveText("SL")
+    await expect(link(page, "My account, SL")).toHaveText("SL")
   })
 
   test("UC-48: log out leads to the welcome page, and one tap goes back in", async ({ page }) => {
@@ -418,7 +418,7 @@ test.describe("My account and Help", () => {
     await expect(title(page)).toHaveText("March")
     await expect(title(page)).toBeFocused()
     await expect(number(page)).toHaveText("€700.00")
-    await expect(link(page, "My account")).toHaveText("SL")
+    await expect(link(page, "My account, SL")).toHaveText("SL")
     await page.reload()
     await expect(title(page)).toHaveText("March")
   })
@@ -515,7 +515,7 @@ test.describe("My account and Help", () => {
   test("hidden amounts stay hidden in the assistant", async ({ page }) => {
     await open(page, "/")
     await click(page, "Hide amounts")
-    await link(page, "My account").click()
+    await link(page, "My account, AM").click()
     await page.getByRole("link", { name: /^Help/ }).click()
     await page.getByRole("link", { name: /^AI Agent help/ }).click()
     await click(page, "How much do I have left?")

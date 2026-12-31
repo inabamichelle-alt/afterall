@@ -213,7 +213,7 @@ A bottom bar with four items, each with an icon and a visible label:
 
 The **Add expense** button sits on Home and Spending. Budget joins the bar in Phase 6, with its screen.
 
-**My account** opens from a circle with the person's initials, at the top right of Home, next to the eye icon. Its spoken label is "My account". Without a name yet, the circle shows a person icon. Settings are inside My account.
+**My account** opens from a circle with the person's initials, at the top right of Home, next to the eye icon. Its spoken label is "My account, AM": it includes the initials, so that someone who controls the phone by voice can say what they see. Without a name yet, the circle shows a person icon, and the label is "My account". Settings are inside My account.
 
 ### All routes
 
@@ -1524,6 +1524,7 @@ The project is done when all of these are true.
 ```
 
 - Add a title, description, icon and a 1200 × 630 sharing image that reads well when small.
+- `robots.txt` lets search engines read the site.
 - Leave out `/dev/components`, `/dev/situations` and `/versions`.
 - Do not send `X-Frame-Options` or a `frame-ancestors` rule. Either one could stop the app from showing inside Framer. This is safe here because the demo has no accounts and no real data.
 - No environment variables or secrets are needed.

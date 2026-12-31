@@ -15,7 +15,7 @@ import { useTitle } from "./Shell"
 export function AccountLink() {
   const initials = initialsOf(useApp().data.profile.name)
   return (
-    <Link className="account-link" to="/account" aria-label="My account">
+    <Link className="account-link" to="/account" aria-label={initials ? `My account, ${initials}` : "My account"}>
       {initials ? <span aria-hidden="true">{initials}</span> : <UserRound className="icon" aria-hidden="true" />}
     </Link>
   )

@@ -1198,6 +1198,7 @@ Ask only before: disconnecting an account, deleting a category with expenses, de
 | The demo is opened in another month | "It's a new month, so the demo starts again." |
 | Notifications | "These are messages inside the app. Nothing is sent to your phone or email." |
 | Welcome page, after "Log out" | "This is a demo with invented data. There's no sign-up and no password." Button: "Continue as Alex (demo)", or "Continue (demo)" without a name. Below it: "Your changes are still in this browser." |
+| The shared link, and search results | Title: "Afterall: what's left, after all." Description: "See what you can still spend this month, after fixed costs, installments, savings and spending. A demo with invented data." |
 | About this demo | "Afterall is a demo with invented data. The people, banks, shops and amounts aren't real, and nothing you type leaves this browser." |
 | Personal info | "Saved only in this browser. Both are optional." · "Use an address like alex@example.com." · "No name yet" · "No email yet" · "Your info is saved." |
 | FAQ, no result | "No question with these words. Try another word, or ask the assistant." |
@@ -1528,7 +1529,7 @@ The project is done when all of these are true.
 
 - [ ] Opens in a private window without signing in
 - [ ] Reloading `/coming-up` and `/spending` works
-- [ ] `?embed=1` and all five `?scenario=` links work
+- [ ] `?embed=1` and all four `?scenario=` links work
 - [ ] Works inside a frame on another site
 - [ ] The sharing image appears when the link is pasted into LinkedIn
 - [ ] Lighthouse: 95 or more for accessibility, 90 or more for performance
